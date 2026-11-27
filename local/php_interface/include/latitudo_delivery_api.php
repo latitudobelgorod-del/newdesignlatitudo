@@ -253,8 +253,14 @@ function ndDeliveryPiecesFromText(string $text): int
 }
 
 /**
- * Состав корзины для калькулятора: название как в корзине, количество,
- * единица (шт / м / упак) — так же передавали во фрейм.
+ * Состав корзины для калькулятора: номер товара (sku), название как в
+ * корзине, количество, единица (шт / м / упак) — так же передавали во фрейм.
+ *
+ * sku (27.11.2026) — ID товара из корзины, он же артикул в 1С (совпадает
+ * у 93% товаров). По нему калькулятор находит карточку товара и берёт из неё
+ * настоящий вес и упаковку, а не угадывает по названию: названия на сайте
+ * и в 1С различаются, без sku карточка часто не находилась. Название всё
+ * равно передаём полностью — если sku не найдётся, калькулятор ищет по нему.
  *
  * Упаковки переводим в штуки (06.11.2026): калькулятор не знает, сколько
  * штук в упаковке, и на «упак» отвечал 422 DATA_REQUIRED — а сайт писал
@@ -271,6 +277,7 @@ function ndDeliveryBasketPositions($items): array
 	}, $items));
 	$positions = array();
 	foreach ($items as $item) {
+		$productId = (int)$item->getProductId();
 		$unitRaw = mb_strtolower(trim((string)$item->getField('MEASURE_NAME')));
 		if ($unitRaw === 'м' || mb_strpos($unitRaw, 'метр') !== false || mb_strpos($unitRaw, 'пог') !== false) {
 			$unit = 'м';
@@ -280,7 +287,7 @@ function ndDeliveryBasketPositions($items): array
 			$unit = 'шт';
 		}
 		$qty = (float)$item->getQuantity();
-		$perUnit = $pcs[(int)$item->getProductId()] ?? 0;
+		$perUnit = $pcs[$productId] ?? 0;
 		/* Свойства нет — число из названия: «(в 1 уп. - 11 шт., 1 м2)». */
 		if ($perUnit <= 0 && preg_match('/в\s*1\s*уп[^\d]{0,6}(\d+)\s*шт/u', (string)$item->getField('NAME'), $m)) {
 			$perUnit = (int)$m[1];
@@ -290,6 +297,7 @@ function ndDeliveryBasketPositions($items): array
 			$unit = 'шт';
 		}
 		$positions[] = array(
+			'sku'  => (string)$productId,
 			'name' => (string)$item->getField('NAME'),
 			'qty'  => $qty,
 			'unit' => $unit,
