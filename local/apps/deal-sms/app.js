@@ -4,7 +4,9 @@ let deal = 0;
 let entityType = 'deal';
 const placements = {
     CRM_DEAL_DETAIL_TAB: 'deal', CRM_CONTACT_DETAIL_TAB: 'contact',
-    CRM_COMPANY_DETAIL_TAB: 'company', CRM_LEAD_DETAIL_TAB: 'lead'
+    CRM_COMPANY_DETAIL_TAB: 'company', CRM_LEAD_DETAIL_TAB: 'lead',
+    CRM_DEAL_DETAIL_ACTIVITY: 'deal', CRM_CONTACT_DETAIL_ACTIVITY: 'contact',
+    CRM_COMPANY_DETAIL_ACTIVITY: 'company', CRM_LEAD_DETAIL_ACTIVITY: 'lead'
 };
 let busy = false;
 let operation = null;
@@ -135,10 +137,11 @@ el('bind').addEventListener('click', async () => {
         const bindings = await call('placement.get');
         for (const placement of Object.keys(placements)) {
             if (!bindings.some(item => (item.placement ?? item.PLACEMENT) === placement && (item.handler ?? item.HANDLER) === handler)) {
-                await call('placement.bind', { PLACEMENT: placement, HANDLER: handler, TITLE: 'SMS' });
+                await call('placement.bind', { PLACEMENT: placement, HANDLER: handler,
+                    TITLE: placement.endsWith('_ACTIVITY') ? 'SMS Латитудо' : 'SMS' });
             }
         }
-        notice('Вкладки установлены в сделках, контактах, компаниях и лидах. Откройте карточку заново.'); BX24.installFinish();
+        notice('Вкладки SMS и пункты «SMS Латитудо» в меню «Ещё» над историей установлены в сделках, контактах, компаниях и лидах. Откройте карточку заново.'); BX24.installFinish();
     } catch (error) { notice(error.message); el('bind').disabled = false; }
 });
 if (!window.BX24) notice('Не загрузилась библиотека Битрикс24. Проверьте соединение и откройте приложение заново.');

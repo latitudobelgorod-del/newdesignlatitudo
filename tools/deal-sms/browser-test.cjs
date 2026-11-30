@@ -6,11 +6,12 @@ const puppeteer = require('../css-purge/node_modules/puppeteer-core');
 const root = path.resolve(__dirname, '../../local/apps/deal-sms');
 const sdk = `window.BX24 = {
  init: fn => fn(), getAuth: () => ({domain:'latitudo.bitrix24.ru',access_token:'fake-test-token'}),
- placement: {info: () => ({placement:'CRM_' + (new URLSearchParams(location.search).get('type') || 'deal').toUpperCase() + '_DETAIL_TAB',options:{ID:1}})},
+ placement: {info: () => ({placement:'CRM_' + (new URLSearchParams(location.search).get('type') || 'deal').toUpperCase() + '_DETAIL_' + (new URLSearchParams(location.search).get('placement') || 'TAB'),options:{ID:new URLSearchParams(location.search).get('id') || '1'}})},
  callMethod: (method, params, cb) => {
    window.bindCalls ||= [];
-   if (method === 'placement.bind') window.bindCalls.push(params.PLACEMENT);
-   cb({error:()=>false,data:()=> method === 'placement.get' ? [{placement:'CRM_DEAL_DETAIL_TAB',handler:'https://sms.test/index.php'}] : ({CODE:'test.sms'})});
+   window.bindings ||= [{placement:'CRM_DEAL_DETAIL_TAB',handler:'https://sms.test/index.php'}];
+   if (method === 'placement.bind') { window.bindCalls.push(params); window.bindings.push(params); }
+   cb({error:()=>false,data:()=> method === 'placement.get' ? window.bindings : ({CODE:'test.sms'})});
  }, installFinish: () => {window.installDone=true;}
 };`;
 (async () => {
@@ -46,10 +47,11 @@ const sdk = `window.BX24 = {
    }
    return req.abort();
   });
+  for (const placement of ['TAB', 'ACTIVITY']) {
   for (const type of ['deal', 'contact', 'company', 'lead']) {
   expectedType = type; sends = 0; history = [];
   await page.setViewport({width:1100,height:1000});
-  await page.goto('https://sms.test/index.php?type=' + type);
+  await page.goto('https://sms.test/index.php?type=' + type + '&placement=' + placement);
   await page.waitForSelector('#sms:not([hidden])');
   await page.click('#send'); assert.equal(sends,0,'Empty form must not send');
   await page.select('#phone','+79000000002');
@@ -93,12 +95,26 @@ const sdk = `window.BX24 = {
   await page.screenshot({path:path.join(__dirname,'preview-mobile.png'),fullPage:true});
   assert.deepEqual(errors,[]);
   }
+  }
+  await page.goto('https://sms.test/index.php?type=contact&placement=ACTIVITY&id=-1');
+  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Сначала сохраните'));
+  assert.equal(await page.$eval('#sms', e=>e.hidden),true,'Invalid activity ID cannot open form');
   await page.goto('https://sms.test/index.php?type=install');
   await page.waitForSelector('#install:not([hidden])');
   await page.click('#bind');
   await page.waitForFunction(()=>window.installDone);
-  assert.deepEqual(await page.evaluate(()=>window.bindCalls), ['CRM_CONTACT_DETAIL_TAB','CRM_COMPANY_DETAIL_TAB','CRM_LEAD_DETAIL_TAB']);
+  const bindings = await page.evaluate(()=>window.bindCalls);
+  assert.deepEqual(bindings.map(item=>item.PLACEMENT), ['CRM_CONTACT_DETAIL_TAB','CRM_COMPANY_DETAIL_TAB','CRM_LEAD_DETAIL_TAB',
+   'CRM_DEAL_DETAIL_ACTIVITY','CRM_CONTACT_DETAIL_ACTIVITY','CRM_COMPANY_DETAIL_ACTIVITY','CRM_LEAD_DETAIL_ACTIVITY']);
+  for (const binding of bindings) {
+   assert.equal(binding.TITLE,binding.PLACEMENT.endsWith('_ACTIVITY')?'SMS Латитудо':'SMS');
+   assert.equal(binding.HANDLER,'https://sms.test/index.php');
+   assert.equal(binding.OPTIONS,undefined,'Use the existing form in the default slider');
+  }
+  await page.evaluate(()=>{window.installDone=false;document.querySelector('#bind').disabled=false;});
+  await page.click('#bind'); await page.waitForFunction(()=>window.installDone);
+  assert.equal(await page.evaluate(()=>window.bindCalls.length),7,'Repeated installation does not duplicate bindings');
   assert.deepEqual(errors,[]);
-  console.log('PASS: 4 contexts, template search/insertion/cancel/replace, focus, counter, length validation, send/status, XSS, 360px layout and installation; no real network.');
+  console.log('PASS: 8 placements, template search/insertion/cancel/replace, focus, counter, length validation, send/status, XSS, 360px layout, invalid activity ID and idempotent installation; no real network.');
  } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
