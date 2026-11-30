@@ -138,10 +138,14 @@ for f in glob.glob(os.path.expanduser('~/4sis-sync/site_goods*.json')):
 # --- наши товары: артикул производителя (CML2_ATTRIBUTES) по ID из выгрузки export_cmp.php
 ours_art = {}
 if len(args) > 4 and args[4]:
-    for l in io.open(args[4], encoding='utf-8', errors='replace'):
-        c = l.rstrip('\n').split('\t')
-        if len(c) > 6 and c[0].isdigit():
-            ours_art[c[0]] = c[6]
+    try:
+        for l in io.open(args[4], encoding='utf-8', errors='replace'):
+            c = l.rstrip('\n').split('\t')
+            if len(c) > 6 and c[0].isdigit():
+                ours_art[c[0]] = c[6]
+    except IOError:
+        # выгрузки нет (export_cmp.php не отработал) — сверяем только по названию, но не падаем
+        print('нет файла артикулов %s — сверяю только по названию' % args[4])
 
 cand = []
 for r in csv.reader(io.open(args[0], encoding='utf-8-sig'), delimiter=';'):
