@@ -12,7 +12,13 @@ function migrateSmsJournal(string $database, string $backup): bool
     if (in_array('entity_type', array_column($columns, 'name'), true)) { return false; }
     if (file_exists($backup)) { throw new RuntimeException('Backup destination already exists'); }
     umask(0077);
-    $db->exec('VACUUM INTO ' . $db->quote($backup));
+    // SQLite on shared hosting may predate VACUUM INTO (3.27).
+    // The online backup API produces a consistent snapshot on older versions too.
+    $sourceDb = new SQLite3($database, SQLITE3_OPEN_READONLY);
+    $backupDb = new SQLite3($backup, SQLITE3_OPEN_READWRITE | SQLITE3_OPEN_CREATE);
+    try {
+        if (!$sourceDb->backup($backupDb)) { throw new RuntimeException('SQLite backup failed'); }
+    } finally { $backupDb->close(); $sourceDb->close(); }
     chmod($backup, 0600);
     $copy = new PDO('sqlite:' . $backup, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     if ($copy->query('PRAGMA integrity_check')->fetchColumn() !== 'ok') { throw new RuntimeException('Backup failed integrity check'); }
