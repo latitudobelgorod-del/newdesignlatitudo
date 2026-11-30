@@ -37,7 +37,23 @@ final class Service
         }
         $profile = $this->crm('profile');
         $this->user = (int)($profile['ID'] ?? 0);
-        if (!$this->user || !in_array($this->user, $config['allowed_users'], true)) {
+        $accessMode = $config['access_mode'] ?? 'allowlist';
+        if (!in_array($accessMode, ['allowlist', 'all_employees'], true)) {
+            throw new RuntimeException('Некорректная настройка доступа SMS.');
+        }
+        $allowed = in_array($this->user, $config['allowed_users'] ?? [], true);
+        if ($accessMode === 'all_employees' && $this->user > 0) {
+            try {
+                $employees = $this->crm('user.get', ['filter' => ['ID' => $this->user], 'select' => ['ID', 'ACTIVE', 'USER_TYPE']]);
+            } catch (RuntimeException $e) {
+                throw new RuntimeException('Не удалось проверить сотрудника. Администратору нужно проверить право приложения «Пользователи (user)».');
+            }
+            $employee = $employees[0] ?? [];
+            $allowed = (int)($employee['ID'] ?? 0) === $this->user
+                && in_array($employee['ACTIVE'] ?? false, [true, 'Y', 'true', 1, '1'], true)
+                && ($employee['USER_TYPE'] ?? '') === 'employee';
+        }
+        if (!$this->user || !$allowed) {
             throw new RuntimeException('Вам не предоставлен доступ к отправке SMS.');
         }
         self::phone($config['from']);
@@ -153,7 +169,19 @@ final class Service
             }
         }
         return ['title' => $title, 'entity_type' => $this->entityType, 'from' => $this->config['from'], 'recipients' => array_values($numbers),
-            'test_mode' => !empty($this->config['test_numbers'])];
+            'test_mode' => !empty($this->config['test_numbers']), 'templates' => $this->templates()];
+    }
+
+    private function templates(): array
+    {
+        $templates = [];
+        foreach ($this->config['templates'] ?? require __DIR__ . '/templates.php' as $item) {
+            if (!is_array($item) || !is_string($item['title'] ?? null) || !is_string($item['text'] ?? null)) { continue; }
+            $title = trim($item['title']); $text = trim($item['text']);
+            if ($title === '' || $text === '' || mb_strlen($text, 'UTF-8') > 1000) { continue; }
+            $templates[] = ['title' => $title, 'text' => $text];
+        }
+        return $templates;
     }
 
     private function query(string $sql, array $params = []): array

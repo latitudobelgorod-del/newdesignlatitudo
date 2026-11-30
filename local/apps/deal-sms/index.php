@@ -7,7 +7,7 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' https://a
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SMS из CRM</title><link rel="stylesheet" href="app.css">
-<script src="https://api.bitrix24.com/api/v1/" defer></script><script src="app.js" defer></script></head>
+<script src="https://api.bitrix24.com/api/v1/" defer></script><script src="composer.js" defer></script><script src="app.js" defer></script></head>
 <body><main>
 <header><p class="eyebrow">ЛАТИТУДО · БИТРИКС24</p><h1>SMS клиенту</h1><p id="context">Подключаемся к карточке…</p></header>
 <noscript>Для работы внутри Битрикс24 включите JavaScript. Без него отправка недоступна.</noscript>
@@ -17,9 +17,21 @@ header("Content-Security-Policy: default-src 'self'; script-src 'self' https://a
 <label for="phone">Получатель — обязательно</label><select id="phone" name="phone" required aria-describedby="phone-help"><option value="">Выберите номер</option></select>
 <p id="selected-phone" role="status"></p>
 <p id="phone-help" class="hint">Номера связанных контактов и компании. Номера без кода страны или с добавочным нужно исправить в CRM.</p>
-<label for="content">Текст SMS — обязательно</label><textarea id="content" name="content" rows="5" maxlength="1000" required aria-describedby="length"></textarea>
-<p id="length" class="hint">До 1000 символов. Длинный текст оплачивается как несколько SMS.</p>
+<div class="compose-heading"><label for="content">Текст SMS — обязательно</label><button id="templates-open" type="button" class="secondary" aria-haspopup="dialog" aria-controls="templates-dialog">Шаблоны</button></div>
+<textarea id="content" name="content" rows="5" maxlength="2000" required aria-describedby="length count-help"></textarea>
+<p id="length" class="counter">Символов: 0 / 1000 · Расчётно SMS: 0</p>
+<p id="count-help" class="hint">Считается текст без пробелов по краям. Кириллица и эмодзи занимают больше места. Число SMS ориентировочное: окончательное разбиение зависит от телефона и оператора.</p>
 <p id="sender" class="hint"></p><button id="send" type="submit">Отправить SMS</button>
 </form>
 <section id="journal" hidden><div class="section-heading"><h2>Последние отправки</h2><button id="reload" class="secondary" type="button">Обновить список</button></div><p class="hint">Статус сервиса проверяется кнопкой у сообщения. «Отправлено» ещё не означает «Доставлено».</p><div id="history"></div></section>
-</main></body></html>
+</main>
+<dialog id="templates-dialog" aria-labelledby="templates-title">
+<div class="section-heading"><h1 id="templates-title">Шаблоны SMS</h1><form method="dialog"><button value="cancel" class="secondary">Закрыть</button></form></div>
+<label for="templates-search">Поиск по названию и тексту</label><input type="search" id="templates-search" autofocus>
+<div id="templates-list"></div><p id="templates-empty" class="hint" role="status"></p>
+</dialog>
+<dialog id="replace-dialog" aria-labelledby="replace-title" aria-describedby="replace-help">
+<h1 id="replace-title">Заменить введённый текст?</h1><p id="replace-help">Ваш текст будет заменён выбранным шаблоном. Сообщение не отправится автоматически.</p>
+<p id="template-preview"></p><form method="dialog" class="dialog-actions"><button value="cancel" class="secondary" autofocus>Оставить мой текст</button><button value="replace">Заменить текст</button></form>
+</dialog>
+</body></html>

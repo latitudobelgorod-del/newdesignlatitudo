@@ -20,7 +20,8 @@ $config = ['enabled' => true, 'portal' => 'latitudo.bitrix24.ru', 'app_code' => 
     'api_key' => 'fake-key', 'from' => '+79000000001', 'database' => $file,
     'allowed_users' => [42], 'test_numbers' => [], 'hourly_limit' => 30];
 $mode = ''; $sent = 0; $updates = 0; $comments = 0; $user = 42; $removed = false; $audit = [];
-$transport = function ($url, $method, $params, $headers) use (&$mode, &$sent, &$updates, &$comments, &$user, &$removed, &$audit) {
+$employeeActive = true; $employeeType = 'employee';
+$transport = function ($url, $method, $params, $headers) use (&$mode, &$sent, &$updates, &$comments, &$user, &$removed, &$audit, &$employeeActive, &$employeeType) {
     if (str_contains($url, 'api.httpsms.com')) {
         if ($method === 'GET') return ['data' => ['id' => 'provider-1', 'status' => 'DELIVERED']];
         $sent++;
@@ -32,6 +33,9 @@ $transport = function ($url, $method, $params, $headers) use (&$mode, &$sent, &$
     switch ($name) {
         case 'app.info': return ['result' => ['CODE' => $mode === 'wrong-app' ? 'other.app' : 'test.sms']];
         case 'profile': return ['result' => ['ID' => $user]];
+        case 'user.get':
+            if ($mode === 'missing-user-scope') return ['error' => 'insufficient_scope'];
+            return ['result' => [['ID' => $user, 'ACTIVE' => $employeeActive, 'USER_TYPE' => $employeeType]]];
         case 'crm.deal.get': return $mode === 'denied' ? ['error' => 'ACCESS_DENIED'] : ['result' => ['ID' => 1, 'TITLE' => 'Тест', 'COMPANY_ID' => 3]];
         case 'crm.deal.contact.items.get': return ['result' => [['CONTACT_ID' => 1], ['CONTACT_ID' => 2]]];
         case 'crm.contact.get': return ['result' => ['NAME' => 'Иван', 'LAST_NAME' => 'Петров', 'PHONE' => $removed ? [] : [
@@ -123,8 +127,32 @@ try {
         $mode = '';
     }
     check(count($service->history(1)) === 4, 'Deal history unchanged by new entity sends');
+    $allConfig = $config; $allConfig['access_mode'] = 'all_employees'; $allConfig['test_numbers'] = ['+79000000002'];
+    $user = 99;
+    $allService = new Service($allConfig, 'fake-token-for-tests', $transport, 'contact');
+    check($allService->recipients(1)['title'] === 'Иван  Петров', 'Active unlisted employee allowed');
+    check(count($allService->recipients(1)['templates']) === 1, 'Approved default template available');
+    $before = $sent; $mode = 'no-edit';
+    check($allService->send(1, uuid(200), '+79000000002', 'Общий доступ без прав записи')['state'] === 'blocked', 'All employees mode still checks edit rights');
+    check($sent === $before, 'No send without write permission');
+    $mode = 'denied'; denied(fn() => $allService->history(1), 'All employees mode checks read rights');
+    $mode = ''; denied(fn() => $allService->send(1, uuid(201), '+79000000009', 'Чужой номер'), 'All employees mode checks recipients');
+    $allCompany = new Service($allConfig, 'fake-token-for-tests', $transport, 'company');
+    denied(fn() => $allCompany->send(1, uuid(202), '+79000000003', 'Не тестовый номер'), 'All employees mode preserves test number restriction');
+    $row = $allService->send(1, uuid(203), '+79000000002', 'Сотрудник с правами');
+    check($row['state'] === 'PENDING' && (int)$row['employee'] === 99 && $sent === $before + 1, 'Unlisted employee sends under own identity');
+    $employeeActive = false;
+    denied(fn() => new Service($allConfig, 'fake-token-for-tests', $transport), 'Dismissed employee denied');
+    $employeeActive = true; $employeeType = 'extranet';
+    denied(fn() => new Service($allConfig, 'fake-token-for-tests', $transport), 'External user denied');
+    $employeeType = '';
+    denied(fn() => new Service($allConfig, 'fake-token-for-tests', $transport), 'Missing user type denied');
+    $employeeType = 'employee'; $mode = 'missing-user-scope';
+    denied(fn() => new Service($allConfig, 'fake-token-for-tests', $transport), 'Missing scope denies access');
+    $mode = ''; $allConfig['access_mode'] = 'unknown';
+    denied(fn() => new Service($allConfig, 'fake-token-for-tests', $transport), 'Invalid access mode denies access');
     echo "PASS: $checks checks; no network requests, real SMS, or CRM changes.\n";
 } finally {
-    unset($service, $limitedService, $db, $current, $entityServices);
+    unset($service, $limitedService, $db, $current, $entityServices, $allService, $allCompany);
     if (is_file($file)) unlink($file);
 }

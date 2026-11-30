@@ -1,4 +1,4 @@
 Options -Indexes
-<FilesMatch "^(Service|config\.example)\.php$">
+<FilesMatch "^(Service|templates|config\.example)\.php$">
     Require all denied
 </FilesMatch>

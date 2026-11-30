@@ -20,4 +20,18 @@ select:user-invalid, textarea:user-invalid { border-color: #a12c24; }
 .message p { white-space: pre-wrap; margin-block: .4rem; }
 .message small { display: block; color: #4c6373; margin-block-end: .5rem; }
 [hidden] { display: none !important; }
+.compose-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-block: 1rem .5rem; }
+.compose-heading label { margin: 0; }
+.counter { font-weight: 600; margin-block: .5rem; }
+dialog { border: 1px solid #687888; border-radius: .75rem; padding: 1.5rem; inline-size: min(38rem, calc(100% - 2rem)); max-block-size: calc(100% - 2rem); color: #182c3b; }
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(15 32 45 / .45); overflow: hidden; overscroll-behavior: contain; }
+dialog form { padding: 0; margin: 0; }
+dialog h1 { font-size: 1.3rem; }
+dialog input { inline-size: 100%; min-block-size: 3rem; padding: .75rem; border: 1px solid #687888; border-radius: .35rem; font: inherit; }
+.template-option { display: block; inline-size: 100%; text-align: start; margin-block: .75rem; background: white; color: #182c3b; }
+.template-option strong, .template-option span { display: block; overflow-wrap: anywhere; }
+.template-option span { font-weight: 400; color: #4c6373; margin-block-start: .25rem; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: flex-end; }
+#template-preview { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 480px) { main { padding: .6rem; } header, form, section { padding: 1rem; } }

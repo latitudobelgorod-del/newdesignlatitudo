@@ -8,6 +8,8 @@ return [
     'api_key' => '',
     'from' => '', // SIM number, E.164: +7...
     'allowed_users' => [], // Explicit Bitrix24 employee IDs; empty = deny everyone
+    'access_mode' => 'all_employees', // all_employees requires user scope; missing key preserves old allowlist mode
+    'templates' => null, // null = approved templates.php; [] = no templates; or custom title/text pairs
     'test_numbers' => [], // Initially only the agreed test number; empty = unrestricted
     'database' => '/var/www/u0916578/data/deal-sms/messages.sqlite',
     'hourly_limit' => 30, // Per employee, includes failed/uncertain attempts

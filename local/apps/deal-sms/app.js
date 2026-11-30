@@ -8,7 +8,57 @@ const placements = {
 };
 let busy = false;
 let operation = null;
+let templates = [];
+let pendingTemplate = null;
 const notice = text => { el('notice').textContent = text; };
+function updateCount() {
+    const count = SmsComposer.count(el('content').value);
+    el('length').textContent = `Символов: ${count.characters} / 1000 · Расчётно SMS: ${count.parts} · ${count.encoding}`;
+    return count;
+}
+function applyTemplate(item) {
+    if (busy) return;
+    el('content').value = item.text;
+    el('content').setCustomValidity('');
+    updateCount();
+    notice('Шаблон вставлен. Проверьте текст и получателя перед отправкой.');
+}
+function renderTemplates() {
+    const query = el('templates-search').value.trim().toLocaleLowerCase('ru-RU');
+    const matches = templates.filter(item => (item.title + ' ' + item.text).toLocaleLowerCase('ru-RU').includes(query));
+    el('templates-list').replaceChildren();
+    el('templates-empty').textContent = matches.length ? '' : templates.length ? 'По вашему запросу шаблоны не найдены.' : 'Шаблоны пока не добавлены.';
+    for (const item of matches) {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'template-option';
+        const title = document.createElement('strong'); title.textContent = item.title;
+        const preview = document.createElement('span'); preview.textContent = Array.from(item.text).slice(0, 140).join('') + (Array.from(item.text).length > 140 ? '…' : '');
+        button.append(title, preview);
+        button.addEventListener('click', () => {
+            if (busy) return;
+            if (el('content').value.trim() && el('content').value !== item.text) {
+                pendingTemplate = item;
+                el('template-preview').textContent = item.text;
+                el('replace-dialog').returnValue = '';
+                el('replace-dialog').showModal();
+            } else { el('templates-dialog').close(); applyTemplate(item); }
+        });
+        el('templates-list').append(button);
+    }
+}
+el('templates-open').addEventListener('click', () => {
+    if (busy) return;
+    el('templates-search').value = '';
+    renderTemplates();
+    el('templates-dialog').showModal();
+});
+el('templates-search').addEventListener('input', renderTemplates);
+el('replace-dialog').addEventListener('close', () => {
+    const replace = el('replace-dialog').returnValue === 'replace';
+    el('replace-dialog').returnValue = '';
+    const item = pendingTemplate; pendingTemplate = null;
+    if (replace && item && !busy) { el('templates-dialog').close(); applyTemplate(item); }
+});
+updateCount();
 el('phone').addEventListener('change', () => {
     el('selected-phone').textContent = el('phone').value ? 'SMS будет отправлено на ' + el('phone').value : '';
 });
@@ -60,21 +110,24 @@ el('reload').addEventListener('click', async () => {
 });
 el('sms').addEventListener('submit', async event => {
     event.preventDefault();
-    if (busy || !el('sms').reportValidity()) return;
-    const phone = el('phone').value, content = el('content').value.trim();
+    if (busy) return;
+    const count = updateCount();
+    el('content').setCustomValidity(count.characters > 1000 ? 'Сократите текст до 1000 символов.' : '');
+    if (!el('sms').reportValidity()) return;
+    const phone = el('phone').value, content = count.text;
     if (!content) { el('content').setCustomValidity('Введите текст сообщения.'); el('content').reportValidity(); return; }
     // Keep the same key after a lost response; no automatic POST retries.
     if (!operation || operation.phone !== phone || operation.content !== content) operation = { id: crypto.randomUUID(), phone, content };
-    busy = true; el('send').disabled = true; el('phone').disabled = true; el('content').disabled = true;
+    busy = true; el('send').disabled = true; el('phone').disabled = true; el('content').disabled = true; el('templates-open').disabled = true;
     notice('Передаём сообщение…');
     try {
         const row = await request('send', operation);
         notice(row.status_label + (Number(row.timeline_ok) ? '' : '. Обновление истории карточки не подтверждено.'));
         await history();
     } catch (error) { notice(error.message); }
-    finally { busy = false; el('send').disabled = false; el('phone').disabled = false; el('content').disabled = false; }
+    finally { busy = false; el('send').disabled = false; el('phone').disabled = false; el('content').disabled = false; el('templates-open').disabled = false; }
 });
-el('content').addEventListener('input', () => el('content').setCustomValidity(''));
+el('content').addEventListener('input', () => { el('content').setCustomValidity(''); updateCount(); });
 el('bind').addEventListener('click', async () => {
     el('bind').disabled = true;
     try {
@@ -104,6 +157,7 @@ else BX24.init(async () => {
         }
         if (!Number.isSafeInteger(deal) || deal < 1) throw new Error('Сначала сохраните карточку CRM, затем откройте вкладку SMS.');
         const data = await request('load');
+        templates = (data.templates || []).filter(item => typeof item.title === 'string' && typeof item.text === 'string');
         el('context').textContent = data.title;
         el('sender').textContent = 'Отправитель: ' + data.from;
         el('phone-help').textContent = entityType === 'deal'
