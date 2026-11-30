@@ -3,11 +3,18 @@ header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'self'; script-src 'self' https://api.bitrix24.com; connect-src 'self' https://latitudo.bitrix24.ru https://*.bitrix24.com; style-src 'self'; frame-ancestors https://latitudo.bitrix24.ru; base-uri 'none'; form-action 'self'");
+// Hosting serves *.js and *.css with Cache-Control: max-age=2592000 (30 days).
+// A versioned URL is the only reliable way to deliver a fresh script after a
+// release without changing the site-wide cache. The hash follows every change.
+$assetVersion = static function (string $file): string {
+    $path = __DIR__ . '/' . $file;
+    return is_file($path) ? substr((string)hash_file('sha256', $path), 0, 12) : '0';
+};
 ?>
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SMS из CRM</title><link rel="stylesheet" href="app.css">
-<script src="https://api.bitrix24.com/api/v1/" defer></script><script src="composer.js" defer></script><script src="app.js" defer></script></head>
+<title>SMS из CRM</title><link rel="stylesheet" href="app.css?v=<?= $assetVersion('app.css') ?>">
+<script src="https://api.bitrix24.com/api/v1/" defer></script><script src="composer.js?v=<?= $assetVersion('composer.js') ?>" defer></script><script src="app.js?v=<?= $assetVersion('app.js') ?>" defer></script></head>
 <body><main>
 <header><p class="eyebrow">ЛАТИТУДО · БИТРИКС24</p><h1>SMS клиенту</h1><p id="context">Подключаемся к карточке…</p></header>
 <noscript>Для работы внутри Битрикс24 включите JavaScript. Без него отправка недоступна.</noscript>
