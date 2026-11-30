@@ -1,0 +1,98 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__, 2) . '/local/apps/deal-sms/Service.php';
+use Latitudo\DealSms\Service;
+
+$checks = 0;
+function check(bool $ok, string $message): void {
+    global $checks;
+    if (!$ok) { throw new RuntimeException('FAIL: ' . $message); }
+    $checks++;
+}
+function denied(callable $fn, string $message): void {
+    try { $fn(); } catch (RuntimeException $e) { check(true, $message); return; }
+    check(false, $message);
+}
+function uuid(int $i): string { return sprintf('00000000-0000-4000-8000-%012d', $i); }
+$file = tempnam(__DIR__, 'test-db-');
+if ($file === false) { throw new RuntimeException('Cannot create test database'); }
+$config = ['enabled' => true, 'portal' => 'latitudo.bitrix24.ru', 'app_code' => 'test.sms',
+    'api_key' => 'fake-key', 'from' => '+79000000001', 'database' => $file,
+    'allowed_users' => [42], 'test_numbers' => [], 'hourly_limit' => 30];
+$mode = ''; $sent = 0; $updates = 0; $comments = 0; $user = 42; $removed = false;
+$transport = function ($url, $method, $params, $headers) use (&$mode, &$sent, &$updates, &$comments, &$user, &$removed) {
+    if (str_contains($url, 'api.httpsms.com')) {
+        if ($method === 'GET') return ['data' => ['id' => 'provider-1', 'status' => 'DELIVERED']];
+        $sent++;
+        if ($mode === 'timeout') throw new RuntimeException('Simulated lost response');
+        return ['data' => ['id' => 'provider-1', 'status' => 'PENDING']];
+    }
+    $name = basename(parse_url($url, PHP_URL_PATH), '.json');
+    switch ($name) {
+        case 'app.info': return ['result' => ['CODE' => $mode === 'wrong-app' ? 'other.app' : 'test.sms']];
+        case 'profile': return ['result' => ['ID' => $user]];
+        case 'crm.deal.get': return $mode === 'denied' ? ['error' => 'ACCESS_DENIED'] : ['result' => ['ID' => 1, 'TITLE' => 'Тест', 'COMPANY_ID' => 3]];
+        case 'crm.deal.contact.items.get': return ['result' => [['CONTACT_ID' => 1], ['CONTACT_ID' => 2]]];
+        case 'crm.contact.get': return ['result' => ['NAME' => 'Иван', 'LAST_NAME' => 'Петров', 'PHONE' => $removed ? [] : [
+            ['VALUE' => '8 (900) 000-00-02', 'VALUE_TYPE' => 'MOBILE'], ['VALUE' => '12345 доб. 8', 'VALUE_TYPE' => 'WORK']]]];
+        case 'crm.company.get': return ['result' => ['TITLE' => 'Компания', 'PHONE' => [['VALUE' => '+79000000003', 'VALUE_TYPE' => 'WORK']]]];
+        case 'crm.timeline.comment.add':
+            $comments++; if ($mode === 'no-edit') return ['error' => 'ACCESS_DENIED'];
+            return ['result' => 100 + $comments];
+        case 'crm.timeline.comment.update':
+            $updates++; if ($mode === 'timeline-fail') throw new RuntimeException('Simulated failure');
+            return ['result' => true];
+        default: throw new RuntimeException('Unexpected API method ' . $name);
+    }
+};
+try {
+    check(Service::phone('8 (915) 123-45-67') === '+79151234567', 'Russian phone normalization');
+    denied(fn() => Service::phone('9151234567'), 'No guessed country code');
+    denied(fn() => Service::phone('+79151234567 доб. 1'), 'Extensions rejected');
+    $service = new Service($config, 'fake-token-for-tests', $transport);
+    $recipients = $service->recipients(1)['recipients'];
+    check(count($recipients) === 2 && count($recipients[0]['labels']) === 2, 'All contacts plus company, duplicate phone merged');
+    denied(fn() => $service->send(1, uuid(1), '+79000000009', 'Тест'), 'Foreign number rejected');
+    check($sent === 0, 'No provider request for foreign number');
+    $row = $service->send(1, uuid(2), '+79000000002', 'Тест');
+    check($row['state'] === 'PENDING' && $sent === 1 && (int)$row['timeline_ok'] === 1, 'Send with audit');
+    $service->send(1, uuid(2), '+79000000002', 'Тест');
+    $service->send(1, uuid(3), '+79000000002', 'Тест');
+    check($sent === 1, 'Same operation and duplicate click do not resend');
+    denied(fn() => $service->send(1, uuid(2), '+79000000002', 'Другой текст'), 'Key reuse rejected');
+    $row = $service->refresh(1, uuid(2));
+    check($row['status_label'] === 'Доставлено' && $sent === 1, 'Delivery check never resends');
+    $mode = 'timeout';
+    $row = $service->send(1, uuid(4), '+79000000002', 'Потерянный ответ');
+    check($row['state'] === 'uncertain' && $sent === 2, 'Lost response recorded');
+    $db = new PDO('sqlite:' . $file); $db->exec("UPDATE messages SET created = 1 WHERE state = 'uncertain'");
+    $service->send(1, uuid(5), '+79000000002', 'Потерянный ответ');
+    check($sent === 2, 'Uncertain result blocked even after reload and cooldown');
+    $mode = 'no-edit';
+    $row = $service->send(1, uuid(6), '+79000000002', 'Нет прав');
+    check($row['state'] === 'blocked' && $sent === 2, 'CRM edit denial prevents SMS');
+    $mode = 'timeline-fail';
+    $row = $service->send(1, uuid(7), '+79000000002', 'Сбой обновления истории');
+    check($row['state'] === 'PENDING' && (int)$row['timeline_ok'] === 0 && $sent === 3, 'Timeline failure separate from accepted SMS');
+    $mode = ''; $service->refresh(1, uuid(7));
+    check($sent === 3, 'Timeline recovery without resend');
+    $removed = true;
+    denied(fn() => $service->send(1, uuid(8), '+79000000002', 'Удалённый номер'), 'Recipients rechecked before send');
+    $removed = false; $mode = 'denied';
+    denied(fn() => $service->history(1), 'Deal access checked for history');
+    $mode = 'wrong-app';
+    denied(fn() => new Service($config, 'fake-token-for-tests', $transport), 'Other application token denied');
+    $mode = ''; $user = 99;
+    denied(fn() => new Service($config, 'fake-token-for-tests', $transport), 'Unlisted employee denied');
+    $user = 42; $limited = $config; $limited['hourly_limit'] = 1;
+    $limitedService = new Service($limited, 'fake-token-for-tests', $transport);
+    denied(fn() => $limitedService->send(1, uuid(9), '+79000000002', 'Лимит'), 'Rate limit');
+    $limited['hourly_limit'] = 30; $limited['test_numbers'] = ['+79000000003'];
+    $limitedService = new Service($limited, 'fake-token-for-tests', $transport);
+    denied(fn() => $limitedService->send(1, uuid(10), '+79000000002', 'Только тест'), 'Test recipient allowlist');
+    check($sent === 3, 'Denied scenarios never contacted provider');
+    echo "PASS: $checks checks; no network requests, real SMS, or CRM changes.\n";
+} finally {
+    unset($service, $limitedService, $db);
+    if (is_file($file)) unlink($file);
+}

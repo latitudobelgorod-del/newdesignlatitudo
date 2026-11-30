@@ -1,0 +1,25 @@
+<?php
+header('Cache-Control: no-store');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+header("Content-Security-Policy: default-src 'self'; script-src 'self' https://api.bitrix24.com; connect-src 'self' https://latitudo.bitrix24.ru https://*.bitrix24.com; style-src 'self'; frame-ancestors https://latitudo.bitrix24.ru; base-uri 'none'; form-action 'self'");
+?>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS из сделки</title><link rel="stylesheet" href="app.css">
+<script src="https://api.bitrix24.com/api/v1/" defer></script><script src="app.js" defer></script></head>
+<body><main>
+<header><p class="eyebrow">ЛАТИТУДО · БИТРИКС24</p><h1>SMS клиенту</h1><p id="context">Подключаемся к сделке…</p></header>
+<noscript>Для работы внутри Битрикс24 включите JavaScript. Без него отправка недоступна.</noscript>
+<p id="notice" role="status" aria-live="polite"></p>
+<section id="install" hidden><h2>Установка вкладки</h2><p>Добавьте вкладку «SMS» в сделки этого портала.</p><p id="app-code"></p><button id="bind" type="button">Добавить вкладку SMS</button></section>
+<form id="sms" action="api.php" method="post" hidden>
+<label for="phone">Получатель — обязательно</label><select id="phone" name="phone" required aria-describedby="phone-help"><option value="">Выберите номер</option></select>
+<p id="selected-phone" role="status"></p>
+<p id="phone-help" class="hint">Номера связанных контактов и компании. Номера без кода страны или с добавочным нужно исправить в CRM.</p>
+<label for="content">Текст SMS — обязательно</label><textarea id="content" name="content" rows="5" maxlength="1000" required aria-describedby="length"></textarea>
+<p id="length" class="hint">До 1000 символов. Длинный текст оплачивается как несколько SMS.</p>
+<p id="sender" class="hint"></p><button id="send" type="submit">Отправить SMS</button>
+</form>
+<section id="journal" hidden><div class="section-heading"><h2>Последние отправки</h2><button id="reload" class="secondary" type="button">Обновить список</button></div><p class="hint">Статус сервиса проверяется кнопкой у сообщения. «Отправлено» ещё не означает «Доставлено».</p><div id="history"></div></section>
+</main></body></html>

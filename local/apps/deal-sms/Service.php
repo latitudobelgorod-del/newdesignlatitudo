@@ -1,0 +1,273 @@
+<?php
+declare(strict_types=1);
+
+namespace Latitudo\DealSms;
+
+use PDO;
+use RuntimeException;
+use Throwable;
+
+final class Service
+{
+    private PDO $db;
+    private $transport;
+    private array $config;
+    private string $token;
+    private int $user;
+
+    public function __construct(array $config, string $token, ?callable $transport = null)
+    {
+        $this->config = $config;
+        $this->token = $token;
+        $this->transport = $transport ?? [self::class, 'http'];
+        if (!$config['enabled'] || $config['portal'] !== 'latitudo.bitrix24.ru' || !$config['app_code'] || !$config['api_key']) {
+            throw new RuntimeException('Приложение ещё не настроено или отключено.');
+        }
+        if (strlen($token) < 10 || strlen($token) > 2048) {
+            throw new RuntimeException('Откройте приложение из Битрикс24.');
+        }
+        $app = $this->crm('app.info');
+        if (!hash_equals($config['app_code'], (string)($app['CODE'] ?? ''))) {
+            throw new RuntimeException('Авторизация другого приложения.');
+        }
+        $profile = $this->crm('profile');
+        $this->user = (int)($profile['ID'] ?? 0);
+        if (!$this->user || !in_array($this->user, $config['allowed_users'], true)) {
+            throw new RuntimeException('Вам не предоставлен доступ к отправке SMS.');
+        }
+        self::phone($config['from']);
+        if (empty($config['database']) || !is_dir(dirname($config['database']))) {
+            throw new RuntimeException('Не настроен каталог журнала SMS.');
+        }
+        $this->db = new PDO('sqlite:' . $config['database'], null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $this->db->exec('PRAGMA busy_timeout = 5000');
+        $this->db->exec('PRAGMA synchronous = FULL');
+        $this->db->exec('CREATE TABLE IF NOT EXISTS messages (
+            id TEXT PRIMARY KEY, deal INTEGER NOT NULL, employee INTEGER NOT NULL,
+            phone TEXT NOT NULL, content TEXT NOT NULL, fingerprint TEXT NOT NULL,
+            created INTEGER NOT NULL, state TEXT NOT NULL, provider_id TEXT,
+            comment_id INTEGER, timeline_ok INTEGER NOT NULL DEFAULT 0)');
+        $this->db->exec('CREATE INDEX IF NOT EXISTS messages_deal ON messages(deal, created)');
+        $this->db->exec('CREATE INDEX IF NOT EXISTS messages_fingerprint ON messages(fingerprint, created)');
+    }
+
+    public static function phone(string $raw): string
+    {
+        $raw = trim($raw);
+        if (!preg_match('/^\+?[0-9 ()\-.]+$/D', $raw)) {
+            throw new RuntimeException('Некорректный номер телефона.');
+        }
+        $digits = preg_replace('/\D/', '', $raw);
+        if (strlen($digits) === 11 && $digits[0] === '8' && $raw[0] !== '+') {
+            $digits = '7' . substr($digits, 1);
+        } elseif ($raw[0] !== '+' && !(strlen($digits) === 11 && $digits[0] === '7')) {
+            throw new RuntimeException('Укажите номер с кодом страны в карточке CRM.');
+        }
+        if (!preg_match('/^[1-9][0-9]{7,14}$/D', $digits)) {
+            throw new RuntimeException('Некорректная длина номера.');
+        }
+        return '+' . $digits;
+    }
+
+    public static function http(string $url, string $method, array $data, array $headers): array
+    {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 20, CURLOPT_FOLLOWLOCATION => false, CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_HTTPHEADER => array_merge(['Accept: application/json', 'Content-Type: application/json'], $headers)]);
+        if ($method === 'POST') {
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data, JSON_THROW_ON_ERROR));
+        }
+        $raw = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        curl_close($ch);
+        // Never include remote response bodies, URLs with auth, or tokens in errors.
+        if ($raw === false || $code < 200 || $code >= 300) {
+            throw new RuntimeException('Сервис не подтвердил операцию. Проверьте статус перед повтором.');
+        }
+        $result = json_decode($raw, true);
+        if (!is_array($result)) {
+            throw new RuntimeException('Сервис вернул некорректный ответ.');
+        }
+        return $result;
+    }
+
+    private function crm(string $method, array $params = [])
+    {
+        $result = ($this->transport)('https://' . $this->config['portal'] . '/rest/' . $method . '.json',
+            'POST', array_merge($params, ['auth' => $this->token]), []);
+        if (isset($result['error']) || !array_key_exists('result', $result)) {
+            throw new RuntimeException('Битрикс24 отклонил операцию: проверьте права и повторно откройте вкладку.');
+        }
+        return $result['result'];
+    }
+
+    private function deal(int $deal): array
+    {
+        if ($deal < 1) {
+            throw new RuntimeException('Откройте вкладку SMS внутри сделки.');
+        }
+        return $this->crm('crm.deal.get', ['id' => $deal]);
+    }
+
+    public function recipients(int $deal): array
+    {
+        $entity = $this->deal($deal);
+        $contacts = $this->crm('crm.deal.contact.items.get', ['id' => $deal]);
+        $people = [];
+        foreach ($contacts as $link) {
+            $contact = $this->crm('crm.contact.get', ['id' => (int)$link['CONTACT_ID']]);
+            $people[] = ['label' => trim(($contact['NAME'] ?? '') . ' ' . ($contact['LAST_NAME'] ?? '')) ?: 'Контакт #' . $link['CONTACT_ID'], 'data' => $contact];
+        }
+        if (!empty($entity['COMPANY_ID'])) {
+            $company = $this->crm('crm.company.get', ['id' => (int)$entity['COMPANY_ID']]);
+            $people[] = ['label' => $company['TITLE'] ?? 'Компания', 'data' => $company];
+        }
+        $numbers = [];
+        $types = ['WORK' => 'рабочий', 'MOBILE' => 'мобильный', 'HOME' => 'домашний', 'OTHER' => 'другой', 'FAX' => 'факс'];
+        foreach ($people as $person) {
+            foreach ($person['data']['PHONE'] ?? [] as $field) {
+                try { $phone = self::phone((string)$field['VALUE']); } catch (RuntimeException $e) { continue; }
+                $label = $person['label'] . ' · ' . ($types[$field['VALUE_TYPE'] ?? ''] ?? 'телефон');
+                if (!isset($numbers[$phone])) { $numbers[$phone] = ['phone' => $phone, 'labels' => []]; }
+                $numbers[$phone]['labels'][] = $label;
+            }
+        }
+        return ['title' => (string)$entity['TITLE'], 'from' => $this->config['from'], 'recipients' => array_values($numbers),
+            'test_mode' => !empty($this->config['test_numbers'])];
+    }
+
+    private function query(string $sql, array $params = []): array
+    {
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function update(string $id, array $fields): void
+    {
+        $sets = array_map(static fn($key) => $key . ' = ?', array_keys($fields));
+        $this->query('UPDATE messages SET ' . implode(', ', $sets) . ' WHERE id = ?', array_merge(array_values($fields), [$id]));
+    }
+
+    public static function stateLabel(string $state): string
+    {
+        return ['preparing' => 'Подготовка: SMS ещё не отправлено', 'sending' => 'Результат уточняется — не отправляйте повторно',
+            'uncertain' => 'Результат неизвестен — проверьте httpSMS перед новой отправкой', 'blocked' => 'Не отправлено: CRM не подтвердила запись в истории',
+            'pending' => 'Принято сервисом, ожидает телефон', 'queued' => 'В очереди', 'sent' => 'Отправлено телефоном',
+            'delivered' => 'Доставлено', 'failed' => 'Ошибка отправки', 'expired' => 'Истекло время отправки'][strtolower($state)] ?? 'Ожидает подтверждения';
+    }
+
+    private function comment(array $row): string
+    {
+        // CRM comments accept BBCode; neutralize its delimiters in user content.
+        $text = str_replace(['[', ']'], ['［', '］'], $row['content']);
+        return "SMS → {$row['phone']}\nСотрудник #{$row['employee']}\n" . self::stateLabel($row['state'])
+            . "\n{$text}\nОперация: {$row['id']}";
+    }
+
+    private function syncTimeline(array $row): void
+    {
+        if (!$row['comment_id']) { return; }
+        try {
+            $ok = $this->crm('crm.timeline.comment.update', ['id' => (int)$row['comment_id'], 'fields' => ['COMMENT' => $this->comment($row)]]);
+            $this->update($row['id'], ['timeline_ok' => $ok ? 1 : 0]);
+        } catch (Throwable $e) { $this->update($row['id'], ['timeline_ok' => 0]); }
+    }
+
+    public function send(int $deal, string $id, string $phone, string $content): array
+    {
+        $this->deal($deal);
+        if (!preg_match('/^[a-f0-9-]{36}$/D', $id)) { throw new RuntimeException('Некорректный идентификатор операции.'); }
+        $phone = self::phone($phone);
+        $content = trim($content);
+        if ($content === '' || mb_strlen($content, 'UTF-8') > 1000 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', $content)) {
+            throw new RuntimeException('Введите текст SMS от 1 до 1000 символов.');
+        }
+        $fingerprint = hash('sha256', $deal . "\n" . $phone . "\n" . $content);
+        $existing = $this->query('SELECT * FROM messages WHERE id = ?', [$id]);
+        if ($existing) {
+            if ($existing[0]['fingerprint'] !== $fingerprint || (int)$existing[0]['employee'] !== $this->user) {
+                throw new RuntimeException('Идентификатор уже использован для другого сообщения.');
+            }
+            return $this->present($existing[0]);
+        }
+        $recipients = $this->recipients($deal);
+        if (!in_array($phone, array_column($recipients['recipients'], 'phone'), true)) {
+            throw new RuntimeException('Номер больше не связан со сделкой. Обновите вкладку.');
+        }
+        if ($this->config['test_numbers'] && !in_array($phone, $this->config['test_numbers'], true)) {
+            throw new RuntimeException('Тестовый режим: отправка разрешена только на согласованный номер.');
+        }
+        $this->db->exec('BEGIN IMMEDIATE');
+        try {
+            $dupe = $this->query("SELECT * FROM messages WHERE id = ? OR (fingerprint = ? AND (created > ? OR state IN ('sending','uncertain','preparing'))) ORDER BY created DESC LIMIT 1", [$id, $fingerprint, time() - 120]);
+            if ($dupe) {
+                if ($dupe[0]['fingerprint'] !== $fingerprint) { throw new RuntimeException('Операция уже существует.'); }
+                $this->db->exec('COMMIT');
+                return $this->present($dupe[0]);
+            }
+            $count = $this->query('SELECT COUNT(*) AS n FROM messages WHERE employee = ? AND created > ?', [$this->user, time() - 3600]);
+            if ((int)$count[0]['n'] >= (int)$this->config['hourly_limit']) { throw new RuntimeException('Достигнут часовой лимит отправок.'); }
+            $this->query('INSERT INTO messages(id, deal, employee, phone, content, fingerprint, created, state) VALUES(?,?,?,?,?,?,?,?)',
+                [$id, $deal, $this->user, $phone, $content, $fingerprint, time(), 'preparing']);
+            $this->db->exec('COMMIT');
+        } catch (Throwable $e) { $this->db->exec('ROLLBACK'); throw $e; }
+        $row = $this->query('SELECT * FROM messages WHERE id = ?', [$id])[0];
+        try {
+            // This write also checks edit permission BEFORE the SMS request.
+            $comment = (int)$this->crm('crm.timeline.comment.add', ['fields' => ['ENTITY_ID' => $deal, 'ENTITY_TYPE' => 'deal', 'COMMENT' => $this->comment($row)]]);
+            if (!$comment) { throw new RuntimeException('Нет подтверждения CRM.'); }
+            $this->update($id, ['comment_id' => $comment, 'state' => 'sending']);
+        } catch (Throwable $e) {
+            $this->update($id, ['state' => 'blocked']);
+            return $this->present($this->query('SELECT * FROM messages WHERE id = ?', [$id])[0]);
+        }
+        try {
+            $response = ($this->transport)('https://api.httpsms.com/v1/messages/send', 'POST',
+                ['from' => $this->config['from'], 'to' => $phone, 'content' => $content, 'request_id' => $id], ['x-api-key: ' . $this->config['api_key']]);
+            $data = $response['data'] ?? [];
+            if (empty($data['id']) || !is_string($data['id'])) { throw new RuntimeException('Нет ID сообщения.'); }
+            $this->update($id, ['provider_id' => $data['id'], 'state' => (string)($data['status'] ?? 'pending')]);
+        } catch (Throwable $e) {
+            // Includes 4xx/5xx: deliberately no automatic resend of a potentially accepted SMS.
+            $this->update($id, ['state' => 'uncertain']);
+        }
+        $this->syncTimeline($this->query('SELECT * FROM messages WHERE id = ?', [$id])[0]);
+        return $this->present($this->query('SELECT * FROM messages WHERE id = ?', [$id])[0]);
+    }
+
+    public function history(int $deal): array
+    {
+        $this->deal($deal);
+        return array_map([$this, 'present'], $this->query('SELECT * FROM messages WHERE deal = ? ORDER BY created DESC, rowid DESC LIMIT 30', [$deal]));
+    }
+
+    public function refresh(int $deal, string $id): array
+    {
+        $this->deal($deal);
+        $rows = $this->query('SELECT * FROM messages WHERE id = ? AND deal = ?', [$id, $deal]);
+        if (!$rows) { throw new RuntimeException('Операция не найдена.'); }
+        $row = $rows[0];
+        if ($row['provider_id']) {
+            $response = ($this->transport)('https://api.httpsms.com/v1/messages/' . rawurlencode($row['provider_id']), 'GET', [], ['x-api-key: ' . $this->config['api_key']]);
+            $data = $response['data'] ?? [];
+            if (($data['id'] ?? '') !== $row['provider_id'] || !is_string($data['status'] ?? null)) {
+                throw new RuntimeException('Не удалось подтвердить статус сообщения.');
+            }
+            $this->update($id, ['state' => $data['status'], 'timeline_ok' => 0]);
+            $row = $this->query('SELECT * FROM messages WHERE id = ?', [$id])[0];
+        }
+        $this->syncTimeline($row);
+        return $this->present($this->query('SELECT * FROM messages WHERE id = ?', [$id])[0]);
+    }
+
+    private function present(array $row): array
+    {
+        unset($row['fingerprint']);
+        $row['status_label'] = self::stateLabel($row['state']);
+        return $row;
+    }
+}

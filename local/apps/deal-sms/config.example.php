@@ -1,0 +1,14 @@
+<?php
+// Copy OUTSIDE the document root. Never put real credentials in this example.
+return [
+    'enabled' => false,
+    'portal' => 'latitudo.bitrix24.ru',
+    'app_code' => '', // CODE from app.info, shown by the installation page
+    'public_url' => 'https://latitudo.ru/local/apps/deal-sms',
+    'api_key' => '',
+    'from' => '', // SIM number, E.164: +7...
+    'allowed_users' => [], // Explicit Bitrix24 employee IDs; empty = deny everyone
+    'test_numbers' => [], // Initially only the agreed test number; empty = unrestricted
+    'database' => '/var/www/u0916578/data/deal-sms/messages.sqlite',
+    'hourly_limit' => 30, // Per employee, includes failed/uncertain attempts
+];
