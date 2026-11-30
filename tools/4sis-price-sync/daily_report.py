@@ -28,6 +28,10 @@ xlsx = os.path.expanduser('~/4sis-sync/daily/Сверка_цен_4SIS_%s.xlsx' %
 # 150+ строк «оставляем …» съедали начало, а ошибка терялась внизу. Полный журнал — вложением.
 kept = len(re.findall(r'^  оставляем ', log, re.M))
 unchecked = re.findall(r'^  не проверен (\d+) (.+)$', log, re.M)
+# «призраки»: карточка у 4SIS жива, но товара нет в каталоге — не выключаем, решает человек (30.11.2026)
+ghosts = re.findall(r'^  призрак (\d+) (.+?) — карточка есть', log, re.M)
+# «похожие»: на 4sis.ru есть товар той же модели, но другой цвет/артикул — тоже решает человек
+similar = re.findall(r'^  похожий (\d+) (.+?) — на 4sis.ru есть похожее', log, re.M)
 errors = [l for l in log.splitlines() if l.startswith('ОШИБКА') or 'Traceback' in l]
 # товары, которые предохранитель не дал выключить: строки списка сразу после «ОШИБКА: на выключение …»
 blocked = []
@@ -55,9 +59,23 @@ if len(changed) > 100:
     lines.append('  … полный список во вложении')
 lines += ['', 'Включены (снова есть у 4SIS): %d' % len(activated)] + ['  %s %s' % a for a in activated]
 lines += ['', 'Заведены новые товары: %d' % len(created)] + ['  %s %s' % c for c in created]
-lines += ['', 'Выключены (нет в фиде, а на 4sis.ru нет или «нет в наличии»): %d' % len(deactivated)] + ['  %s %s' % d for d in deactivated]
+lines += ['', 'Выключены (нет в фиде, а на 4sis.ru нет или «нет в наличии»): %d' % len(deactivated)] + ['  %s %s' % d for d in deactivated[:30]]
+if len(deactivated) > 30:
+    lines.append('  … и ещё %d — в журнале и таблице во вложении' % (len(deactivated) - 30))
 if blocked:
-    lines += ['', 'НЕ выключены — сработал предохранитель (за ночь больше 40), проверьте вручную: %d' % len(blocked)] + ['  %s %s' % b for b in blocked]
+    lines += ['', 'НЕ выключены — сработал предохранитель (за ночь больше 40), список на проверку: %d' % len(blocked)] + ['  %s %s' % b for b in blocked[:15]]
+    if len(blocked) > 15:
+        lines.append('  … и ещё %d — в таблице во вложении' % (len(blocked) - 15))
+if ghosts:
+    lines += ['', 'Призраки — карточка на 4sis.ru жива, но товара нет в каталоге: %d' % len(ghosts)] + ['  %s %s' % g for g in ghosts[:15]]
+    if len(ghosts) > 15:
+        lines.append('  … и ещё %d — в таблице во вложении' % (len(ghosts) - 15))
+    lines.append('  Такие товары не выключаю сам: похоже, 4SIS убрал их из каталога, оставив страницу.')
+if similar:
+    lines += ['', 'Похожие — на 4sis.ru есть та же модель в другом цвете или с другим артикулом: %d' % len(similar)] + ['  %s %s' % g for g in similar[:10]]
+    if len(similar) > 10:
+        lines.append('  … и ещё %d — в таблице во вложении' % (len(similar) - 10))
+    lines.append('  Тоже не выключаю: решить, тот же это товар или нет.')
 lines += ['', 'Товары не из фида, проверенные по сайту 4sis.ru: в продаже %d, не проверены %d' % (kept, len(unchecked))]
 lines += ['  не проверен %s %s' % u for u in unchecked]
 if promo_line:
@@ -80,11 +98,17 @@ if '--print' in sys.argv:  # проверка без отправки
 msg = MIMEMultipart()
 msg['From'] = FROM
 msg['To'] = TO
-msg['Subject'] = Header('Сверка 4SIS %s: цен %d, включено %d, выключено %d, новых %d%s' % (date, len(changed), len(activated), len(deactivated), len(created), ' — ЕСТЬ ОШИБКИ' if error else ''), 'utf-8')
+msg['Subject'] = Header('Сверка 4SIS %s: цен %d, включено %d, выключено %d, новых %d%s%s' % (date, len(changed), len(activated), len(deactivated), len(created), ', призраков %d' % len(ghosts) if ghosts else '', ' — ЕСТЬ ОШИБКИ' if error else ''), 'utf-8')
 msg.attach(MIMEText('\n'.join(lines), 'plain', 'utf-8'))
 if os.path.exists(xlsx):
     part = MIMEApplication(open(xlsx, 'rb').read(), Name='4sis_%s.xlsx' % date)
     part.add_header('Content-Disposition', 'attachment', filename=('utf-8', '', os.path.basename(xlsx)))
+    msg.attach(part)
+# призраки и похожие — списком, чтобы можно было решать по строкам
+gfile = os.path.expanduser('~/4sis-sync/daily/ghosts.txt')
+if os.path.exists(gfile) and os.path.getsize(gfile) > 0:
+    part = MIMEApplication(open(gfile, 'rb').read(), Name='4sis_spornye_%s.txt' % date)
+    part['Content-Disposition'] = 'attachment; filename="4sis_spornye_%s.txt"' % date
     msg.attach(part)
 part = MIMEApplication(log.encode('utf-8'), Name='4sis_log_%s.txt' % date)
 part['Content-Disposition'] = 'attachment; filename="4sis_log_%s.txt"' % date

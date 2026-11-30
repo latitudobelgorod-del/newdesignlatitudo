@@ -10,7 +10,8 @@
 #      запросу» (цену убираем). Убрать больше 40 за ночь – отказ, ОШИБКА в письме.
 #      sync_4sis.php теперь только сухой прогон: его report.csv нужен проверке пропавших и акциям.
 #   6) письмо с итогами на content@latitudo.ru (daily_report.py).
-# Ничего не выключает: фид у 4SIS неполный, товар может пропасть из него и вернуться.
+# Выключает только то, чего у 4SIS нет и на сайте (карточка 404 или «нет в наличии»), не больше 40 за ночь.
+# «Призраки» (карточка жива, но товара нет в каталоге 4sis.ru) — только в письмо и daily/ghosts.txt, решает человек.
 cd "$HOME/4sis-sync" || exit 1
 PHP=/opt/php/8.2/bin/php
 D=$(date +%Y-%m-%d)
@@ -38,8 +39,10 @@ echo "== сопоставление с фидом (без записи цен)"
 $PHP sync_4sis.php --feed="$FEED" | grep -E '^Фид:|^ +[0-9]+ '
 echo "== выключить пропавшие"
 REPORT=$(ls -dt "$HOME"/4sis-sync/*_dry | head -1)/report.csv
-rm -f daily/off.txt daily/site_prices.tsv daily/site_promo.tsv
-/usr/bin/python3 check_missing_4sis.py "$REPORT" daily/off.txt daily/site_prices.tsv daily/site_promo.tsv
+rm -f daily/off.txt daily/ghosts.txt daily/site_prices.tsv daily/site_promo.tsv
+# артикул производителя наших товаров — по нему сверка находит товар на 4sis.ru, даже если 4SIS его переименовал
+$PHP export_cmp.php > daily/ours_articles.tsv
+/usr/bin/python3 check_missing_4sis.py "$REPORT" daily/off.txt daily/site_prices.tsv daily/site_promo.tsv daily/ours_articles.tsv daily/ghosts.txt
 if [ -s daily/off.txt ]; then
 	cp daily/off.txt "daily/off_$D.txt"
 	$PHP nd_activate.php N "$(cat daily/off.txt)"
