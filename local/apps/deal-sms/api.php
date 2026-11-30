@@ -31,8 +31,8 @@ try {
     $raw = file_get_contents('php://input', false, null, 0, 16385);
     if (strlen($raw) > 16384) { throw new RuntimeException('Слишком большой запрос.'); }
     $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
-    $service = new Service($config, (string)($input['token'] ?? ''));
-    $deal = (int)($input['deal'] ?? 0);
+    $service = new Service($config, (string)($input['token'] ?? ''), null, (string)($input['entity_type'] ?? 'deal'));
+    $deal = (int)($input['entity_id'] ?? $input['deal'] ?? 0);
     switch ($input['action'] ?? '') {
         case 'load': $result = $service->recipients($deal); $result['history'] = $service->history($deal); break;
         case 'send': $result = $service->send($deal, (string)($input['id'] ?? ''), (string)($input['phone'] ?? ''), (string)($input['content'] ?? '')); break;

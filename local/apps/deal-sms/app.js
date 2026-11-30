@@ -1,6 +1,11 @@
 'use strict';
 const el = id => document.getElementById(id);
 let deal = 0;
+let entityType = 'deal';
+const placements = {
+    CRM_DEAL_DETAIL_TAB: 'deal', CRM_CONTACT_DETAIL_TAB: 'contact',
+    CRM_COMPANY_DETAIL_TAB: 'company', CRM_LEAD_DETAIL_TAB: 'lead'
+};
 let busy = false;
 let operation = null;
 const notice = text => { el('notice').textContent = text; };
@@ -21,7 +26,7 @@ async function request(action, fields = {}) {
     if (!auth || auth.domain !== 'latitudo.bitrix24.ru') throw new Error('Откройте приложение в latitudo.bitrix24.ru.');
     const response = await fetch('api.php', { method: 'POST', credentials: 'omit',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...fields, action, deal, token: auth.access_token }) });
+        body: JSON.stringify({ ...fields, action, entity_id: deal, entity_type: entityType, token: auth.access_token }) });
     let result;
     try { result = await response.json(); } catch { throw new Error('Нет ответа сервера. Проверьте историю перед повтором.'); }
     if (!response.ok || result.error) throw new Error(result.error || 'Ошибка сервера.');
@@ -37,7 +42,7 @@ function renderHistory(rows) {
         const body = document.createElement('p'); body.textContent = row.content;
         article.append(title, meta, body);
         if (!Number(row.timeline_ok)) {
-            const warning = document.createElement('p'); warning.textContent = 'Обновление истории сделки не подтверждено. Проверка статуса повторит обновление без отправки SMS.'; article.append(warning);
+            const warning = document.createElement('p'); warning.textContent = 'Обновление истории карточки не подтверждено. Проверка статуса повторит обновление без отправки SMS.'; article.append(warning);
         }
         const button = document.createElement('button'); button.type = 'button'; button.className = 'secondary'; button.textContent = 'Проверить статус';
         button.addEventListener('click', async () => {
@@ -64,7 +69,7 @@ el('sms').addEventListener('submit', async event => {
     notice('Передаём сообщение…');
     try {
         const row = await request('send', operation);
-        notice(row.status_label + (Number(row.timeline_ok) ? '' : '. Обновление истории сделки не подтверждено.'));
+        notice(row.status_label + (Number(row.timeline_ok) ? '' : '. Обновление истории карточки не подтверждено.'));
         await history();
     } catch (error) { notice(error.message); }
     finally { busy = false; el('send').disabled = false; el('phone').disabled = false; el('content').disabled = false; }
@@ -75,10 +80,12 @@ el('bind').addEventListener('click', async () => {
     try {
         const handler = new URL('index.php', location.href).href;
         const bindings = await call('placement.get');
-        if (!bindings.some(item => item.placement === 'CRM_DEAL_DETAIL_TAB' && item.handler === handler)) {
-            await call('placement.bind', { PLACEMENT: 'CRM_DEAL_DETAIL_TAB', HANDLER: handler, TITLE: 'SMS' });
+        for (const placement of Object.keys(placements)) {
+            if (!bindings.some(item => (item.placement ?? item.PLACEMENT) === placement && (item.handler ?? item.HANDLER) === handler)) {
+                await call('placement.bind', { PLACEMENT: placement, HANDLER: handler, TITLE: 'SMS' });
+            }
         }
-        notice('Вкладка установлена. Откройте сделку заново.'); BX24.installFinish();
+        notice('Вкладки установлены в сделках, контактах, компаниях и лидах. Откройте карточку заново.'); BX24.installFinish();
     } catch (error) { notice(error.message); el('bind').disabled = false; }
 });
 if (!window.BX24) notice('Не загрузилась библиотека Битрикс24. Проверьте соединение и откройте приложение заново.');
@@ -88,22 +95,27 @@ else BX24.init(async () => {
         if (!auth || auth.domain !== 'latitudo.bitrix24.ru') throw new Error('Откройте приложение в вашем Битрикс24.');
         const placement = BX24.placement.info();
         deal = Number(placement.options?.ID || 0);
-        if (placement.placement !== 'CRM_DEAL_DETAIL_TAB' || !Number.isSafeInteger(deal) || deal < 1) {
+        entityType = placements[placement.placement];
+        if (!entityType) {
             const app = await call('app.info');
             el('context').textContent = 'Настройка приложения';
             el('app-code').textContent = 'Код приложения для настройки сервера: ' + app.CODE;
             el('install').hidden = false; return;
         }
+        if (!Number.isSafeInteger(deal) || deal < 1) throw new Error('Сначала сохраните карточку CRM, затем откройте вкладку SMS.');
         const data = await request('load');
         el('context').textContent = data.title;
         el('sender').textContent = 'Отправитель: ' + data.from;
+        el('phone-help').textContent = entityType === 'deal'
+            ? 'Номера связанных контактов и компании. Номера без кода страны или с добавочным нужно исправить в CRM.'
+            : 'Телефоны этой карточки. Номера без кода страны или с добавочным нужно исправить в CRM.';
         for (const recipient of data.recipients) {
             const option = document.createElement('option'); option.value = recipient.phone;
             option.textContent = recipient.labels.join(' / ') + ' — ' + recipient.phone; el('phone').append(option);
         }
         el('sms').hidden = !data.recipients.length; el('journal').hidden = false;
         renderHistory(data.history);
-        if (!data.recipients.length) notice('Нет подходящих номеров. Добавьте телефон с кодом страны в связанный контакт или компанию.');
+        if (!data.recipients.length) notice(entityType === 'deal' ? 'Нет подходящих номеров. Добавьте телефон с кодом страны в связанный контакт или компанию.' : 'Нет подходящих номеров. Добавьте телефон с кодом страны в эту карточку.');
         else if (data.test_mode) notice('Тестовый режим: отправка только на согласованный номер.');
     } catch (error) { notice(error.message); }
 });

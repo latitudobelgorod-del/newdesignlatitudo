@@ -14,9 +14,14 @@ final class Service
     private array $config;
     private string $token;
     private int $user;
+    private string $entityType;
 
-    public function __construct(array $config, string $token, ?callable $transport = null)
+    public function __construct(array $config, string $token, ?callable $transport = null, string $entityType = 'deal')
     {
+        if (!in_array($entityType, ['deal', 'contact', 'company', 'lead'], true)) {
+            throw new RuntimeException('Неподдерживаемый тип карточки CRM.');
+        }
+        $this->entityType = $entityType;
         $this->config = $config;
         $this->token = $token;
         $this->transport = $transport ?? [self::class, 'http'];
@@ -46,9 +51,16 @@ final class Service
             id TEXT PRIMARY KEY, deal INTEGER NOT NULL, employee INTEGER NOT NULL,
             phone TEXT NOT NULL, content TEXT NOT NULL, fingerprint TEXT NOT NULL,
             created INTEGER NOT NULL, state TEXT NOT NULL, provider_id TEXT,
-            comment_id INTEGER, timeline_ok INTEGER NOT NULL DEFAULT 0)');
+            comment_id INTEGER, timeline_ok INTEGER NOT NULL DEFAULT 0,
+            entity_type TEXT NOT NULL DEFAULT \'deal\')');
         $this->db->exec('CREATE INDEX IF NOT EXISTS messages_deal ON messages(deal, created)');
         $this->db->exec('CREATE INDEX IF NOT EXISTS messages_fingerprint ON messages(fingerprint, created)');
+        // Migration is explicit: never silently alter an existing production journal.
+        $columns = $this->query('PRAGMA table_info(messages)');
+        if (!in_array('entity_type', array_column($columns, 'name'), true)) {
+            throw new RuntimeException('Требуется обновление журнала SMS администратором.');
+        }
+        $this->db->exec('CREATE INDEX IF NOT EXISTS messages_entity ON messages(entity_type, deal, created)');
     }
 
     public static function phone(string $raw): string
@@ -104,24 +116,29 @@ final class Service
         return $result['result'];
     }
 
-    private function deal(int $deal): array
+    private function entity(int $deal): array
     {
         if ($deal < 1) {
-            throw new RuntimeException('Откройте вкладку SMS внутри сделки.');
+            throw new RuntimeException('Откройте вкладку SMS внутри карточки CRM.');
         }
-        return $this->crm('crm.deal.get', ['id' => $deal]);
+        return $this->crm('crm.' . $this->entityType . '.get', ['id' => $deal]);
     }
 
     public function recipients(int $deal): array
     {
-        $entity = $this->deal($deal);
-        $contacts = $this->crm('crm.deal.contact.items.get', ['id' => $deal]);
+        $entity = $this->entity($deal);
+        $title = $this->entityType === 'contact'
+            ? trim(($entity['NAME'] ?? '') . ' ' . ($entity['SECOND_NAME'] ?? '') . ' ' . ($entity['LAST_NAME'] ?? ''))
+            : (string)($entity['TITLE'] ?? '');
+        $title = trim($title) ?: 'Карточка #' . $deal;
+        $contacts = $this->entityType === 'deal' ? $this->crm('crm.deal.contact.items.get', ['id' => $deal]) : [];
         $people = [];
+        if ($this->entityType !== 'deal') { $people[] = ['label' => $title, 'data' => $entity]; }
         foreach ($contacts as $link) {
             $contact = $this->crm('crm.contact.get', ['id' => (int)$link['CONTACT_ID']]);
             $people[] = ['label' => trim(($contact['NAME'] ?? '') . ' ' . ($contact['LAST_NAME'] ?? '')) ?: 'Контакт #' . $link['CONTACT_ID'], 'data' => $contact];
         }
-        if (!empty($entity['COMPANY_ID'])) {
+        if ($this->entityType === 'deal' && !empty($entity['COMPANY_ID'])) {
             $company = $this->crm('crm.company.get', ['id' => (int)$entity['COMPANY_ID']]);
             $people[] = ['label' => $company['TITLE'] ?? 'Компания', 'data' => $company];
         }
@@ -135,7 +152,7 @@ final class Service
                 $numbers[$phone]['labels'][] = $label;
             }
         }
-        return ['title' => (string)$entity['TITLE'], 'from' => $this->config['from'], 'recipients' => array_values($numbers),
+        return ['title' => $title, 'entity_type' => $this->entityType, 'from' => $this->config['from'], 'recipients' => array_values($numbers),
             'test_mode' => !empty($this->config['test_numbers'])];
     }
 
@@ -179,24 +196,26 @@ final class Service
 
     public function send(int $deal, string $id, string $phone, string $content): array
     {
-        $this->deal($deal);
+        $this->entity($deal);
         if (!preg_match('/^[a-f0-9-]{36}$/D', $id)) { throw new RuntimeException('Некорректный идентификатор операции.'); }
         $phone = self::phone($phone);
         $content = trim($content);
         if ($content === '' || mb_strlen($content, 'UTF-8') > 1000 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', $content)) {
             throw new RuntimeException('Введите текст SMS от 1 до 1000 символов.');
         }
-        $fingerprint = hash('sha256', $deal . "\n" . $phone . "\n" . $content);
+        // Preserve historical deal fingerprints and their duplicate protection.
+        $prefix = $this->entityType === 'deal' ? '' : $this->entityType . ':';
+        $fingerprint = hash('sha256', $prefix . $deal . "\n" . $phone . "\n" . $content);
         $existing = $this->query('SELECT * FROM messages WHERE id = ?', [$id]);
         if ($existing) {
-            if ($existing[0]['fingerprint'] !== $fingerprint || (int)$existing[0]['employee'] !== $this->user) {
+            if ($existing[0]['entity_type'] !== $this->entityType || (int)$existing[0]['deal'] !== $deal || $existing[0]['fingerprint'] !== $fingerprint || (int)$existing[0]['employee'] !== $this->user) {
                 throw new RuntimeException('Идентификатор уже использован для другого сообщения.');
             }
             return $this->present($existing[0]);
         }
         $recipients = $this->recipients($deal);
         if (!in_array($phone, array_column($recipients['recipients'], 'phone'), true)) {
-            throw new RuntimeException('Номер больше не связан со сделкой. Обновите вкладку.');
+            throw new RuntimeException('Номер больше не связан с этой карточкой. Обновите вкладку.');
         }
         if ($this->config['test_numbers'] && !in_array($phone, $this->config['test_numbers'], true)) {
             throw new RuntimeException('Тестовый режим: отправка разрешена только на согласованный номер.');
@@ -205,20 +224,20 @@ final class Service
         try {
             $dupe = $this->query("SELECT * FROM messages WHERE id = ? OR (fingerprint = ? AND (created > ? OR state IN ('sending','uncertain','preparing'))) ORDER BY created DESC LIMIT 1", [$id, $fingerprint, time() - 120]);
             if ($dupe) {
-                if ($dupe[0]['fingerprint'] !== $fingerprint) { throw new RuntimeException('Операция уже существует.'); }
+                if ($dupe[0]['entity_type'] !== $this->entityType || (int)$dupe[0]['deal'] !== $deal || $dupe[0]['fingerprint'] !== $fingerprint) { throw new RuntimeException('Операция уже существует.'); }
                 $this->db->exec('COMMIT');
                 return $this->present($dupe[0]);
             }
             $count = $this->query('SELECT COUNT(*) AS n FROM messages WHERE employee = ? AND created > ?', [$this->user, time() - 3600]);
             if ((int)$count[0]['n'] >= (int)$this->config['hourly_limit']) { throw new RuntimeException('Достигнут часовой лимит отправок.'); }
-            $this->query('INSERT INTO messages(id, deal, employee, phone, content, fingerprint, created, state) VALUES(?,?,?,?,?,?,?,?)',
-                [$id, $deal, $this->user, $phone, $content, $fingerprint, time(), 'preparing']);
+            $this->query('INSERT INTO messages(id, deal, employee, phone, content, fingerprint, created, state, entity_type) VALUES(?,?,?,?,?,?,?,?,?)',
+                [$id, $deal, $this->user, $phone, $content, $fingerprint, time(), 'preparing', $this->entityType]);
             $this->db->exec('COMMIT');
         } catch (Throwable $e) { $this->db->exec('ROLLBACK'); throw $e; }
         $row = $this->query('SELECT * FROM messages WHERE id = ?', [$id])[0];
         try {
             // This write also checks edit permission BEFORE the SMS request.
-            $comment = (int)$this->crm('crm.timeline.comment.add', ['fields' => ['ENTITY_ID' => $deal, 'ENTITY_TYPE' => 'deal', 'COMMENT' => $this->comment($row)]]);
+            $comment = (int)$this->crm('crm.timeline.comment.add', ['fields' => ['ENTITY_ID' => $deal, 'ENTITY_TYPE' => $this->entityType, 'COMMENT' => $this->comment($row)]]);
             if (!$comment) { throw new RuntimeException('Нет подтверждения CRM.'); }
             $this->update($id, ['comment_id' => $comment, 'state' => 'sending']);
         } catch (Throwable $e) {
@@ -241,14 +260,14 @@ final class Service
 
     public function history(int $deal): array
     {
-        $this->deal($deal);
-        return array_map([$this, 'present'], $this->query('SELECT * FROM messages WHERE deal = ? ORDER BY created DESC, rowid DESC LIMIT 30', [$deal]));
+        $this->entity($deal);
+        return array_map([$this, 'present'], $this->query('SELECT * FROM messages WHERE deal = ? AND entity_type = ? ORDER BY created DESC, rowid DESC LIMIT 30', [$deal, $this->entityType]));
     }
 
     public function refresh(int $deal, string $id): array
     {
-        $this->deal($deal);
-        $rows = $this->query('SELECT * FROM messages WHERE id = ? AND deal = ?', [$id, $deal]);
+        $this->entity($deal);
+        $rows = $this->query('SELECT * FROM messages WHERE id = ? AND deal = ? AND entity_type = ?', [$id, $deal, $this->entityType]);
         if (!$rows) { throw new RuntimeException('Операция не найдена.'); }
         $row = $rows[0];
         if ($row['provider_id']) {

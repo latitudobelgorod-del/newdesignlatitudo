@@ -19,8 +19,8 @@ if ($file === false) { throw new RuntimeException('Cannot create test database')
 $config = ['enabled' => true, 'portal' => 'latitudo.bitrix24.ru', 'app_code' => 'test.sms',
     'api_key' => 'fake-key', 'from' => '+79000000001', 'database' => $file,
     'allowed_users' => [42], 'test_numbers' => [], 'hourly_limit' => 30];
-$mode = ''; $sent = 0; $updates = 0; $comments = 0; $user = 42; $removed = false;
-$transport = function ($url, $method, $params, $headers) use (&$mode, &$sent, &$updates, &$comments, &$user, &$removed) {
+$mode = ''; $sent = 0; $updates = 0; $comments = 0; $user = 42; $removed = false; $audit = [];
+$transport = function ($url, $method, $params, $headers) use (&$mode, &$sent, &$updates, &$comments, &$user, &$removed, &$audit) {
     if (str_contains($url, 'api.httpsms.com')) {
         if ($method === 'GET') return ['data' => ['id' => 'provider-1', 'status' => 'DELIVERED']];
         $sent++;
@@ -28,6 +28,7 @@ $transport = function ($url, $method, $params, $headers) use (&$mode, &$sent, &$
         return ['data' => ['id' => 'provider-1', 'status' => 'PENDING']];
     }
     $name = basename(parse_url($url, PHP_URL_PATH), '.json');
+    if ($mode === 'denied' && in_array($name, ['crm.deal.get', 'crm.contact.get', 'crm.company.get', 'crm.lead.get'], true)) return ['error' => 'ACCESS_DENIED'];
     switch ($name) {
         case 'app.info': return ['result' => ['CODE' => $mode === 'wrong-app' ? 'other.app' : 'test.sms']];
         case 'profile': return ['result' => ['ID' => $user]];
@@ -36,8 +37,10 @@ $transport = function ($url, $method, $params, $headers) use (&$mode, &$sent, &$
         case 'crm.contact.get': return ['result' => ['NAME' => 'Иван', 'LAST_NAME' => 'Петров', 'PHONE' => $removed ? [] : [
             ['VALUE' => '8 (900) 000-00-02', 'VALUE_TYPE' => 'MOBILE'], ['VALUE' => '12345 доб. 8', 'VALUE_TYPE' => 'WORK']]]];
         case 'crm.company.get': return ['result' => ['TITLE' => 'Компания', 'PHONE' => [['VALUE' => '+79000000003', 'VALUE_TYPE' => 'WORK']]]];
+        case 'crm.lead.get': return ['result' => ['TITLE' => 'Лид', 'COMPANY_ID' => 3, 'PHONE' => [['VALUE' => '+79000000004', 'VALUE_TYPE' => 'MOBILE']]]];
         case 'crm.timeline.comment.add':
             $comments++; if ($mode === 'no-edit') return ['error' => 'ACCESS_DENIED'];
+            $audit[] = $params['fields'];
             return ['result' => 100 + $comments];
         case 'crm.timeline.comment.update':
             $updates++; if ($mode === 'timeline-fail') throw new RuntimeException('Simulated failure');
@@ -91,8 +94,37 @@ try {
     $limitedService = new Service($limited, 'fake-token-for-tests', $transport);
     denied(fn() => $limitedService->send(1, uuid(10), '+79000000002', 'Только тест'), 'Test recipient allowlist');
     check($sent === 3, 'Denied scenarios never contacted provider');
+    denied(fn() => new Service($config, 'fake-token-for-tests', $transport, 'user'), 'Unsupported entity rejected');
+    $entityServices = [];
+    $i = 100;
+    foreach (['contact' => '+79000000002', 'company' => '+79000000003', 'lead' => '+79000000004'] as $type => $phone) {
+        $current = new Service($config, 'fake-token-for-tests', $transport, $type);
+        $entityServices[] = $current;
+        check(count($current->recipients(1)['recipients']) === 1, "$type uses only own numbers");
+        check($current->history(1) === [], "$type cannot see deal history with same ID");
+        denied(fn() => $current->refresh(1, uuid(2)), "$type cannot refresh deal SMS");
+        denied(fn() => $current->send(1, uuid(2), $phone, 'Тест'), "$type cannot reuse deal operation ID");
+        $id = uuid($i++);
+        $row = $current->send(1, $id, $phone, 'Тест');
+        check($row['entity_type'] === $type && $row['state'] === 'PENDING', "$type sends and records its own type");
+        check(end($audit)['ENTITY_TYPE'] === $type && end($audit)['ENTITY_ID'] === 1, "$type timeline uses correct owner");
+        $before = $sent;
+        $current->send(1, $id, $phone, 'Тест');
+        $current->send(1, uuid($i++), $phone, 'Тест');
+        check($sent === $before, "$type repeat protection");
+        check(count($current->history(1)) === 1, "$type history isolated");
+        check($current->refresh(1, $id)['status_label'] === 'Доставлено', "$type status refresh");
+        $mode = 'denied';
+        denied(fn() => $current->history(1), "$type read permission checked");
+        denied(fn() => $current->send(1, uuid($i++), $phone, 'Закрытая карточка'), "$type denied read prevents send");
+        $mode = 'no-edit';
+        check($current->send(1, uuid($i++), $phone, 'Нет прав записи')['state'] === 'blocked', "$type edit permission checked");
+        check($sent === $before, "$type permission failures never send");
+        $mode = '';
+    }
+    check(count($service->history(1)) === 4, 'Deal history unchanged by new entity sends');
     echo "PASS: $checks checks; no network requests, real SMS, or CRM changes.\n";
 } finally {
-    unset($service, $limitedService, $db);
+    unset($service, $limitedService, $db, $current, $entityServices);
     if (is_file($file)) unlink($file);
 }
