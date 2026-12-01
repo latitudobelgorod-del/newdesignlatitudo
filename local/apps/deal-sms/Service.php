@@ -351,8 +351,14 @@ final class Service
     {
         // CRM comments accept BBCode; neutralize its delimiters in user content.
         $text = str_replace(['[', ']'], ['［', '］'], $row['content']);
-        return "SMS → {$row['phone']}\nСотрудник #{$row['employee']}\n" . self::stateLabel($row['state'])
-            . "\n{$text}\nОперация: {$row['id']}";
+        $label = self::stateLabel($row['state']);
+        $ok = !in_array(strtolower($row['state']), ['blocked', 'uncertain'], true);
+        $head = $ok ? 'SMS отправлено' : 'SMS';
+        $footer = 'Сотрудник #' . $row['employee'] . ' · операция ' . substr($row['id'], 0, 8);
+        return "[B]{$head}[/B] → {$row['phone']}\n"
+            . "[B]{$label}[/B]\n\n"
+            . "{$text}\n\n"
+            . "[I]{$footer}[/I]";
     }
 
     private function syncTimeline(array $row): void
