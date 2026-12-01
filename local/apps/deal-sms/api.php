@@ -44,6 +44,7 @@ try {
         case 'templates_delete': $service->deleteTemplate((int)($input['id'] ?? 0)); $result = ['deleted' => true]; break;
         case 'access_list': $result = $service->employeesList(); break;
         case 'access_set': $result = $service->setAccess((int)($input['employee'] ?? 0), (bool)($input['allowed'] ?? false)); break;
+        case 'access_admin': $result = $service->setAdmin((int)($input['employee'] ?? 0), (bool)($input['admin'] ?? false)); break;
         case 'access_mode': $result = $service->setAccessMode((string)($input['mode'] ?? '')); break;
         default: throw new RuntimeException('Неизвестное действие.');
     }

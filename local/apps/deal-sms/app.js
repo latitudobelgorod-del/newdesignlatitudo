@@ -113,16 +113,31 @@ function renderAccess(data) {
     }
     el('access-list').replaceChildren();
     for (const employee of data.employees) {
-        const row = document.createElement('label'); row.className = 'access-row';
-        const input = document.createElement('input'); input.type = 'checkbox'; input.checked = !!employee.allowed;
-        input.addEventListener('change', async () => {
-            input.disabled = true;
-            try { await request('access_set', { employee: employee.id, allowed: input.checked }); el('access-error').textContent = ''; }
-            catch (error) { el('access-error').textContent = error.message; input.checked = !input.checked; }
-            finally { input.disabled = false; }
+        const row = document.createElement('div'); row.className = 'access-row';
+        const allowed = document.createElement('label'); allowed.className = 'access-check';
+        const allowedInput = document.createElement('input'); allowedInput.type = 'checkbox'; allowedInput.checked = !!employee.allowed;
+        allowedInput.addEventListener('change', async () => {
+            allowedInput.disabled = true;
+            try { await request('access_set', { employee: employee.id, allowed: allowedInput.checked }); el('access-error').textContent = ''; }
+            catch (error) { el('access-error').textContent = error.message; allowedInput.checked = !allowedInput.checked; }
+            finally { allowedInput.disabled = false; }
         });
         const name = document.createElement('span'); name.textContent = employee.name;
-        row.append(input, name);
+        allowed.append(allowedInput, name);
+        const admin = document.createElement('label'); admin.className = 'access-check access-admin';
+        const adminInput = document.createElement('input'); adminInput.type = 'checkbox'; adminInput.checked = !!employee.admin;
+        adminInput.addEventListener('change', async () => {
+            adminInput.disabled = true;
+            try {
+                await request('access_admin', { employee: employee.id, admin: adminInput.checked });
+                el('access-error').textContent = '';
+                renderAccess(await request('access_list'));
+            } catch (error) { el('access-error').textContent = error.message; adminInput.checked = !adminInput.checked; }
+            finally { adminInput.disabled = false; }
+        });
+        const adminText = document.createElement('span'); adminText.textContent = 'администратор';
+        admin.append(adminInput, adminText);
+        row.append(allowed, admin);
         el('access-list').append(row);
     }
 }

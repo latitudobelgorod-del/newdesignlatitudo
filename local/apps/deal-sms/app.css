@@ -47,6 +47,8 @@ dialog input { inline-size: 100%; min-block-size: 3rem; padding: .75rem; border:
 .access-mode legend { font-weight: 600; margin-block-end: .4rem; }
 .access-mode label { display: block; font-weight: 400; margin-block: .3rem; }
 .access-mode input { inline-size: auto; min-block-size: auto; margin-inline-end: .4rem; }
-.access-row { display: flex; align-items: center; gap: .6rem; padding-block: .35rem; border-block-start: 1px solid #cdd6dc; font-weight: 400; margin: 0; }
+.access-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .4rem; border-block-start: 1px solid #cdd6dc; flex-wrap: wrap; }
 .access-row:first-child { border-block-start: 0; }
-.access-row input { inline-size: auto; min-block-size: auto; margin: 0; }
+.access-check { display: flex; align-items: center; gap: .45rem; font-weight: 400; margin: 0; }
+.access-check input { inline-size: auto; min-block-size: auto; margin: 0; }
+.access-admin { font-size: .9rem; color: #4c6373; }

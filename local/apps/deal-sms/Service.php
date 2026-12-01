@@ -72,11 +72,19 @@ final class Service
         $this->db->exec('CREATE TABLE IF NOT EXISTS templates (
             id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, text TEXT NOT NULL,
             created INTEGER NOT NULL, updated INTEGER NOT NULL, author INTEGER NOT NULL)');
-        // Access overrides and settings are stored in the same database and edited from the app.
+        // Access and administrator flags live in the database; the app settings are the source of truth.
         $this->db->exec('CREATE TABLE IF NOT EXISTS access_users (
-            employee INTEGER PRIMARY KEY, allowed INTEGER NOT NULL, updated INTEGER NOT NULL)');
+            employee INTEGER PRIMARY KEY, allowed INTEGER NOT NULL,
+            admin INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL)');
         $this->db->exec('CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+        $accessColumns = array_column($this->query('PRAGMA table_info(access_users)'), 'name');
+        if (!in_array('admin', $accessColumns, true)) {
+            $this->db->exec('ALTER TABLE access_users ADD COLUMN admin INTEGER NOT NULL DEFAULT 0');
+            foreach (array_values(array_unique(array_map('intval', (array)($this->config['allowed_users'] ?? [])))) as $bootstrapAdmin) {
+                $this->query('UPDATE access_users SET admin = 1 WHERE employee = ?', [$bootstrapAdmin]);
+            }
+        }
         $this->seedAccess();
         if (!$this->user || !$this->accessAllowed()) {
             throw new RuntimeException('Вам не предоставлен доступ к отправке SMS.' . ($this->user ? ' Ваш ID в Битрикс24: ' . $this->user . '. Попросите администратора выдать доступ в «Доступ сотрудников».' : ''));
@@ -95,7 +103,7 @@ final class Service
         if ($this->query('SELECT 1 FROM settings WHERE key = ?', ['access_seeded'])) { return; }
         $now = time();
         foreach (array_values(array_unique(array_map('intval', (array)($this->config['allowed_users'] ?? [])))) as $id) {
-            $this->query('INSERT OR REPLACE INTO access_users(employee, allowed, updated) VALUES(?, 1, ?)', [$id, $now]);
+            $this->query('INSERT OR REPLACE INTO access_users(employee, allowed, admin, updated) VALUES(?, 1, 1, ?)', [$id, $now]);
         }
         $this->query('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)', ['access_seeded', '1']);
     }
@@ -104,11 +112,12 @@ final class Service
     {
         if (!$this->user) { return false; }
         $mode = $this->accessMode();
-        $override = $this->query('SELECT allowed FROM access_users WHERE employee = ?', [$this->user])[0] ?? null;
+        $override = $this->query('SELECT allowed, admin FROM access_users WHERE employee = ?', [$this->user])[0] ?? null;
+        $isAdmin = $override !== null && (int)$override['admin'] === 1;
         if ($mode === 'allowlist') {
-            return $override !== null && (int)$override['allowed'] === 1;
+            return $isAdmin || ($override !== null && (int)$override['allowed'] === 1);
         }
-        if ($override !== null && (int)$override['allowed'] === 0) { return false; }
+        if ($override !== null && (int)$override['allowed'] === 0 && !$isAdmin) { return false; }
         try {
             $employees = $this->crm('user.get', ['filter' => ['ID' => $this->user], 'select' => ['ID', 'ACTIVE', 'USER_TYPE']]);
         } catch (RuntimeException $e) {
@@ -125,10 +134,9 @@ final class Service
         $this->assertAccessAdmin();
         $mode = $this->accessMode();
         $overrides = [];
-        foreach ($this->query('SELECT employee, allowed FROM access_users') as $row) {
-            $overrides[(int)$row['employee']] = (int)$row['allowed'] === 1;
+        foreach ($this->query('SELECT employee, allowed, admin FROM access_users') as $row) {
+            $overrides[(int)$row['employee']] = ['allowed' => (int)$row['allowed'] === 1, 'admin' => (int)$row['admin'] === 1];
         }
-        $configAllowed = array_map('intval', (array)($this->config['allowed_users'] ?? []));
         try {
             $employees = $this->crm('user.get', ['filter' => ['ACTIVE' => 'Y', 'USER_TYPE' => 'employee'], 'select' => ['ID', 'NAME', 'LAST_NAME', 'ACTIVE', 'USER_TYPE'], 'sort' => 'LAST_NAME']);
         } catch (RuntimeException $e) {
@@ -139,8 +147,10 @@ final class Service
             $id = (int)($employee['ID'] ?? 0);
             if ($id < 1) { continue; }
             $name = trim(($employee['NAME'] ?? '') . ' ' . ($employee['LAST_NAME'] ?? '')) ?: ('Сотрудник #' . $id);
-            $allowed = $overrides[$id] ?? ($mode === 'allowlist' ? in_array($id, $configAllowed, true) : true);
-            $list[] = ['id' => $id, 'name' => $name, 'allowed' => $allowed];
+            $entry = $overrides[$id] ?? null;
+            $allowed = $entry !== null ? $entry['allowed'] : ($mode === 'all_employees');
+            $admin = $entry !== null ? $entry['admin'] : false;
+            $list[] = ['id' => $id, 'name' => $name, 'allowed' => $allowed, 'admin' => $admin];
         }
         return ['mode' => $mode, 'employees' => $list];
     }
@@ -152,8 +162,34 @@ final class Service
         if ($employee === $this->user && !$allowed) {
             throw new RuntimeException('Нельзя снять доступ у самого себя.');
         }
-        $this->query('INSERT OR REPLACE INTO access_users(employee, allowed, updated) VALUES(?, ?, ?)', [$employee, $allowed ? 1 : 0, time()]);
+        if ($this->query('SELECT employee FROM access_users WHERE employee = ?', [$employee])) {
+            $this->query('UPDATE access_users SET allowed = ?, updated = ? WHERE employee = ?', [$allowed ? 1 : 0, time(), $employee]);
+        } else {
+            $this->query('INSERT INTO access_users(employee, allowed, admin, updated) VALUES(?, ?, 0, ?)', [$employee, $allowed ? 1 : 0, time()]);
+        }
         return ['employee' => $employee, 'allowed' => $allowed];
+    }
+
+    public function setAdmin(int $employee, bool $admin): array
+    {
+        $this->assertAccessAdmin();
+        if ($employee < 1) { throw new RuntimeException('Некорректный сотрудник.'); }
+        if (!$admin) {
+            $row = $this->query('SELECT admin FROM access_users WHERE employee = ?', [$employee])[0] ?? null;
+            if ($row !== null && (int)$row['admin'] === 1) {
+                $count = $this->query('SELECT COUNT(*) AS n FROM access_users WHERE admin = 1');
+                if ((int)($count[0]['n'] ?? 0) <= 1) {
+                    throw new RuntimeException('Нельзя убрать последнего администратора.');
+                }
+            }
+        }
+        if ($this->query('SELECT employee FROM access_users WHERE employee = ?', [$employee])) {
+            $this->query('UPDATE access_users SET admin = ?, updated = ? WHERE employee = ?', [$admin ? 1 : 0, time(), $employee]);
+            if ($admin) { $this->query('UPDATE access_users SET allowed = 1 WHERE employee = ?', [$employee]); }
+        } else {
+            $this->query('INSERT INTO access_users(employee, allowed, admin, updated) VALUES(?, 1, ?, ?)', [$employee, $admin ? 1 : 0, time()]);
+        }
+        return ['employee' => $employee, 'admin' => $admin];
     }
 
     public function setAccessMode(string $mode): string
@@ -166,9 +202,16 @@ final class Service
         return $mode;
     }
 
+    private function isAccessAdmin(): bool
+    {
+        if (!$this->user) { return false; }
+        $row = $this->query('SELECT admin FROM access_users WHERE employee = ?', [$this->user])[0] ?? null;
+        return $row !== null && (int)$row['admin'] === 1;
+    }
+
     private function assertAccessAdmin(): void
     {
-        if (!in_array($this->user, $this->config['allowed_users'] ?? [], true)) {
+        if (!$this->isAccessAdmin()) {
             throw new RuntimeException('Настройки доступа доступны только администратору.');
         }
     }
@@ -264,7 +307,7 @@ final class Service
         }
         return ['title' => $title, 'entity_type' => $this->entityType, 'from' => $this->config['from'], 'recipients' => array_values($numbers),
             'test_mode' => !empty($this->config['test_numbers']), 'templates' => $this->templates(),
-            'can_manage_access' => in_array($this->user, $this->config['allowed_users'] ?? [], true)];
+            'can_manage_access' => $this->isAccessAdmin()];
     }
 
     private function templates(): array

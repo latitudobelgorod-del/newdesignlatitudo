@@ -205,8 +205,18 @@ try {
     check($allMode->recipients(1)['title'] === 'Тест', 'All employees mode allows unlisted');
     $user = 42;
     $accessService->setAccessMode('allowlist');
+    $accessService->setAdmin(99, true);
+    $user = 99;
+    $asAdmin = new Service($config, 'fake-token-for-tests', $transport);
+    check(count($asAdmin->employeesList()['employees']) >= 1, 'Appointed admin can manage access');
+    $user = 42;
+    $accessService->setAdmin(99, false);
+    $user = 99;
+    denied(fn() => (new Service($config, 'fake-token-for-tests', $transport))->employeesList(), 'Demoted admin cannot manage access');
+    $user = 42;
+    denied(fn() => (new Service($config, 'fake-token-for-tests', $transport))->setAdmin(42, false), 'Last admin cannot be removed');
     echo "PASS: $checks checks; no network requests, real SMS, or CRM changes.\n";
 } finally {
-    unset($service, $limitedService, $db, $current, $entityServices, $allService, $allCompany, $customService, $tplService, $employeeTpl, $rpService, $accessService, $granted, $allMode);
+    unset($service, $limitedService, $db, $current, $entityServices, $allService, $allCompany, $customService, $tplService, $employeeTpl, $rpService, $accessService, $granted, $allMode, $asAdmin);
     if (is_file($file)) unlink($file);
 }
