@@ -26,7 +26,7 @@ $assetVersion = static function (string $file): string {
 <p id="phone-help" class="hint">Номера связанных контактов и компании. Номера без кода страны или с добавочным нужно исправить в CRM.</p>
 <div class="compose-heading"><label for="content">Текст SMS — обязательно</label><button id="templates-open" type="button" class="secondary" aria-haspopup="dialog" aria-controls="templates-dialog">Шаблоны</button></div>
 <textarea id="content" name="content" rows="5" maxlength="2000" required aria-describedby="length count-help"></textarea>
-<p id="length" class="counter">Символов: 0 / 1000 · Расчётно SMS: 0</p>
+<div class="counter-row"><p id="length" class="counter">Символов: 0 / 1000 · Расчётно SMS: 0</p><button id="length-help" type="button" class="link-button" aria-haspopup="dialog" aria-controls="length-dialog">Памятка про длину SMS</button></div>
 <p id="count-help" class="hint">Считается текст без пробелов по краям. Кириллица и эмодзи занимают больше места. Число SMS ориентировочное: окончательное разбиение зависит от телефона и оператора.</p>
 <p id="sender" class="hint"></p><button id="send" type="submit">Отправить SMS</button>
 </form>
@@ -40,5 +40,12 @@ $assetVersion = static function (string $file): string {
 <dialog id="replace-dialog" aria-labelledby="replace-title" aria-describedby="replace-help">
 <h1 id="replace-title">Заменить введённый текст?</h1><p id="replace-help">Ваш текст будет заменён выбранным шаблоном. Сообщение не отправится автоматически.</p>
 <p id="template-preview"></p><form method="dialog" class="dialog-actions"><button value="cancel" class="secondary" autofocus>Оставить мой текст</button><button value="replace">Заменить текст</button></form>
+</dialog>
+<dialog id="length-dialog" aria-labelledby="length-title">
+<h1 id="length-title">Памятка про длину SMS</h1>
+<p>По международному стандарту 1 SMS — это 160 латинских символов или 70 русских. Если сообщение длиннее, оно разбивается на несколько SMS: тогда в каждой части помещается 153 латинских или 67 русских символов.</p>
+<p>Считаются все символы: пробелы, знаки препинания, переносы строк. На телефоне получателя части склеиваются в одно сообщение, но оператор тарифицирует их как отдельные SMS.</p>
+<p>Пример: 161 латинский символ — уже 2 SMS, 71 русский — тоже 2 SMS. Число в счётчике ориентировочное и зависит от набора символов.</p>
+<form method="dialog" class="dialog-actions"><button>Закрыть</button></form>
 </dialog>
 </body></html>

@@ -54,6 +54,7 @@ el('templates-open').addEventListener('click', () => {
     el('templates-dialog').showModal();
 });
 el('templates-search').addEventListener('input', renderTemplates);
+el('length-help').addEventListener('click', () => el('length-dialog').showModal());
 el('replace-dialog').addEventListener('close', () => {
     const replace = el('replace-dialog').returnValue === 'replace';
     el('replace-dialog').returnValue = '';
