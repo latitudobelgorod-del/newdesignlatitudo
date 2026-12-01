@@ -77,6 +77,7 @@ final class Service
             employee INTEGER PRIMARY KEY, allowed INTEGER NOT NULL, updated INTEGER NOT NULL)');
         $this->db->exec('CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+        $this->seedAccess();
         if (!$this->user || !$this->accessAllowed()) {
             throw new RuntimeException('Вам не предоставлен доступ к отправке SMS.' . ($this->user ? ' Ваш ID в Битрикс24: ' . $this->user . '. Попросите администратора выдать доступ в «Доступ сотрудников».' : ''));
         }
@@ -89,13 +90,23 @@ final class Service
         return in_array($mode, ['allowlist', 'all_employees'], true) ? $mode : 'allowlist';
     }
 
+    private function seedAccess(): void
+    {
+        if ($this->query('SELECT 1 FROM settings WHERE key = ?', ['access_seeded'])) { return; }
+        $now = time();
+        foreach (array_values(array_unique(array_map('intval', (array)($this->config['allowed_users'] ?? [])))) as $id) {
+            $this->query('INSERT OR REPLACE INTO access_users(employee, allowed, updated) VALUES(?, 1, ?)', [$id, $now]);
+        }
+        $this->query('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)', ['access_seeded', '1']);
+    }
+
     private function accessAllowed(): bool
     {
         if (!$this->user) { return false; }
         $mode = $this->accessMode();
         $override = $this->query('SELECT allowed FROM access_users WHERE employee = ?', [$this->user])[0] ?? null;
         if ($mode === 'allowlist') {
-            return $override !== null ? (int)$override['allowed'] === 1 : in_array($this->user, $this->config['allowed_users'] ?? [], true);
+            return $override !== null && (int)$override['allowed'] === 1;
         }
         if ($override !== null && (int)$override['allowed'] === 0) { return false; }
         try {
