@@ -78,7 +78,7 @@ final class Service
         $this->db->exec('CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY, value TEXT NOT NULL)');
         if (!$this->user || !$this->accessAllowed()) {
-            throw new RuntimeException('Вам не предоставлен доступ к отправке SMS.');
+            throw new RuntimeException('Вам не предоставлен доступ к отправке SMS.' . ($this->user ? ' Ваш ID в Битрикс24: ' . $this->user . '. Попросите администратора выдать доступ в «Доступ сотрудников».' : ''));
         }
     }
 
