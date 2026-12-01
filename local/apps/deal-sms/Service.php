@@ -83,6 +83,10 @@ final class Service
             throw new RuntimeException('Требуется обновление журнала SMS администратором.');
         }
         $this->db->exec('CREATE INDEX IF NOT EXISTS messages_entity ON messages(entity_type, deal, created)');
+        // Editable templates live in the journal database (additive table; messages untouched).
+        $this->db->exec('CREATE TABLE IF NOT EXISTS templates (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, text TEXT NOT NULL,
+            created INTEGER NOT NULL, updated INTEGER NOT NULL, author INTEGER NOT NULL)');
     }
 
     public static function phone(string $raw): string
@@ -180,14 +184,72 @@ final class Service
 
     private function templates(): array
     {
+        $this->seedTemplates();
         $templates = [];
-        foreach ($this->config['templates'] ?? require __DIR__ . '/templates.php' as $item) {
+        foreach ($this->query('SELECT id, title, text FROM templates ORDER BY updated DESC, id DESC') as $row) {
+            if (!is_string($row['title']) || !is_string($row['text'])) { continue; }
+            $title = trim($row['title']); $text = trim($row['text']);
+            if ($title === '' || $text === '' || mb_strlen($text, 'UTF-8') > 1000) { continue; }
+            $templates[] = ['id' => (int)$row['id'], 'title' => $title, 'text' => $text];
+        }
+        return $templates;
+    }
+
+    private function seedTemplates(): void
+    {
+        $count = $this->query('SELECT COUNT(*) AS n FROM templates');
+        if ((int)($count[0]['n'] ?? 0) > 0) { return; }
+        $defaults = $this->config['templates'] ?? (require __DIR__ . '/templates.php');
+        $now = time();
+        foreach (is_array($defaults) ? $defaults : [] as $item) {
             if (!is_array($item) || !is_string($item['title'] ?? null) || !is_string($item['text'] ?? null)) { continue; }
             $title = trim($item['title']); $text = trim($item['text']);
             if ($title === '' || $text === '' || mb_strlen($text, 'UTF-8') > 1000) { continue; }
-            $templates[] = ['title' => $title, 'text' => $text];
+            $this->query('INSERT INTO templates(title, text, created, updated, author) VALUES(?,?,?,?,?)', [$title, $text, $now, $now, 0]);
         }
-        return $templates;
+    }
+
+    public function templatesList(): array
+    {
+        return $this->templates();
+    }
+
+    public function saveTemplate(int $id, string $title, string $text): array
+    {
+        $this->assertTemplateEditor();
+        $title = trim($title);
+        $text = trim($text);
+        if ($title === '' || mb_strlen($title, 'UTF-8') > 200) {
+            throw new RuntimeException('Название шаблона — от 1 до 200 символов.');
+        }
+        if ($text === '' || mb_strlen($text, 'UTF-8') > 1000 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', $text)) {
+            throw new RuntimeException('Текст шаблона — от 1 до 1000 символов.');
+        }
+        $now = time();
+        if ($id > 0) {
+            if (!$this->query('SELECT id FROM templates WHERE id = ?', [$id])) {
+                throw new RuntimeException('Шаблон не найден.');
+            }
+            $this->query('UPDATE templates SET title = ?, text = ?, updated = ?, author = ? WHERE id = ?', [$title, $text, $now, $this->user, $id]);
+        } else {
+            $this->query('INSERT INTO templates(title, text, created, updated, author) VALUES(?,?,?,?,?)', [$title, $text, $now, $now, $this->user]);
+            $id = (int)$this->db->lastInsertId();
+        }
+        return ['id' => $id, 'title' => $title, 'text' => $text];
+    }
+
+    public function deleteTemplate(int $id): void
+    {
+        $this->assertTemplateEditor();
+        if ($id < 1) { throw new RuntimeException('Некорректный шаблон.'); }
+        $this->query('DELETE FROM templates WHERE id = ?', [$id]);
+    }
+
+    private function assertTemplateEditor(): void
+    {
+        if (!in_array($this->user, $this->config['allowed_users'] ?? [], true)) {
+            throw new RuntimeException('Редактировать шаблоны может только администратор приложения.');
+        }
     }
 
     private function query(string $sql, array $params = []): array

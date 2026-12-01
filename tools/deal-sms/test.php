@@ -160,8 +160,25 @@ try {
     check(in_array('https://sms.example.test/v1/messages/provider-1', $urls, true), 'Custom api_url used for status');
     $bad = $config; $bad['api_url'] = 'http://sms.example.test';
     denied(fn() => new Service($bad, 'fake-token-for-tests', $transport), 'Non-HTTPS api_url rejected');
+    $user = 42;
+    $tplService = new Service($config, 'fake-token-for-tests', $transport);
+    $seeded = count($tplService->templatesList());
+    check($seeded >= 1, 'Default templates seeded');
+    $made = $tplService->saveTemplate(0, 'Свой шаблон', 'Текст своего шаблона');
+    check($made['id'] > 0 && count($tplService->templatesList()) === $seeded + 1, 'Template created');
+    $tplService->saveTemplate($made['id'], 'Изменённый', 'Изменённый текст');
+    $updated = array_values(array_filter($tplService->templatesList(), fn($t) => $t['id'] === $made['id']));
+    check(count($updated) === 1 && $updated[0]['title'] === 'Изменённый', 'Template updated');
+    denied(fn() => $tplService->saveTemplate(0, '', 'x'), 'Empty template title rejected');
+    denied(fn() => $tplService->saveTemplate(0, 'x', ''), 'Empty template text rejected');
+    $tplService->deleteTemplate($made['id']);
+    check(count($tplService->templatesList()) === $seeded, 'Template deleted');
+    $user = 99; $editConfig = $config; $editConfig['access_mode'] = 'all_employees';
+    $employeeTpl = new Service($editConfig, 'fake-token-for-tests', $transport);
+    denied(fn() => $employeeTpl->saveTemplate(0, 'x', 'y'), 'Employee cannot edit templates');
+    $user = 42; $mode = '';
     echo "PASS: $checks checks; no network requests, real SMS, or CRM changes.\n";
 } finally {
-    unset($service, $limitedService, $db, $current, $entityServices, $allService, $allCompany, $customService);
+    unset($service, $limitedService, $db, $current, $entityServices, $allService, $allCompany, $customService, $tplService, $employeeTpl);
     if (is_file($file)) unlink($file);
 }

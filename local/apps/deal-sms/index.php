@@ -33,7 +33,7 @@ $assetVersion = static function (string $file): string {
 <section id="journal" hidden><div class="section-heading"><h2>Последние отправки</h2><button id="reload" class="secondary" type="button">Обновить список</button></div><p class="hint">Статус сервиса проверяется кнопкой у сообщения. «Отправлено» ещё не означает «Доставлено».</p><div id="history"></div></section>
 </main>
 <dialog id="templates-dialog" aria-labelledby="templates-title">
-<div class="section-heading"><h1 id="templates-title">Шаблоны SMS</h1><form method="dialog"><button value="cancel" class="secondary">Закрыть</button></form></div>
+<div class="section-heading"><h1 id="templates-title">Шаблоны SMS</h1><div class="dialog-toolbar"><button id="template-add" type="button">Добавить</button><form method="dialog"><button value="cancel" class="secondary">Закрыть</button></form></div></div>
 <label for="templates-search">Поиск по названию и тексту</label><input type="search" id="templates-search" autofocus>
 <div id="templates-list"></div><p id="templates-empty" class="hint" role="status"></p>
 </dialog>
@@ -47,5 +47,12 @@ $assetVersion = static function (string $file): string {
 <p>Считаются все символы: пробелы, знаки препинания, переносы строк. На телефоне получателя части склеиваются в одно сообщение, но оператор тарифицирует их как отдельные SMS.</p>
 <p>Пример: 161 латинский символ — уже 2 SMS, 71 русский — тоже 2 SMS. Число в счётчике ориентировочное и зависит от набора символов.</p>
 <form method="dialog" class="dialog-actions"><button>Закрыть</button></form>
+</dialog>
+<dialog id="template-edit-dialog" aria-labelledby="template-edit-title">
+<h1 id="template-edit-title">Шаблон SMS</h1>
+<label for="template-title">Название</label><input id="template-title" maxlength="200" required>
+<label for="template-text">Текст</label><textarea id="template-text" rows="5" maxlength="1000" required></textarea>
+<p id="template-error" class="hint" role="status"></p>
+<div class="dialog-actions"><button id="template-cancel" type="button" class="secondary">Отмена</button><button id="template-save" type="button">Сохранить</button></div>
 </dialog>
 </body></html>

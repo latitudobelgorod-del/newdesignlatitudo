@@ -38,3 +38,9 @@ dialog input { inline-size: 100%; min-block-size: 3rem; padding: .75rem; border:
 .counter-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .link-button { min-block-size: auto; padding: 0; border: 0; background: none; color: #005c86; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .link-button:hover { text-decoration: none; }
+.link-button.danger { color: #a12c24; }
+.dialog-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.template-item { border-block-start: 1px solid #cdd6dc; padding-block: .6rem; }
+.template-item:first-child { border-block-start: 0; }
+.template-item .template-option { margin-block: 0; }
+.template-actions { display: flex; gap: .75rem; margin-block-start: .35rem; }

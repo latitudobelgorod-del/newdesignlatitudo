@@ -12,6 +12,7 @@ let busy = false;
 let operation = null;
 let templates = [];
 let pendingTemplate = null;
+let editingTemplateId = 0;
 const notice = text => { el('notice').textContent = text; };
 function updateCount() {
     const count = SmsComposer.count(el('content').value);
@@ -31,6 +32,7 @@ function renderTemplates() {
     el('templates-list').replaceChildren();
     el('templates-empty').textContent = matches.length ? '' : templates.length ? 'По вашему запросу шаблоны не найдены.' : 'Шаблоны пока не добавлены.';
     for (const item of matches) {
+        const row = document.createElement('div'); row.className = 'template-item';
         const button = document.createElement('button'); button.type = 'button'; button.className = 'template-option';
         const title = document.createElement('strong'); title.textContent = item.title;
         const preview = document.createElement('span'); preview.textContent = Array.from(item.text).slice(0, 140).join('') + (Array.from(item.text).length > 140 ? '…' : '');
@@ -44,8 +46,35 @@ function renderTemplates() {
                 el('replace-dialog').showModal();
             } else { el('templates-dialog').close(); applyTemplate(item); }
         });
-        el('templates-list').append(button);
+        const actions = document.createElement('div'); actions.className = 'template-actions';
+        const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'link-button'; edit.textContent = 'Изменить';
+        edit.addEventListener('click', () => openTemplateEditor(item));
+        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'link-button danger'; remove.textContent = 'Удалить';
+        remove.addEventListener('click', () => removeTemplate(item));
+        actions.append(edit, remove);
+        row.append(button, actions);
+        el('templates-list').append(row);
     }
+}
+
+function openTemplateEditor(item) {
+    editingTemplateId = item ? Number(item.id) || 0 : 0;
+    el('template-edit-title').textContent = editingTemplateId ? 'Изменить шаблон' : 'Новый шаблон';
+    el('template-title').value = item ? item.title : '';
+    el('template-text').value = item ? item.text : '';
+    el('template-error').textContent = '';
+    el('template-edit-dialog').showModal();
+    el('template-title').focus();
+}
+
+async function removeTemplate(item) {
+    if (!window.confirm('Удалить шаблон «' + item.title + '»?')) return;
+    try {
+        await request('templates_delete', { id: item.id });
+        templates = await request('templates');
+        renderTemplates();
+        notice('Шаблон удалён.');
+    } catch (error) { notice(error.message); }
 }
 el('templates-open').addEventListener('click', () => {
     if (busy) return;
@@ -55,6 +84,23 @@ el('templates-open').addEventListener('click', () => {
 });
 el('templates-search').addEventListener('input', renderTemplates);
 el('length-help').addEventListener('click', () => el('length-dialog').showModal());
+el('template-add').addEventListener('click', () => openTemplateEditor(null));
+el('template-cancel').addEventListener('click', () => el('template-edit-dialog').close());
+el('template-save').addEventListener('click', async () => {
+    const title = el('template-title').value.trim();
+    const text = el('template-text').value.trim();
+    if (!title || !text) { el('template-error').textContent = 'Заполните название и текст шаблона.'; return; }
+    el('template-save').disabled = true;
+    el('template-error').textContent = '';
+    try {
+        await request('templates_save', { id: editingTemplateId, title, text });
+        el('template-edit-dialog').close();
+        templates = await request('templates');
+        renderTemplates();
+        notice('Шаблон сохранён.');
+    } catch (error) { el('template-error').textContent = error.message; }
+    finally { el('template-save').disabled = false; }
+});
 el('replace-dialog').addEventListener('close', () => {
     const replace = el('replace-dialog').returnValue === 'replace';
     el('replace-dialog').returnValue = '';
