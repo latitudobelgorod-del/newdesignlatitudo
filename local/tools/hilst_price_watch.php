@@ -59,7 +59,8 @@ if (preg_match('~--csv-dir=(\S+)~', $args, $m)) {
     $csvDir = rtrim($m[1], '/\\');
 }
 
-$stateDir = dirname($_SERVER['DOCUMENT_ROOT']) . '/price-watch';
+// снимок и лог держим ВНЕ www: DOCUMENT_ROOT = .../data/www/<сайт>
+$stateDir = dirname(dirname($_SERVER['DOCUMENT_ROOT'])) . '/price-watch';
 if (preg_match('~--state-dir=(\S+)~', $args, $m)) {
     $stateDir = rtrim($m[1], '/\\');
 }
