@@ -492,7 +492,13 @@ if ($dry || $noMail) {
     exit(0);
 }
 
-CEvent::Send(HPW_EVENT, HPW_SITE, ['SUBJECT' => $subject, 'TEXT' => $body], 'N');
+$sent = CEvent::Send(HPW_EVENT, HPW_SITE, ['SUBJECT' => $subject, 'TEXT' => $body], 'N');
+if (!$sent) {
+    // письмо не ушло — снимок не двигаем, чтобы изменения не потерялись
+    hpwLog($logFile, 'MAIL FAIL ' . $subject);
+    echo "mail FAILED, снимок не обновлён\n";
+    exit(1);
+}
 hpwLog($logFile, 'MAIL ' . $subject);
 file_put_contents($snapshotFile, json_encode($now, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
 echo "mail sent: $subject\n";
