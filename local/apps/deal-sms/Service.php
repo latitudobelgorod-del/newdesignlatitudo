@@ -427,7 +427,7 @@ final class Service
         $label = self::stateLabel($row['state']);
         $ok = !in_array(strtolower($row['state']), ['blocked', 'uncertain'], true);
         $head = $ok ? 'SMS отправлено' : 'SMS';
-        $footer = $this->employeeName((int)$row['employee']) . ' · операция ' . substr($row['id'], 0, 8);
+        $footer = $this->employeeName((int)$row['employee']);
         return "[B]{$head}[/B] → {$row['phone']}\n"
             . "[B]{$label}[/B]\n\n"
             . "{$text}\n\n"
