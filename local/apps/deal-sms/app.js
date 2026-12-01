@@ -182,6 +182,71 @@ async function request(action, fields = {}) {
     if (!response.ok || result.error) throw new Error(result.error || 'Ошибка сервера.');
     return result.data;
 }
+
+const ENTITY_BY_ID = { 1: 'lead', 2: 'deal', 3: 'contact', 4: 'company' };
+const counterText = text => {
+    const c = SmsComposer.count(text);
+    return `Символов: ${c.characters} / 1000 · Расчётно SMS: ${c.parts} · ${c.encoding}`;
+};
+
+async function builtIn(entityId, entityTypeId) {
+    const layout = blocks => ({ blocks, primaryButton: { title: 'Отправить сообщение' }, secondaryButton: { title: 'Отмена' } });
+    const fail = text => {
+        BX24.placement.call('setLayout', { blocks: { error: { type: 'text', properties: { value: text, color: 'danger' } } }, primaryButton: { title: 'Закрыть' } });
+        BX24.placement.call('bindPrimaryButtonClickCallback', null, () => BX24.placement.call('finish'));
+    };
+    const type = ENTITY_BY_ID[entityTypeId];
+    if (!type || entityId < 1) { fail('Не удалось определить карточку CRM. Откройте её заново.'); return; }
+    deal = entityId; entityType = type;
+    const data = await request('load');
+    let phone = data.recipients.length ? data.recipients[0].phone : '';
+    let content = '';
+    const recipientValues = {};
+    for (const r of data.recipients) { recipientValues[r.phone] = r.labels.join(' / ') + ' — ' + r.phone; }
+    const templateValues = {};
+    for (const t of data.templates) { templateValues[String(t.id)] = t.title; }
+    const blocks = {
+        sender: { type: 'text', properties: { value: 'Отправитель: ' + data.from, color: 'base_70', size: 'sm' } },
+        recipient: { type: 'select', properties: { title: 'Получатель', selectedValue: phone, values: recipientValues } },
+        content: { type: 'textarea', properties: { title: 'Текст сообщения', value: content, placeholder: 'Введите текст SMS' } },
+        counter: { type: 'text', properties: { value: counterText(content), color: 'base_60', size: 'xs' } }
+    };
+    if (Object.keys(templateValues).length) { blocks.templates = { type: 'dropdownMenu', properties: { values: templateValues } }; }
+    blocks.status = { type: 'text', properties: { value: '', color: 'base_70', size: 'sm' }, visible: false };
+    const setItem = (id, properties, visible) => BX24.placement.call('setLayoutItemState', { id, properties, ...(visible === undefined ? {} : { visible }) });
+    const setStatus = (text, color) => setItem('status', { value: text, color: color }, true);
+    BX24.placement.call('setLayout', layout(blocks));
+    BX24.placement.call('bindValueChangeCallback', null, change => {
+        if (!change) return;
+        if (change.id === 'recipient') { phone = change.value; }
+        else if (change.id === 'content') { content = change.value || ''; setItem('counter', { value: counterText(content) }); }
+        else if (change.id === 'templates') {
+            const tpl = data.templates.find(item => String(item.id) === String(change.value));
+            if (tpl) { content = tpl.text; setItem('content', { value: tpl.text }); setItem('counter', { value: counterText(content) }); }
+        }
+    });
+    BX24.placement.call('bindPrimaryButtonClickCallback', null, async () => {
+        if (!phone) { setStatus('Выберите получателя.', 'danger'); return; }
+        const count = SmsComposer.count(content);
+        if (!count.text) { setStatus('Введите текст сообщения.', 'danger'); return; }
+        if (count.characters > 1000) { setStatus('Сократите текст до 1000 символов.', 'danger'); return; }
+        if (!operation || operation.phone !== phone || operation.content !== count.text) operation = { id: crypto.randomUUID(), phone, content: count.text };
+        BX24.placement.call('lock');
+        setStatus('Отправляем…', 'base_70');
+        try {
+            const row = await request('send', operation);
+            const ok = !['blocked', 'uncertain'].includes(String(row.state).toLowerCase());
+            setStatus(row.status_label, ok ? 'success' : 'danger');
+            if (ok) {
+                operation = null; content = '';
+                setItem('content', { value: '' });
+                setItem('counter', { value: counterText('') });
+            }
+        } catch (error) { setStatus(error.message, 'danger'); }
+        finally { BX24.placement.call('unlock'); }
+    });
+    BX24.placement.call('bindSecondaryButtonClickCallback', null, () => BX24.placement.call('finish'));
+}
 let lastRows = [];
 let pollTimer = null;
 const POLL_MS = 20000;
@@ -264,10 +329,19 @@ el('bind').addEventListener('click', async () => {
         const handler = new URL('index.php', location.href).href;
         const bindings = await call('placement.get');
         for (const placement of Object.keys(placements)) {
-            if (bindings.some(item => (item.placement ?? item.PLACEMENT) === placement && (item.handler ?? item.HANDLER) === handler)) { done.push(placement); continue; }
+            const isActivity = placement.endsWith('_ACTIVITY');
+            const title = isActivity ? 'SMS Латитудо' : 'SMS';
+            const existing = bindings.find(item => (item.placement ?? item.PLACEMENT) === placement && (item.handler ?? item.HANDLER) === handler);
+            const existingOptions = existing ? (existing.options ?? existing.OPTIONS ?? {}) : {};
+            const hasBuiltIn = existingOptions && existingOptions.useBuiltInInterface === 'Y';
             try {
-                await call('placement.bind', { PLACEMENT: placement, HANDLER: handler,
-                    TITLE: placement.endsWith('_ACTIVITY') ? 'SMS Латитудо' : 'SMS' });
+                if (existing && isActivity && !hasBuiltIn) {
+                    await call('placement.unbind', { PLACEMENT: placement, HANDLER: handler });
+                }
+                if (!existing || (isActivity && !hasBuiltIn)) {
+                    await call('placement.bind', { PLACEMENT: placement, HANDLER: handler, TITLE: title,
+                        ...(isActivity ? { OPTIONS: { useBuiltInInterface: 'Y' } } : {}) });
+                }
                 done.push(placement);
             } catch (error) { failed.push(placement + ' (' + error.message + ')'); }
         }
@@ -289,6 +363,8 @@ else BX24.init(async () => {
         const auth = BX24.getAuth();
         if (!auth || auth.domain !== 'latitudo.bitrix24.ru') throw new Error('Откройте приложение в вашем Битрикс24.');
         const placement = BX24.placement.info();
+        const options = (placement && placement.options) || {};
+        if (options.useBuiltInInterface === 'Y') { await builtIn(Number(options.entityId || 0), Number(options.entityTypeId || 0)); return; }
         deal = Number(placement.options?.ID || 0);
         entityType = placements[placement.placement];
         if (!entityType) {

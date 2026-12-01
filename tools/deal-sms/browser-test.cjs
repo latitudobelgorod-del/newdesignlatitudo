@@ -110,7 +110,11 @@ const sdk = `window.BX24 = {
   for (const binding of bindings) {
    assert.equal(binding.TITLE,binding.PLACEMENT.endsWith('_ACTIVITY')?'SMS Латитудо':'SMS');
    assert.equal(binding.HANDLER,'https://sms.test/index.php');
-   assert.equal(binding.OPTIONS,undefined,'Use the existing form in the default slider');
+   if (binding.PLACEMENT.endsWith('_ACTIVITY')) {
+    assert.equal(binding.OPTIONS && binding.OPTIONS.useBuiltInInterface,'Y','Activity uses the built-in timeline interface');
+   } else {
+    assert.equal(binding.OPTIONS,undefined,'Tabs keep the full slider form');
+   }
   }
   await page.evaluate(()=>{window.installDone=false;document.querySelector('#bind').disabled=false;});
   await page.click('#bind'); await page.waitForFunction(()=>window.installDone);
