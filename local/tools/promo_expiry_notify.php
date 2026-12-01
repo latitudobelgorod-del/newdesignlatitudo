@@ -18,6 +18,13 @@
  * запоминаем в b_option (main / nd_promo_expiry_sent). Продлили — письмо придёт
  * снова за два дня до новой даты.
  *
+ * Отдельным списком — акционные правила БЕЗ даты окончания (XML_ID nd_promo_*).
+ * Такое правило скидывает цену, пока его не закроют, и страница акции тут ни при
+ * чём: ноябрьская EasyDecking закрылась на сайте 30.11.2026, а −15%/−20%
+ * продолжали действовать до 01.12.2026 — Ирина заметила по карточке товара.
+ * Такие правила показываем при каждом запуске (не запоминаем): пока даты нет,
+ * напоминание уместно каждый день.
+ *
  * Письмо идёт почтовым событием ND_PROMO_EXPIRY, шаблон правится в админке:
  * Настройки → Почтовые и СМС события → Почтовые шаблоны.
  */
@@ -119,14 +126,29 @@ while ($a = $r->Fetch()) {
 	$new[$key] = $a['ACTIVE_TO'];
 }
 
-if (!$promos && !$rules) {
+// Акционные правила без даты окончания: действуют, пока их не закроют вручную.
+// Берём только наши акции (XML_ID nd_promo_*): у «Распродажи» дата не нужна.
+$undated = array();
+$r = \Bitrix\Sale\Internals\DiscountTable::getList(array(
+	'select' => array('ID', 'NAME', 'XML_ID'),
+	'filter' => array('=ACTIVE' => 'Y', '=ACTIVE_TO' => null, '%XML_ID' => 'nd_promo'),
+	'order' => array('ID' => 'ASC'),
+));
+while ($a = $r->fetch()) {
+	$undated[] = '— №'.$a['ID'].' '.trim($a['NAME']).' ('.$a['XML_ID'].")\n"
+		."  дата окончания не задана — скидка действует, пока правило не закроют\n"
+		.'  https://latitudo.ru/bitrix/admin/sale_discount_edit.php?ID='.$a['ID'].'&lang=ru'."\n";
+}
+
+if (!$promos && !$rules && !$undated) {
 	if ($dry) echo 'nothing ('.date($fmt, $now).' .. '.date($fmt, $until).")\n";
 	exit;
 }
 $list = '';
 if ($promos) $list .= "АКЦИИ НА САЙТЕ (раздел «Акции»):\n\n".implode("\n", $promos)."\n";
 if ($rules) $list .= "ПРАВИЛА КОРЗИНЫ (скидка в ценах):\n\n".implode("\n", $rules);
-$fields = array('COUNT' => count($promos) + count($rules), 'LIST' => rtrim($list));
+if ($undated) $list .= "\nПРАВИЛА БЕЗ ДАТЫ ОКОНЧАНИЯ (закрыть вручную):\n\n".implode("\n", $undated);
+$fields = array('COUNT' => count($promos) + count($rules) + count($undated), 'LIST' => rtrim($list));
 if ($dry) {
 	echo 'would send ('.date($fmt, $now).' .. '.date($fmt, $until).'), ', $fields['COUNT'], ":\n", $fields['LIST'], "\n";
 	exit;
