@@ -8,6 +8,7 @@
  *     php local/tools/promo_expiry_notify.php --dry --date=2026-11-28   # «как будто сегодня»
  *     php local/tools/promo_expiry_notify.php --install       # создать почтовое событие и шаблон
  *     php local/tools/promo_expiry_notify.php --uninstall     # удалить их
+ *     php local/tools/promo_expiry_notify.php --test          # одно проверочное письмо на content@
  *
  * Что берём (окончание — сегодня, завтра или послезавтра, но ещё не наступило):
  *  - активные акции ИБ 17 (раздел /sale/) по полю «Окончание активности»;
@@ -27,6 +28,11 @@
  *
  * Письмо идёт почтовым событием ND_PROMO_EXPIRY, шаблон правится в админке:
  * Настройки → Почтовые и СМС события → Почтовые шаблоны.
+ *
+ * Конвертный отправитель задаём явно: «-f info@latitudo.ru» (Ирина, 01.12.2026).
+ * Заголовок From и конверт должны совпадать — иначе спам-фильтр Яндекса кладёт
+ * письмо в «Спам». Так и вышло 28.11.2026: письмо о ноябрьских акциях ушло,
+ * но лежало в «Спаме» и Ирина его не видела.
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -46,6 +52,37 @@ const ND_PROMO_DAYS = 2;
 const ND_PROMO_EVENT = 'ND_PROMO_EXPIRY';
 const ND_PROMO_EMAIL = 'content@latitudo.ru';
 const ND_PROMO_OPT = 'nd_promo_expiry_sent';
+const ND_PROMO_ENVELOPE = '-f info@latitudo.ru';
+
+/**
+ * Отправка письма почтовым событием с явным конвертным отправителем.
+ *
+ * Ядро берёт дополнительные параметры sendmail из опции main/mail_additional_parameters,
+ * отдельного параметра на одно письмо в этой версии нет. Поэтому подставляем опцию
+ * только на время отправки и сразу разбираем очередь (EventManager::executeEvents):
+ * иначе ядро отправит письмо в конце запроса, когда опция уже возвращена.
+ * Опция общая для сайта, но From у всех писем сайта один — info@latitudo.ru,
+ * так что даже случайная отправка в этот момент уйдёт с тем же конвертом.
+ *
+ * @param array $fields Поля письма (#COUNT#, #LIST#).
+ * @return array [id события, статус отправки из b_event]
+ */
+function nd_promo_send(array $fields)
+{
+	$optionBefore = COption::GetOptionString('main', 'mail_additional_parameters', '');
+	COption::SetOptionString('main', 'mail_additional_parameters', ND_PROMO_ENVELOPE);
+	try {
+		$eventId = CEvent::Send(ND_PROMO_EVENT, 's1', $fields, 'N');
+		\Bitrix\Main\Mail\EventManager::executeEvents();
+	} finally {
+		COption::SetOptionString('main', 'mail_additional_parameters', $optionBefore);
+	}
+	$row = \Bitrix\Main\Mail\Internal\EventTable::getList(array(
+		'select' => array('SUCCESS_EXEC'),
+		'filter' => array('=ID' => (int)$eventId),
+	))->fetch();
+	return array($eventId, $row ? $row['SUCCESS_EXEC'] : '?');
+}
 
 $args = implode(' ', array_slice($argv, 1));
 $dry = strpos($args, '--dry') !== false;
@@ -84,6 +121,14 @@ if (strpos($args, '--uninstall') !== false) {
 	CEventType::Delete(ND_PROMO_EVENT);
 	COption::RemoveOption('main', ND_PROMO_OPT);
 	echo "uninstalled\n";
+	exit;
+}
+if (strpos($args, '--test') !== false) {
+	list($eventId, $status) = nd_promo_send(array(
+		'COUNT' => 0,
+		'LIST' => 'Это проверка отправки письма-напоминания (--test). Если письмо пришло — путь до content@ работает.',
+	));
+	echo $status === 'Y' ? 'test sent' : 'test NOT sent', ', event ', (int)$eventId, ', status ', $status, "\n";
 	exit;
 }
 
@@ -153,8 +198,13 @@ if ($dry) {
 	echo 'would send ('.date($fmt, $now).' .. '.date($fmt, $until).'), ', $fields['COUNT'], ":\n", $fields['LIST'], "\n";
 	exit;
 }
-CEvent::Send(ND_PROMO_EVENT, 's1', $fields, 'N');
-// Чистим отметки об уже закончившихся, чтобы опция не росла.
-foreach ($sent as $k => $d) if (MakeTimeStamp($d) < $now) unset($sent[$k]);
-COption::SetOptionString('main', ND_PROMO_OPT, json_encode($new + $sent));
-echo 'sent ', $fields['COUNT'], "\n";
+list($eventId, $status) = nd_promo_send($fields);
+if ($status === 'Y') {
+	// Чистим отметки об уже закончившихся, чтобы опция не росла.
+	foreach ($sent as $k => $d) if (MakeTimeStamp($d) < $now) unset($sent[$k]);
+	COption::SetOptionString('main', ND_PROMO_OPT, json_encode($new + $sent));
+	echo 'sent ', $fields['COUNT'], ' (event ', (int)$eventId, ")\n";
+} else {
+	// Не отмечаем отправленным: письмо уйдёт на следующем запуске.
+	echo 'NOT SENT: event ', (int)$eventId, ', status ', $status, " — повторим завтра\n";
+}
