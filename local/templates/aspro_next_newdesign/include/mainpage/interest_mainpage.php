@@ -37,6 +37,12 @@ if (class_exists('CNextRegionality')) {
 /**
  * Товары активных акций. Свойство LINK_GOODS множественное, поэтому выборка
  * отдаёт по строке на каждое значение — просто собираем ID.
+ *
+ * Акции «Бесплатная доставка …» пропускаем: скидки они не дают, но тянут по
+ * 134 товара каждая, и вкладка «Акции» заполнялась товарами без акции —
+ * вместо них должны идти позиции со скидкой (Ирина, 01.12.2026: после
+ * ноябрьской акции в блоке висели панели Вуд-Икс без скидки, а −15% на
+ * Latitudo Евро туда не попадало).
  */
 $ndSaleGoods = [];
 $arSalesFilter = [
@@ -59,9 +65,19 @@ $rsSales = CIBlockElement::GetList(
 	$arSalesFilter,
 	false,
 	false,
-	['ID', 'IBLOCK_ID', 'PROPERTY_LINK_GOODS']
+	['ID', 'IBLOCK_ID', 'NAME', 'CODE', 'PROPERTY_LINK_GOODS']
 );
+$ndIsDeliveryPromo = static function (array $arSale): bool {
+	$name = trim((string) ($arSale['~NAME'] ?? $arSale['NAME'] ?? ''));
+	$code = (string) ($arSale['~CODE'] ?? $arSale['CODE'] ?? '');
+
+	return mb_stripos($name, 'Бесплатная доставка') === 0
+		|| mb_strpos($code, 'besplatnaya_dostavka') === 0;
+};
 while ($arSale = $rsSales->Fetch()) {
+	if ($ndIsDeliveryPromo($arSale)) {
+		continue;
+	}
 	$goodsId = (int) $arSale['PROPERTY_LINK_GOODS_VALUE'];
 	if ($goodsId > 0) {
 		$ndSaleGoods[$goodsId] = $goodsId;
