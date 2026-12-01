@@ -236,17 +236,31 @@ el('sms').addEventListener('submit', async event => {
 el('content').addEventListener('input', () => { el('content').setCustomValidity(''); updateCount(); });
 el('bind').addEventListener('click', async () => {
     el('bind').disabled = true;
+    notice('Устанавливаем привязки…');
+    const done = [];
+    const failed = [];
     try {
         const handler = new URL('index.php', location.href).href;
         const bindings = await call('placement.get');
         for (const placement of Object.keys(placements)) {
-            if (!bindings.some(item => (item.placement ?? item.PLACEMENT) === placement && (item.handler ?? item.HANDLER) === handler)) {
+            if (bindings.some(item => (item.placement ?? item.PLACEMENT) === placement && (item.handler ?? item.HANDLER) === handler)) { done.push(placement); continue; }
+            try {
                 await call('placement.bind', { PLACEMENT: placement, HANDLER: handler,
                     TITLE: placement.endsWith('_ACTIVITY') ? 'SMS Латитудо' : 'SMS' });
-            }
+                done.push(placement);
+            } catch (error) { failed.push(placement + ' (' + error.message + ')'); }
         }
-        notice('Вкладки SMS и пункты «SMS Латитудо» в меню «Ещё» над историей установлены в сделках, контактах, компаниях и лидах. Откройте карточку заново.'); BX24.installFinish();
-    } catch (error) { notice(error.message); el('bind').disabled = false; }
+        if (failed.length) {
+            notice('Установлено ' + done.length + ' из ' + Object.keys(placements).length + '. Не удалось: ' + failed.join('; '));
+            el('bind').disabled = false;
+            return;
+        }
+        notice('Вкладки SMS и пункты «SMS Латитудо» в меню «Ещё» установлены (' + done.length + ' из ' + Object.keys(placements).length + '). Откройте карточку заново.');
+        BX24.installFinish();
+    } catch (error) {
+        notice('Ошибка установки: ' + error.message + (failed.length ? '. Не удалось: ' + failed.join('; ') : ''));
+        el('bind').disabled = false;
+    }
 });
 if (!window.BX24) notice('Не загрузилась библиотека Битрикс24. Проверьте соединение и откройте приложение заново.');
 else BX24.init(async () => {
