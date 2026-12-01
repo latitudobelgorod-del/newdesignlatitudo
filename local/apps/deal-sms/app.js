@@ -226,12 +226,18 @@ el('sms').addEventListener('submit', async event => {
     if (!operation || operation.phone !== phone || operation.content !== content) operation = { id: crypto.randomUUID(), phone, content };
     busy = true; el('send').disabled = true; el('phone').disabled = true; el('content').disabled = true; el('templates-open').disabled = true;
     notice('Передаём сообщение…');
+    let clearAfter = false;
     try {
         const row = await request('send', operation);
         notice(row.status_label + (Number(row.timeline_ok) ? '' : '. Обновление истории карточки не подтверждено.'));
         await history();
+        clearAfter = !['blocked', 'uncertain'].includes(String(row.state).toLowerCase());
     } catch (error) { notice(error.message); }
-    finally { busy = false; el('send').disabled = false; el('phone').disabled = false; el('content').disabled = false; el('templates-open').disabled = false; }
+    finally {
+        busy = false; el('send').disabled = false; el('phone').disabled = false; el('content').disabled = false; el('templates-open').disabled = false;
+        // Never leave a sent text ready for an accidental repeat; keep it on failures.
+        if (clearAfter) { operation = null; el('content').value = ''; updateCount(); el('content').focus(); }
+    }
 });
 el('content').addEventListener('input', () => { el('content').setCustomValidity(''); updateCount(); });
 el('bind').addEventListener('click', async () => {
