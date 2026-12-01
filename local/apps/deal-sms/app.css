@@ -35,6 +35,7 @@ dialog input { inline-size: 100%; min-block-size: 3rem; padding: .75rem; border:
 .dialog-actions { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: flex-end; }
 #template-preview { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 480px) { main { padding: .6rem; } header, form, section { padding: 1rem; } }
+.sender { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem; font-size: .95rem; color: #4c6373; margin-block: 0 .85rem; padding: .55rem .8rem; background: #f3f6f8; border-radius: .35rem; }
 .counter-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .link-button { min-block-size: auto; padding: 0; border: 0; background: none; color: #005c86; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .link-button:hover { text-decoration: none; }

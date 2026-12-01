@@ -14,6 +14,11 @@ let templates = [];
 let pendingTemplate = null;
 let editingTemplateId = 0;
 const notice = text => { el('notice').textContent = text; };
+const formatPhone = value => {
+    const digits = String(value || '').replace(/\D/g, '');
+    if (digits.length === 11 && digits[0] === '7') return `+7 ${digits.slice(1, 4)} ${digits.slice(4, 7)}-${digits.slice(7, 9)}-${digits.slice(9, 11)}`;
+    return String(value || '');
+};
 function updateCount() {
     const count = SmsComposer.count(el('content').value);
     el('length').textContent = `Символов: ${count.characters} / 1000 · Расчётно SMS: ${count.parts} · ${count.encoding}`;
@@ -206,7 +211,7 @@ async function builtIn(entityId, entityTypeId) {
     const templateValues = {};
     for (const t of data.templates) { templateValues[String(t.id)] = t.title; }
     const blocks = {
-        sender: { type: 'text', properties: { value: 'Отправитель: ' + data.from, color: 'base_70', size: 'sm' } },
+        sender: { type: 'withTitle', properties: { title: 'Отправитель', inline: true, block: { type: 'text', properties: { value: 'LATITUDO · ' + formatPhone(data.from) } } } },
         recipient: { type: 'select', properties: { title: 'Получатель', selectedValue: phone, values: recipientValues } },
         content: { type: 'textarea', properties: { title: 'Текст сообщения', value: content, placeholder: 'Введите текст SMS' } },
         counter: { type: 'text', properties: { value: counterText(content), color: 'base_60', size: 'xs' } }
@@ -377,7 +382,7 @@ else BX24.init(async () => {
         const data = await request('load');
         templates = (data.templates || []).filter(item => typeof item.title === 'string' && typeof item.text === 'string');
         el('context').textContent = data.title;
-        el('sender').textContent = 'Отправитель: ' + data.from;
+        el('sender').textContent = 'Отправитель: LATITUDO · ' + formatPhone(data.from);
         el('phone-help').textContent = entityType === 'deal'
             ? 'Номера связанных контактов и компании. Номера без кода страны или с добавочным нужно исправить в CRM.'
             : 'Телефоны этой карточки. Номера без кода страны или с добавочным нужно исправить в CRM.';

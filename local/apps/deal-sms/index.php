@@ -21,6 +21,7 @@ $assetVersion = static function (string $file): string {
 <p id="notice" role="status" aria-live="polite"></p>
 <section id="install" hidden><h2>Установка SMS в карточки CRM</h2><p>Добавьте вкладку «SMS» и пункт «SMS Латитудо» в меню «Ещё» над историей сделок, контактов, компаний и лидов.</p><p id="app-code"></p><button id="bind" type="button">Добавить SMS в карточки</button></section>
 <form id="sms" action="api.php" method="post" hidden>
+<p id="sender" class="sender" role="status"></p>
 <label for="phone">Получатель — обязательно</label><select id="phone" name="phone" required aria-describedby="phone-help"><option value="">Выберите номер</option></select>
 <p id="selected-phone" role="status"></p>
 <p id="phone-help" class="hint">Номера связанных контактов и компании. Номера без кода страны или с добавочным нужно исправить в CRM.</p>
@@ -28,7 +29,7 @@ $assetVersion = static function (string $file): string {
 <textarea id="content" name="content" rows="5" maxlength="2000" required aria-describedby="length count-help"></textarea>
 <div class="counter-row"><p id="length" class="counter">Символов: 0 / 1000 · Расчётно SMS: 0</p><button id="length-help" type="button" class="link-button" aria-haspopup="dialog" aria-controls="length-dialog">Памятка про длину SMS</button></div>
 <p id="count-help" class="hint">Считается текст без пробелов по краям. Кириллица и эмодзи занимают больше места. Число SMS ориентировочное: окончательное разбиение зависит от телефона и оператора.</p>
-<p id="sender" class="hint"></p><button id="send" type="submit">Отправить SMS</button>
+<button id="send" type="submit">Отправить SMS</button>
 </form>
 <section id="journal" hidden><div class="section-heading"><h2>Последние отправки</h2><button id="reload" class="secondary" type="button">Обновить список</button></div><p class="hint">Статус сервиса проверяется кнопкой у сообщения. «Отправлено» ещё не означает «Доставлено».</p><div id="history"></div></section>
 </main>
