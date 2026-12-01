@@ -19,6 +19,14 @@
  *   php nd_promo_evro_hit.php <DOCROOT>            — показать, кому добавится
  *   php nd_promo_evro_hit.php <DOCROOT> --apply    — добавить
  *   php nd_promo_evro_hit.php <DOCROOT> rollback   — снять
+ *
+ * Отдельно — убрать дубль «Акция / Распродажа» (AKCIYA_RASPRODAJA) у товаров
+ * этой же акции: у трёх позиций Евро стояли обе метки, и на карточке выходило
+ * два чипа (решение Ирины, 01.12.2026). Возврат — своим логом.
+ *
+ *   php nd_promo_evro_hit.php <DOCROOT> --drop-raspro          — показать
+ *   php nd_promo_evro_hit.php <DOCROOT> --drop-raspro-apply    — снять
+ *   php nd_promo_evro_hit.php <DOCROOT> --restore-raspro       — вернуть
  */
 $_SERVER['DOCUMENT_ROOT'] = rtrim($argv[1] ?? '', '/');
 if (!is_dir($_SERVER['DOCUMENT_ROOT'] . '/bitrix')) {
@@ -36,6 +44,7 @@ const ND_PROMO_ID = 34816; // «-15% на террасную доску Latitudo
 const ND_CATALOG_IBLOCK = 19;
 const ND_PROP = 'HIT';
 const ND_XML = 'AKCIYA';
+const ND_XML_RASPRO = 'AKCIYA_RASPRODAJA';
 
 $mode = $argv[2] ?? '';
 $log = (getenv('HOME') ?: dirname($_SERVER['DOCUMENT_ROOT'], 2)) . '/nd_promo_evro_hit.json';
@@ -84,6 +93,51 @@ while ($v = $rs->Fetch()) {
 }
 if (!$products) {
 	exit("у акции " . ND_PROMO_ID . " не заполнены «Элементы, участвующие в акции»\n");
+}
+
+/* Дубль «Акция / Распродажа» у товаров этой же акции: обе метки на карточке
+   дают два чипа, оставляем только «Акция» (Ирина, 01.12.2026). */
+if (in_array($mode, ['--drop-raspro', '--drop-raspro-apply', '--restore-raspro'], true)) {
+	$rasproLog = (getenv('HOME') ?: dirname($_SERVER['DOCUMENT_ROOT'], 2)) . '/nd_promo_evro_hit_raspro.json';
+	$e = CIBlockPropertyEnum::GetList([], ['IBLOCK_ID' => ND_CATALOG_IBLOCK, 'CODE' => ND_PROP, 'XML_ID' => ND_XML_RASPRO])->Fetch();
+	if (!$e) {
+		exit("нет значения «" . ND_XML_RASPRO . "» у свойства HIT\n");
+	}
+	$raspro = (int)$e['ID'];
+
+	if ($mode === '--restore-raspro') {
+		$saved = is_file($rasproLog) ? (array)json_decode(file_get_contents($rasproLog), true) : [];
+		if (!$saved) {
+			exit("возвращать нечего ($rasproLog)\n");
+		}
+		foreach ($saved as $id) {
+			$save((int)$id, array_merge($hitOf((int)$id), [$raspro]));
+		}
+		CIBlock::clearIblockTagCache(ND_CATALOG_IBLOCK);
+		unlink($rasproLog);
+		exit('метка «Акция / Распродажа» возвращена ' . count($saved) . " товарам\n");
+	}
+
+	$targets = [];
+	foreach (array_keys($products) as $id) {
+		$el = CIBlockElement::GetList([], ['ID' => $id], false, false, ['ID', 'NAME'])->Fetch();
+		$has = in_array($raspro, $hitOf($id), true);
+		printf("  %d %s — «Акция / Распродажа» %s\n", $id, $el ? trim($el['NAME']) : '?', $has ? 'снимаем' : 'нет');
+		if ($has) {
+			$targets[] = $id;
+		}
+	}
+	if ($mode === '--drop-raspro') {
+		exit("\nтоваров к правке: " . count($targets) . ". Прогон без записи, для записи: --drop-raspro-apply\n");
+	}
+	$saved = is_file($rasproLog) ? (array)json_decode(file_get_contents($rasproLog), true) : [];
+	foreach ($targets as $id) {
+		$save($id, array_values(array_diff($hitOf($id), [$raspro])));
+		$saved[] = $id;
+	}
+	file_put_contents($rasproLog, json_encode(array_values(array_unique($saved))));
+	CIBlock::clearIblockTagCache(ND_CATALOG_IBLOCK);
+	exit('снято у ' . count($targets) . " товаров; вернуть: --restore-raspro ($rasproLog)\n");
 }
 
 $toAdd = [];
