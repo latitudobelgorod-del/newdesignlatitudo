@@ -505,8 +505,10 @@
 	padding: 40px 0;
 	font-size: 18px;
 }
+/* display у кнопки не трогаем: .nd-btn — inline-flex с высотой 48 и подписью
+   по центру. Стоявший здесь inline-block гасил выравнивание, и текст
+   прилипал к верхнему краю красной плашки (Ирина, 01.12.2026). */
 .nd-cmp__empty .nd-btn {
-	display: inline-block;
 	margin-top: 16px;
 }
 
