@@ -14,6 +14,8 @@ final class Service
     private array $config;
     private string $token;
     private string $apiUrl;
+    private string $userName = '';
+    private array $names = [];
     private int $user;
     private string $entityType;
 
@@ -43,6 +45,7 @@ final class Service
         }
         $profile = $this->crm('profile');
         $this->user = (int)($profile['ID'] ?? 0);
+        $this->userName = trim(($profile['NAME'] ?? '') . ' ' . ($profile['LAST_NAME'] ?? ''));
         $configMode = $config['access_mode'] ?? 'allowlist';
         if (!in_array($configMode, ['allowlist', 'all_employees'], true)) {
             throw new RuntimeException('Некорректная настройка доступа SMS.');
@@ -401,6 +404,22 @@ final class Service
             'delivered' => 'Доставлено', 'failed' => 'Ошибка отправки', 'expired' => 'Истекло время отправки'][strtolower($state)] ?? 'Ожидает подтверждения';
     }
 
+    private function employeeName(int $id): string
+    {
+        if ($id < 1) { return 'Сотрудник'; }
+        if ($id === $this->user && $this->userName !== '') { return $this->userName; }
+        if (!isset($this->names[$id])) {
+            $name = '';
+            try {
+                $employees = $this->crm('user.get', ['filter' => ['ID' => $id], 'select' => ['ID', 'NAME', 'LAST_NAME']]);
+                $employee = $employees[0] ?? [];
+                $name = trim(($employee['NAME'] ?? '') . ' ' . ($employee['LAST_NAME'] ?? ''));
+            } catch (Throwable $e) { $name = ''; }
+            $this->names[$id] = $name !== '' ? $name : ('Сотрудник #' . $id);
+        }
+        return $this->names[$id];
+    }
+
     private function comment(array $row): string
     {
         // CRM comments accept BBCode; neutralize its delimiters in user content.
@@ -408,7 +427,7 @@ final class Service
         $label = self::stateLabel($row['state']);
         $ok = !in_array(strtolower($row['state']), ['blocked', 'uncertain'], true);
         $head = $ok ? 'SMS отправлено' : 'SMS';
-        $footer = 'Сотрудник #' . $row['employee'] . ' · операция ' . substr($row['id'], 0, 8);
+        $footer = $this->employeeName((int)$row['employee']) . ' · операция ' . substr($row['id'], 0, 8);
         return "[B]{$head}[/B] → {$row['phone']}\n"
             . "[B]{$label}[/B]\n\n"
             . "{$text}\n\n"
