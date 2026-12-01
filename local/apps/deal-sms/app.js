@@ -101,6 +101,42 @@ el('template-save').addEventListener('click', async () => {
     } catch (error) { el('template-error').textContent = error.message; }
     finally { el('template-save').disabled = false; }
 });
+
+async function openAccess() {
+    try { renderAccess(await request('access_list')); el('access-dialog').showModal(); }
+    catch (error) { notice(error.message); }
+}
+function renderAccess(data) {
+    el('access-error').textContent = '';
+    for (const input of document.querySelectorAll('input[name="access-mode"]')) {
+        input.checked = input.value === data.mode;
+    }
+    el('access-list').replaceChildren();
+    for (const employee of data.employees) {
+        const row = document.createElement('label'); row.className = 'access-row';
+        const input = document.createElement('input'); input.type = 'checkbox'; input.checked = !!employee.allowed;
+        input.addEventListener('change', async () => {
+            input.disabled = true;
+            try { await request('access_set', { employee: employee.id, allowed: input.checked }); el('access-error').textContent = ''; }
+            catch (error) { el('access-error').textContent = error.message; input.checked = !input.checked; }
+            finally { input.disabled = false; }
+        });
+        const name = document.createElement('span'); name.textContent = employee.name;
+        row.append(input, name);
+        el('access-list').append(row);
+    }
+}
+el('access-open').addEventListener('click', openAccess);
+for (const accessMode of document.querySelectorAll('input[name="access-mode"]')) {
+    accessMode.addEventListener('change', async () => {
+        if (!accessMode.checked) return;
+        try {
+            await request('access_mode', { mode: accessMode.value });
+            el('access-error').textContent = '';
+            renderAccess(await request('access_list'));
+        } catch (error) { el('access-error').textContent = error.message; }
+    });
+}
 el('replace-dialog').addEventListener('close', () => {
     const replace = el('replace-dialog').returnValue === 'replace';
     el('replace-dialog').returnValue = '';
@@ -239,6 +275,7 @@ else BX24.init(async () => {
             option.textContent = recipient.labels.join(' / ') + ' — ' + recipient.phone; el('phone').append(option);
         }
         el('sms').hidden = !data.recipients.length; el('journal').hidden = false;
+        el('access-open').hidden = !data.can_manage_access;
         renderHistory(data.history);
         if (!data.recipients.length) notice(entityType === 'deal' ? 'Нет подходящих номеров. Добавьте телефон с кодом страны в связанный контакт или компанию.' : 'Нет подходящих номеров. Добавьте телефон с кодом страны в эту карточку.');
         else if (data.test_mode) notice('Тестовый режим: отправка только на согласованный номер.');

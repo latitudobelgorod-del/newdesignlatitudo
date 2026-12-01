@@ -16,7 +16,7 @@ $assetVersion = static function (string $file): string {
 <title>SMS из CRM</title><link rel="stylesheet" href="app.css?v=<?= $assetVersion('app.css') ?>">
 <script src="https://api.bitrix24.com/api/v1/" defer></script><script src="composer.js?v=<?= $assetVersion('composer.js') ?>" defer></script><script src="app.js?v=<?= $assetVersion('app.js') ?>" defer></script></head>
 <body><main>
-<header><p class="eyebrow">ЛАТИТУДО · БИТРИКС24</p><h1>SMS клиенту</h1><p id="context">Подключаемся к карточке…</p></header>
+<header><p class="eyebrow">ЛАТИТУДО · БИТРИКС24</p><h1>SMS клиенту</h1><p id="context">Подключаемся к карточке…</p><button id="access-open" type="button" class="secondary" hidden>Доступ сотрудников</button></header>
 <noscript>Для работы внутри Битрикс24 включите JavaScript. Без него отправка недоступна.</noscript>
 <p id="notice" role="status" aria-live="polite"></p>
 <section id="install" hidden><h2>Установка SMS в карточки CRM</h2><p>Добавьте вкладку «SMS» и пункт «SMS Латитудо» в меню «Ещё» над историей сделок, контактов, компаний и лидов.</p><p id="app-code"></p><button id="bind" type="button">Добавить SMS в карточки</button></section>
@@ -54,5 +54,14 @@ $assetVersion = static function (string $file): string {
 <label for="template-text">Текст</label><textarea id="template-text" rows="5" maxlength="1000" required></textarea>
 <p id="template-error" class="hint" role="status"></p>
 <div class="dialog-actions"><button id="template-cancel" type="button" class="secondary">Отмена</button><button id="template-save" type="button">Сохранить</button></div>
+</dialog>
+<dialog id="access-dialog" aria-labelledby="access-title">
+<div class="section-heading"><h1 id="access-title">Доступ сотрудников</h1><form method="dialog"><button value="cancel" class="secondary">Закрыть</button></form></div>
+<fieldset class="access-mode"><legend>Кому можно отправлять SMS</legend>
+<label><input type="radio" name="access-mode" value="allowlist"> Только выбранным сотрудникам</label>
+<label><input type="radio" name="access-mode" value="all_employees"> Всем активным сотрудникам</label>
+</fieldset>
+<p id="access-error" class="hint" role="status"></p>
+<div id="access-list"></div>
 </dialog>
 </body></html>

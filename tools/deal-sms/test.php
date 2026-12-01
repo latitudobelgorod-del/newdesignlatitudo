@@ -184,8 +184,29 @@ try {
     $rpRows = $rpService->refreshPending(1);
     $rpFound = array_values(array_filter($rpRows, fn($r) => $r['id'] === uuid(400)));
     check(count($rpFound) === 1 && $rpFound[0]['status_label'] === 'Доставлено' && $sent === $beforeSent, 'Pending status refreshed without resend');
+    $user = 42;
+    $accessService = new Service($config, 'fake-token-for-tests', $transport);
+    $list = $accessService->employeesList();
+    check($list['mode'] === 'allowlist' && count($list['employees']) === 1 && $list['employees'][0]['id'] === 42 && $list['employees'][0]['allowed'] === true, 'Access list shows admin');
+    denied(fn() => $accessService->setAccess(42, false), 'Admin cannot revoke own access');
+    $accessService->setAccess(99, true);
+    $user = 99;
+    $granted = new Service($config, 'fake-token-for-tests', $transport);
+    check($granted->recipients(1)['title'] === 'Тест', 'Granted employee allowed');
+    denied(fn() => $granted->employeesList(), 'Non-admin cannot manage access');
+    $user = 42;
+    $accessService->setAccess(99, false);
+    $user = 99;
+    denied(fn() => new Service($config, 'fake-token-for-tests', $transport), 'Revoked employee denied');
+    $user = 42;
+    $accessService->setAccessMode('all_employees');
+    $user = 100;
+    $allMode = new Service($config, 'fake-token-for-tests', $transport);
+    check($allMode->recipients(1)['title'] === 'Тест', 'All employees mode allows unlisted');
+    $user = 42;
+    $accessService->setAccessMode('allowlist');
     echo "PASS: $checks checks; no network requests, real SMS, or CRM changes.\n";
 } finally {
-    unset($service, $limitedService, $db, $current, $entityServices, $allService, $allCompany, $customService, $tplService, $employeeTpl, $rpService);
+    unset($service, $limitedService, $db, $current, $entityServices, $allService, $allCompany, $customService, $tplService, $employeeTpl, $rpService, $accessService, $granted, $allMode);
     if (is_file($file)) unlink($file);
 }

@@ -43,24 +43,9 @@ final class Service
         }
         $profile = $this->crm('profile');
         $this->user = (int)($profile['ID'] ?? 0);
-        $accessMode = $config['access_mode'] ?? 'allowlist';
-        if (!in_array($accessMode, ['allowlist', 'all_employees'], true)) {
+        $configMode = $config['access_mode'] ?? 'allowlist';
+        if (!in_array($configMode, ['allowlist', 'all_employees'], true)) {
             throw new RuntimeException('Некорректная настройка доступа SMS.');
-        }
-        $allowed = in_array($this->user, $config['allowed_users'] ?? [], true);
-        if ($accessMode === 'all_employees' && $this->user > 0) {
-            try {
-                $employees = $this->crm('user.get', ['filter' => ['ID' => $this->user], 'select' => ['ID', 'ACTIVE', 'USER_TYPE']]);
-            } catch (RuntimeException $e) {
-                throw new RuntimeException('Не удалось проверить сотрудника. Администратору нужно проверить право приложения «Пользователи (user)».');
-            }
-            $employee = $employees[0] ?? [];
-            $allowed = (int)($employee['ID'] ?? 0) === $this->user
-                && in_array($employee['ACTIVE'] ?? false, [true, 'Y', 'true', 1, '1'], true)
-                && ($employee['USER_TYPE'] ?? '') === 'employee';
-        }
-        if (!$this->user || !$allowed) {
-            throw new RuntimeException('Вам не предоставлен доступ к отправке SMS.');
         }
         self::phone($config['from']);
         if (empty($config['database']) || !is_dir(dirname($config['database']))) {
@@ -87,6 +72,94 @@ final class Service
         $this->db->exec('CREATE TABLE IF NOT EXISTS templates (
             id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, text TEXT NOT NULL,
             created INTEGER NOT NULL, updated INTEGER NOT NULL, author INTEGER NOT NULL)');
+        // Access overrides and settings are stored in the same database and edited from the app.
+        $this->db->exec('CREATE TABLE IF NOT EXISTS access_users (
+            employee INTEGER PRIMARY KEY, allowed INTEGER NOT NULL, updated INTEGER NOT NULL)');
+        $this->db->exec('CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+        if (!$this->user || !$this->accessAllowed()) {
+            throw new RuntimeException('Вам не предоставлен доступ к отправке SMS.');
+        }
+    }
+
+    private function accessMode(): string
+    {
+        $row = $this->query('SELECT value FROM settings WHERE key = ?', ['access_mode'])[0] ?? null;
+        $mode = $row ? $row['value'] : ($this->config['access_mode'] ?? 'allowlist');
+        return in_array($mode, ['allowlist', 'all_employees'], true) ? $mode : 'allowlist';
+    }
+
+    private function accessAllowed(): bool
+    {
+        if (!$this->user) { return false; }
+        $mode = $this->accessMode();
+        $override = $this->query('SELECT allowed FROM access_users WHERE employee = ?', [$this->user])[0] ?? null;
+        if ($mode === 'allowlist') {
+            return $override !== null ? (int)$override['allowed'] === 1 : in_array($this->user, $this->config['allowed_users'] ?? [], true);
+        }
+        if ($override !== null && (int)$override['allowed'] === 0) { return false; }
+        try {
+            $employees = $this->crm('user.get', ['filter' => ['ID' => $this->user], 'select' => ['ID', 'ACTIVE', 'USER_TYPE']]);
+        } catch (RuntimeException $e) {
+            throw new RuntimeException('Не удалось проверить сотрудника. Администратору нужно проверить право приложения «Пользователи (user)».');
+        }
+        $employee = $employees[0] ?? [];
+        return (int)($employee['ID'] ?? 0) === $this->user
+            && in_array($employee['ACTIVE'] ?? false, [true, 'Y', 'true', 1, '1'], true)
+            && ($employee['USER_TYPE'] ?? '') === 'employee';
+    }
+
+    public function employeesList(): array
+    {
+        $this->assertAccessAdmin();
+        $mode = $this->accessMode();
+        $overrides = [];
+        foreach ($this->query('SELECT employee, allowed FROM access_users') as $row) {
+            $overrides[(int)$row['employee']] = (int)$row['allowed'] === 1;
+        }
+        $configAllowed = array_map('intval', (array)($this->config['allowed_users'] ?? []));
+        try {
+            $employees = $this->crm('user.get', ['filter' => ['ACTIVE' => 'Y', 'USER_TYPE' => 'employee'], 'select' => ['ID', 'NAME', 'LAST_NAME', 'ACTIVE', 'USER_TYPE'], 'sort' => 'LAST_NAME']);
+        } catch (RuntimeException $e) {
+            throw new RuntimeException('Не удалось получить список сотрудников. Проверьте право приложения «Пользователи (user)».');
+        }
+        $list = [];
+        foreach ($employees as $employee) {
+            $id = (int)($employee['ID'] ?? 0);
+            if ($id < 1) { continue; }
+            $name = trim(($employee['NAME'] ?? '') . ' ' . ($employee['LAST_NAME'] ?? '')) ?: ('Сотрудник #' . $id);
+            $allowed = $overrides[$id] ?? ($mode === 'allowlist' ? in_array($id, $configAllowed, true) : true);
+            $list[] = ['id' => $id, 'name' => $name, 'allowed' => $allowed];
+        }
+        return ['mode' => $mode, 'employees' => $list];
+    }
+
+    public function setAccess(int $employee, bool $allowed): array
+    {
+        $this->assertAccessAdmin();
+        if ($employee < 1) { throw new RuntimeException('Некорректный сотрудник.'); }
+        if ($employee === $this->user && !$allowed) {
+            throw new RuntimeException('Нельзя снять доступ у самого себя.');
+        }
+        $this->query('INSERT OR REPLACE INTO access_users(employee, allowed, updated) VALUES(?, ?, ?)', [$employee, $allowed ? 1 : 0, time()]);
+        return ['employee' => $employee, 'allowed' => $allowed];
+    }
+
+    public function setAccessMode(string $mode): string
+    {
+        $this->assertAccessAdmin();
+        if (!in_array($mode, ['allowlist', 'all_employees'], true)) {
+            throw new RuntimeException('Некорректный режим доступа.');
+        }
+        $this->query('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)', ['access_mode', $mode]);
+        return $mode;
+    }
+
+    private function assertAccessAdmin(): void
+    {
+        if (!in_array($this->user, $this->config['allowed_users'] ?? [], true)) {
+            throw new RuntimeException('Настройки доступа доступны только администратору.');
+        }
     }
 
     public static function phone(string $raw): string
@@ -179,7 +252,8 @@ final class Service
             }
         }
         return ['title' => $title, 'entity_type' => $this->entityType, 'from' => $this->config['from'], 'recipients' => array_values($numbers),
-            'test_mode' => !empty($this->config['test_numbers']), 'templates' => $this->templates()];
+            'test_mode' => !empty($this->config['test_numbers']), 'templates' => $this->templates(),
+            'can_manage_access' => in_array($this->user, $this->config['allowed_users'] ?? [], true)];
     }
 
     private function templates(): array

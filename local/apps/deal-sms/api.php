@@ -42,6 +42,9 @@ try {
         case 'templates': $result = $service->templatesList(); break;
         case 'templates_save': $result = $service->saveTemplate((int)($input['id'] ?? 0), (string)($input['title'] ?? ''), (string)($input['text'] ?? '')); break;
         case 'templates_delete': $service->deleteTemplate((int)($input['id'] ?? 0)); $result = ['deleted' => true]; break;
+        case 'access_list': $result = $service->employeesList(); break;
+        case 'access_set': $result = $service->setAccess((int)($input['employee'] ?? 0), (bool)($input['allowed'] ?? false)); break;
+        case 'access_mode': $result = $service->setAccessMode((string)($input['mode'] ?? '')); break;
         default: throw new RuntimeException('Неизвестное действие.');
     }
     echo json_encode(['data' => $result], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

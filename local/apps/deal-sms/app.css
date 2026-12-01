@@ -43,4 +43,10 @@ dialog input { inline-size: 100%; min-block-size: 3rem; padding: .75rem; border:
 .template-item { border-block-start: 1px solid #cdd6dc; padding-block: .6rem; }
 .template-item:first-child { border-block-start: 0; }
 .template-item .template-option { margin-block: 0; }
-.template-actions { display: flex; gap: .75rem; margin-block-start: .35rem; }
+.access-mode { border: 0; padding: 0; margin-block: 0 .5rem; }
+.access-mode legend { font-weight: 600; margin-block-end: .4rem; }
+.access-mode label { display: block; font-weight: 400; margin-block: .3rem; }
+.access-mode input { inline-size: auto; min-block-size: auto; margin-inline-end: .4rem; }
+.access-row { display: flex; align-items: center; gap: .6rem; padding-block: .35rem; border-block-start: 1px solid #cdd6dc; font-weight: 400; margin: 0; }
+.access-row:first-child { border-block-start: 0; }
+.access-row input { inline-size: auto; min-block-size: auto; margin: 0; }
