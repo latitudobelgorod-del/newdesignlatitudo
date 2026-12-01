@@ -37,6 +37,7 @@ const sdk = `window.BX24 = {
     }
     if (input.action === 'history') data = history;
     if (input.action === 'refresh') { history[0].status_label='Доставлено'; data=history[0]; }
+    if (input.action === 'refresh_pending') data = history;
     return req.respond({contentType:'application/json',body:JSON.stringify({data})});
    }
    const file = path.basename(url.pathname);

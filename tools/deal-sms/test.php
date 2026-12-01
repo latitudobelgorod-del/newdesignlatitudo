@@ -177,8 +177,15 @@ try {
     $employeeTpl = new Service($editConfig, 'fake-token-for-tests', $transport);
     denied(fn() => $employeeTpl->saveTemplate(0, 'x', 'y'), 'Employee cannot edit templates');
     $user = 42; $mode = '';
+    $rpService = new Service($config, 'fake-token-for-tests', $transport);
+    $rpRow = $rpService->send(1, uuid(400), '+79000000002', 'Проверка автостатуса');
+    check($rpRow['state'] === 'PENDING', 'Pending message recorded');
+    $beforeSent = $sent;
+    $rpRows = $rpService->refreshPending(1);
+    $rpFound = array_values(array_filter($rpRows, fn($r) => $r['id'] === uuid(400)));
+    check(count($rpFound) === 1 && $rpFound[0]['status_label'] === 'Доставлено' && $sent === $beforeSent, 'Pending status refreshed without resend');
     echo "PASS: $checks checks; no network requests, real SMS, or CRM changes.\n";
 } finally {
-    unset($service, $limitedService, $db, $current, $entityServices, $allService, $allCompany, $customService, $tplService, $employeeTpl);
+    unset($service, $limitedService, $db, $current, $entityServices, $allService, $allCompany, $customService, $tplService, $employeeTpl, $rpService);
     if (is_file($file)) unlink($file);
 }

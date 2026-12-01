@@ -38,6 +38,7 @@ try {
         case 'send': $result = $service->send($deal, (string)($input['id'] ?? ''), (string)($input['phone'] ?? ''), (string)($input['content'] ?? '')); break;
         case 'history': $result = $service->history($deal); break;
         case 'refresh': $result = $service->refresh($deal, (string)($input['id'] ?? '')); break;
+        case 'refresh_pending': $result = $service->refreshPending($deal); break;
         case 'templates': $result = $service->templatesList(); break;
         case 'templates_save': $result = $service->saveTemplate((int)($input['id'] ?? 0), (string)($input['title'] ?? ''), (string)($input['text'] ?? '')); break;
         case 'templates_delete': $service->deleteTemplate((int)($input['id'] ?? 0)); $result = ['deleted' => true]; break;

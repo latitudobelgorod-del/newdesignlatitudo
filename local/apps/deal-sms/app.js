@@ -131,9 +131,29 @@ async function request(action, fields = {}) {
     if (!response.ok || result.error) throw new Error(result.error || 'Ошибка сервера.');
     return result.data;
 }
+let lastRows = [];
+let pollTimer = null;
+const POLL_MS = 20000;
+function isPending(row) {
+    if (!(Number(row.provider_id || 0) > 0)) return false;
+    if (['delivered', 'failed', 'expired'].includes(String(row.state || '').toLowerCase())) return false;
+    return Number(row.created || 0) > Math.floor(Date.now() / 1000) - 3600;
+}
+function ensurePolling() {
+    const pending = lastRows.some(isPending);
+    if (pending && !pollTimer) { pollTimer = setInterval(pollOnce, POLL_MS); }
+    if (!pending && pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+async function pollOnce() {
+    if (document.visibilityState !== 'visible' || busy) return;
+    try { renderHistory(await request('refresh_pending')); } catch (error) { /* manual refresh is still available */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollOnce(); });
+
 function renderHistory(rows) {
+    lastRows = rows;
     el('history').replaceChildren();
-    if (!rows.length) { el('history').textContent = 'Из этого приложения SMS ещё не отправлялись.'; return; }
+    if (!rows.length) { el('history').textContent = 'Из этого приложения SMS ещё не отправлялись.'; ensurePolling(); return; }
     for (const row of rows) {
         const article = document.createElement('article'); article.className = 'message';
         const title = document.createElement('strong'); title.textContent = row.phone + ' · ' + row.status_label;
@@ -151,6 +171,7 @@ function renderHistory(rows) {
         });
         article.append(button); el('history').append(article);
     }
+    ensurePolling();
 }
 async function history() { renderHistory(await request('history')); }
 el('reload').addEventListener('click', async () => {

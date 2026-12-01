@@ -379,6 +379,16 @@ final class Service
         return $this->present($this->query('SELECT * FROM messages WHERE id = ?', [$id])[0]);
     }
 
+    public function refreshPending(int $deal): array
+    {
+        $this->entity($deal);
+        $rows = $this->query("SELECT id FROM messages WHERE deal = ? AND entity_type = ? AND provider_id IS NOT NULL AND state NOT IN ('delivered', 'failed', 'expired') ORDER BY created DESC LIMIT 10", [$deal, $this->entityType]);
+        foreach ($rows as $row) {
+            try { $this->refresh($deal, $row['id']); } catch (Throwable $e) { /* keep refreshing the rest */ }
+        }
+        return $this->history($deal);
+    }
+
     private function present(array $row): array
     {
         unset($row['fingerprint']);
