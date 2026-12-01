@@ -39,6 +39,9 @@ $_SERVER['DOCUMENT_ROOT'] = realpath(__DIR__ . '/../..');
 require $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/main/include/prolog_before.php';
 CModule::IncludeModule('main');
 
+// CLI-php на проде живёт в UTC, а письма и лог читают люди в Москве
+date_default_timezone_set('Europe/Moscow');
+
 const HPW_SHEET_ID = '1SlyXhodZki71qmyxtCHEgVGDPtwmjEJ_kF1lYHeOeHc';
 const HPW_TABS = ['Опоры', 'Опоры (копия)'];
 const HPW_EVENT = 'HILST_PRICE_WATCH';
