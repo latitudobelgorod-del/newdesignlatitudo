@@ -13,6 +13,7 @@ final class Service
     private $transport;
     private array $config;
     private string $token;
+    private string $apiUrl;
     private int $user;
     private string $entityType;
 
@@ -25,6 +26,11 @@ final class Service
         $this->config = $config;
         $this->token = $token;
         $this->transport = $transport ?? [self::class, 'http'];
+        $this->apiUrl = rtrim((string)($config['api_url'] ?? 'https://api.httpsms.com'), '/');
+        $api = parse_url($this->apiUrl);
+        if (!is_array($api) || ($api['scheme'] ?? '') !== 'https' || empty($api['host'])) {
+            throw new RuntimeException('Некорректный адрес API сервиса SMS.');
+        }
         if (!$config['enabled'] || $config['portal'] !== 'latitudo.bitrix24.ru' || !$config['app_code'] || !$config['api_key']) {
             throw new RuntimeException('Приложение ещё не настроено или отключено.');
         }
@@ -273,7 +279,7 @@ final class Service
             return $this->present($this->query('SELECT * FROM messages WHERE id = ?', [$id])[0]);
         }
         try {
-            $response = ($this->transport)('https://api.httpsms.com/v1/messages/send', 'POST',
+            $response = ($this->transport)($this->apiUrl . '/v1/messages/send', 'POST',
                 ['from' => $this->config['from'], 'to' => $phone, 'content' => $content, 'request_id' => $id], ['x-api-key: ' . $this->config['api_key']]);
             $data = $response['data'] ?? [];
             if (empty($data['id']) || !is_string($data['id'])) { throw new RuntimeException('Нет ID сообщения.'); }
@@ -299,7 +305,7 @@ final class Service
         if (!$rows) { throw new RuntimeException('Операция не найдена.'); }
         $row = $rows[0];
         if ($row['provider_id']) {
-            $response = ($this->transport)('https://api.httpsms.com/v1/messages/' . rawurlencode($row['provider_id']), 'GET', [], ['x-api-key: ' . $this->config['api_key']]);
+            $response = ($this->transport)($this->apiUrl . '/v1/messages/' . rawurlencode($row['provider_id']), 'GET', [], ['x-api-key: ' . $this->config['api_key']]);
             $data = $response['data'] ?? [];
             if (($data['id'] ?? '') !== $row['provider_id'] || !is_string($data['status'] ?? null)) {
                 throw new RuntimeException('Не удалось подтвердить статус сообщения.');

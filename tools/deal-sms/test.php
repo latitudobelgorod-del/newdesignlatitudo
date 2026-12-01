@@ -19,10 +19,11 @@ if ($file === false) { throw new RuntimeException('Cannot create test database')
 $config = ['enabled' => true, 'portal' => 'latitudo.bitrix24.ru', 'app_code' => 'test.sms',
     'api_key' => 'fake-key', 'from' => '+79000000001', 'database' => $file,
     'allowed_users' => [42], 'test_numbers' => [], 'hourly_limit' => 30];
-$mode = ''; $sent = 0; $updates = 0; $comments = 0; $user = 42; $removed = false; $audit = [];
+$mode = ''; $sent = 0; $updates = 0; $comments = 0; $user = 42; $removed = false; $audit = []; $urls = [];
 $employeeActive = true; $employeeType = 'employee';
-$transport = function ($url, $method, $params, $headers) use (&$mode, &$sent, &$updates, &$comments, &$user, &$removed, &$audit, &$employeeActive, &$employeeType) {
-    if (str_contains($url, 'api.httpsms.com')) {
+$transport = function ($url, $method, $params, $headers) use (&$mode, &$sent, &$updates, &$comments, &$user, &$removed, &$audit, &$employeeActive, &$employeeType, &$urls) {
+    $urls[] = $url;
+    if (str_contains($url, '/v1/messages')) {
         if ($method === 'GET') return ['data' => ['id' => 'provider-1', 'status' => 'DELIVERED']];
         $sent++;
         if ($mode === 'timeout') throw new RuntimeException('Simulated lost response');
@@ -151,8 +152,16 @@ try {
     denied(fn() => new Service($allConfig, 'fake-token-for-tests', $transport), 'Missing scope denies access');
     $mode = ''; $allConfig['access_mode'] = 'unknown';
     denied(fn() => new Service($allConfig, 'fake-token-for-tests', $transport), 'Invalid access mode denies access');
+    $user = 42; $custom = $config; $custom['api_url'] = 'https://sms.example.test/'; $urls = [];
+    $customService = new Service($custom, 'fake-token-for-tests', $transport);
+    $row = $customService->send(1, uuid(300), '+79000000002', 'Свой сервер');
+    check($row['state'] === 'PENDING' && in_array('https://sms.example.test/v1/messages/send', $urls, true), 'Custom api_url used without double slash');
+    $customService->refresh(1, uuid(300));
+    check(in_array('https://sms.example.test/v1/messages/provider-1', $urls, true), 'Custom api_url used for status');
+    $bad = $config; $bad['api_url'] = 'http://sms.example.test';
+    denied(fn() => new Service($bad, 'fake-token-for-tests', $transport), 'Non-HTTPS api_url rejected');
     echo "PASS: $checks checks; no network requests, real SMS, or CRM changes.\n";
 } finally {
-    unset($service, $limitedService, $db, $current, $entityServices, $allService, $allCompany);
+    unset($service, $limitedService, $db, $current, $entityServices, $allService, $allCompany, $customService);
     if (is_file($file)) unlink($file);
 }
