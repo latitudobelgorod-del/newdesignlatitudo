@@ -2337,7 +2337,7 @@
 	document.addEventListener('click', function (e) {
 		var btn = e.target.closest ? e.target.closest('[data-nd-view]') : null;
 		if (!btn) return;
-		var list = btn.getAttribute('data-nd-view') === 'list' && window.innerWidth > 767;
+		var list = btn.getAttribute('data-nd-view') === 'list';
 		document.documentElement.classList.toggle('nd-view-list', list);
 		try { localStorage.setItem('nd_sale_view', list ? 'list' : 'tile'); } catch (err) { }
 		/* раскладка карточек (цены, счётчик) считает ширины – пусть пересчитает */
