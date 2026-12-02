@@ -706,3 +706,88 @@ html:not(.nd-view-list) .nd-sale-wide .nd-catlist .catalog_block { grid-template
 @media (max-width: 1500px) { html:not(.nd-view-list) .nd-sale-wide .nd-catlist .catalog_block { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 1199px) { html:not(.nd-view-list) .nd-sale-wide .nd-catlist .catalog_block { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 767px)  { html:not(.nd-view-list) .nd-sale-wide .nd-catlist .catalog_block { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ===== DSH, 02.12.2026: строка списка — правки поверх прод-версии =====
+   Меняем только согласованное: фото 96, артикул под названием, наличие
+   плашками в одну строку (как в корзине) под названием, цена 22/700.
+   Компактная покупка 40 px, длины, сравнение и мобильные правила — как были. */
+
+/* фото становится частью сетки, чтобы его можно было увеличить до 96 */
+html.nd-view-list .nd-sale-host .image_wrapper_block { display: contents !important; }
+html.nd-view-list .nd-sale-host .image_wrapper_block .thumb {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    width: 96px !important;
+    height: 96px !important;
+}
+html.nd-view-list .nd-sale-host .image_wrapper_block .thumb img {
+    width: 96px !important;
+    height: 96px !important;
+}
+
+/* название — первая строка, артикул — под ним */
+html.nd-view-list .nd-sale-host .item-title { grid-row: 1; align-self: end; }
+html.nd-view-list .nd-sale-host .nd-lrow-art { grid-row: 2; margin: 4px 0 0 !important; }
+
+/* строки «₽/п.м, ₽/м²» под ценой в списке не нужны: единицы переключаются
+   кнопками шт / м² / п.м, когда в админке заполнены коэффициенты */
+html.nd-view-list .nd-sale-host .nd-lrow-units { display: none !important; }
+
+/* наличие: клетки МСК/КРД/БЕЛ/ВРН убираем, вместо них плашки городов из корзины —
+   одной строкой под названием, во всю ширину строки (колонки 2–3) */
+html.nd-view-list .nd-sale-host .nd-lrow-stock { display: none !important; }
+html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges {
+    display: block !important;
+    grid-column: 2 / 4;
+    grid-row: 3;
+    margin-top: 8px;
+    position: static !important;
+}
+html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .product-item-stores { display: block !important; }
+html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .stores-trigger { display: none !important; }
+html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .stores-dropdown {
+    display: flex !important;
+    position: static !important;
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .store-badge {
+    display: inline-block !important;
+    flex: 0 0 auto;
+    width: auto !important;
+    padding: 0 4px;
+    border: 0 !important;
+    border-radius: 4px;
+    font-size: 11px !important;
+    line-height: 16px !important;
+    white-space: nowrap;
+}
+html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .store-badge-gray::after { content: "под заказ"; }
+
+/* цена — как в плитке: 22/700 */
+html.nd-view-list .nd-sale-host .nd-price-row .price { font-size: 22px !important; line-height: 26px !important; font-weight: 700; }
+html.nd-view-list .nd-sale-host .nd-price-row .price .price_value,
+html.nd-view-list .nd-sale-host .nd-price-row .price .price_currency,
+html.nd-view-list .nd-sale-host .nd-price-row .price .price_measure { font-size: 22px !important; line-height: 26px !important; font-weight: 700; }
+
+@media (max-width: 767px) {
+    html.nd-view-list .nd-sale-host .image_wrapper_block .thumb,
+    html.nd-view-list .nd-sale-host .image_wrapper_block .thumb img { width: 80px !important; height: 80px !important; }
+    html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges {
+        grid-column: 1 / -1;
+        grid-row: auto;
+        margin: 8px 0 0 !important;
+    }
+    html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .stores-dropdown {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .stores-dropdown::-webkit-scrollbar { display: none; }
+}
