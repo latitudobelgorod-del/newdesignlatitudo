@@ -223,7 +223,7 @@ async function builtIn(entityId, entityTypeId) {
     const blocks = {
         title: { type: 'text', properties: { value: 'SMS Латитудо', size: 'lg', bold: true } },
         header: { type: 'lineOfBlocks', properties: { blocks: {
-            sender: { type: 'text', properties: { value: 'Отправитель: LATITUDO · ' + formatPhone(data.from), size: 'sm', color: 'base_70' } },
+            sender: { type: 'dropdownMenu', properties: { values: { '': 'LATITUDO · ' + formatPhone(data.from) } } },
             recipient: { type: 'dropdownMenu', properties: { values: recipientValues } }
         } } },
         content: { type: 'textarea', properties: { title: 'Текст сообщения', value: content, placeholder: 'Введите текст SMS' } },
