@@ -37,6 +37,18 @@ def decode(value):
     return None if value is None else base64.b64decode(value, validate=True)
 
 
+def same(a, b):
+    """Сравнение содержимого без учёта переводов строк.
+
+    На хостинге файлы лежат с CRLF (их так выложили), в репозитории — с LF.
+    Без нормализации выкладка падала на «Production differs from base», хотя
+    файлы совпадали по тексту.
+    """
+    if a is None or b is None:
+        return a == b
+    return a == b or a.replace(b"\r\n", b"\n") == b.replace(b"\r\n", b"\n")
+
+
 def stage(directory, name, contents, mode):
     if contents is None:
         return None
@@ -69,9 +81,9 @@ def apply(root, incoming, temp_parent):
             path, current, mode = file_version(root, name)
             before = decode(record["before"])
             after = decode(record["after"])
-            if current != before:
+            if not same(current, before):
                 raise ValueError(f"Production differs from base: {name!r}. No files changed.")
-            if current == after:
+            if same(current, after):
                 continue
 
             existing_parent = next(parent for parent in path.parents if parent.is_dir())
