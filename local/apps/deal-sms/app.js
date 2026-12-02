@@ -221,12 +221,16 @@ async function builtIn(entityId, entityTypeId) {
     const templateValues = {};
     for (const t of data.templates) { templateValues[String(t.id)] = t.title; }
     const blocks = {
-        sender: { type: 'withTitle', properties: { title: 'Отправитель', inline: true, block: { type: 'text', properties: { value: 'LATITUDO · ' + formatPhone(data.from) } } } },
+        title: { type: 'text', properties: { value: 'SMS Латитудо', size: 'lg', bold: true } },
+        sender: { type: 'text', properties: { value: 'Отправитель: LATITUDO · ' + formatPhone(data.from), size: 'sm', color: 'base_70' } },
         recipient: { type: 'select', properties: { title: 'Получатель', selectedValue: phone, values: recipientValues } },
         content: { type: 'textarea', properties: { title: 'Текст сообщения', value: content, placeholder: 'Введите текст SMS' } },
         counter: { type: 'text', properties: { value: counterText(content), color: 'base_60', size: 'xs' } }
     };
-    if (Object.keys(templateValues).length) { blocks.templates = { type: 'dropdownMenu', properties: { values: templateValues } }; }
+    if (Object.keys(templateValues).length) {
+        blocks.templatesLabel = { type: 'text', properties: { value: 'Шаблоны', size: 'sm', bold: true, color: 'base_70' } };
+        blocks.templates = { type: 'dropdownMenu', properties: { values: { '': '— выбрать шаблон —', ...templateValues } } };
+    }
     blocks.status = { type: 'text', properties: { value: '', color: 'base_70', size: 'sm' }, visible: false };
     const setItem = (id, properties, visible) => BX24.placement.call('setLayoutItemState', { id, properties, ...(visible === undefined ? {} : { visible }) });
     const setStatus = (text, color) => setItem('status', { value: text, color: color }, true);
