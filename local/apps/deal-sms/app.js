@@ -230,8 +230,10 @@ async function builtIn(entityId, entityTypeId) {
         counter: { type: 'text', properties: { value: counterText(content), color: 'base_60', size: 'xs' } }
     };
     if (Object.keys(templateValues).length) {
-        blocks.templatesLabel = { type: 'text', properties: { value: 'Шаблоны', size: 'sm', bold: true, color: 'base_70' } };
-        blocks.templates = { type: 'dropdownMenu', properties: { values: { '': '— выбрать шаблон —', ...templateValues } } };
+        blocks.templates = { type: 'lineOfBlocks', properties: { blocks: {
+            label: { type: 'text', properties: { value: 'Шаблоны', size: 'sm', bold: true, color: 'base_70' } },
+            choose: { type: 'dropdownMenu', properties: { values: { '': '— выбрать шаблон —', ...templateValues } } }
+        } } };
     }
     blocks.status = { type: 'text', properties: { value: '', color: 'base_70', size: 'sm' }, visible: false };
     const setItem = (id, properties, visible) => BX24.placement.call('setLayoutItemState', { id, properties, ...(visible === undefined ? {} : { visible }) });
@@ -241,7 +243,7 @@ async function builtIn(entityId, entityTypeId) {
         if (!change) return;
         if (change.id === 'recipient') { phone = change.value; }
         else if (change.id === 'content') { content = change.value || ''; setItem('counter', { value: counterText(content) }); }
-        else if (change.id === 'templates') {
+        else if (change.id === 'templates' || change.id === 'choose') {
             const tpl = data.templates.find(item => String(item.id) === String(change.value));
             if (tpl) { content = tpl.text; setItem('content', { value: tpl.text }); setItem('counter', { value: counterText(content) }); }
         }
