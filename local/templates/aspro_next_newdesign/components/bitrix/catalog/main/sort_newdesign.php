@@ -107,7 +107,7 @@ $ndTagsHtml = isset($GLOBALS['ND_CATALOG_TAGS_HTML']) ? trim($GLOBALS['ND_CATALO
 			<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M2 3h4v4H2zm6 1h10v2H8zM2 8h4v4H2zm6 1h10v2H8zM2 13h4v4H2zm6 1h10v2H8z"/></svg>
 		</button>
 	</div>
-	<script data-skip-moving="true">try{document.documentElement.classList.toggle('nd-view-list',localStorage.getItem('nd_sale_view')==='list')}catch(e){}</script>
+	<script data-skip-moving="true">try{document.documentElement.classList.toggle('nd-view-list',localStorage.getItem('nd_sale_view')==='list'&&window.innerWidth>767)}catch(e){}</script>
 	<?endif;?>
 
 	<?if(empty($GLOBALS['ND_HIDE_SORT'])):?>
