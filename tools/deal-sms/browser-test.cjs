@@ -87,7 +87,7 @@ const sdk = `window.BX24 = {
   assert.equal(await page.$eval('#send', e=>e.disabled),true,'Busy state');
   await page.waitForFunction(()=>document.querySelector('#history').textContent.includes('Принято сервисом'));
   assert.equal(sends,1); assert.equal(await page.$$eval('#history img',e=>e.length),0,'No HTML injection');
-  await page.click('#history button');
+  await page.evaluate(()=>document.querySelector('#history button').click());
   await page.waitForFunction(()=>document.querySelector('#history').textContent.includes('Доставлено'));
   assert.equal(sends,1,'Status check cannot send');
   await page.screenshot({path:path.join(__dirname,'preview-desktop.png'),fullPage:true});

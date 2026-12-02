@@ -157,6 +157,16 @@ for (const accessMode of document.querySelectorAll('input[name="access-mode"]'))
         } catch (error) { el('access-error').textContent = error.message; }
     });
 }
+async function openInstallTemplates() {
+    try {
+        templates = await request('templates');
+        el('templates-search').value = '';
+        renderTemplates();
+        el('templates-dialog').showModal();
+    } catch (error) { notice(error.message); }
+}
+el('install-access').addEventListener('click', openAccess);
+el('install-templates').addEventListener('click', openInstallTemplates);
 el('replace-dialog').addEventListener('close', () => {
     const replace = el('replace-dialog').returnValue === 'replace';
     el('replace-dialog').returnValue = '';
@@ -390,8 +400,10 @@ else BX24.init(async () => {
             const option = document.createElement('option'); option.value = recipient.phone;
             option.textContent = recipient.labels.join(' / ') + ' — ' + recipient.phone; el('phone').append(option);
         }
-        el('sms').hidden = !data.recipients.length; el('journal').hidden = false;
-        el('access-open').hidden = !data.can_manage_access;
+        el('sms').hidden = !data.recipients.length;
+        const appHeader = document.querySelector('main > header');
+        if (appHeader) { appHeader.hidden = true; }
+        el('journal').hidden = true;
         renderHistory(data.history);
         if (!data.recipients.length) notice(entityType === 'deal' ? 'Нет подходящих номеров. Добавьте телефон с кодом страны в связанный контакт или компанию.' : 'Нет подходящих номеров. Добавьте телефон с кодом страны в эту карточку.');
         else if (data.test_mode) notice('Тестовый режим: отправка только на согласованный номер.');
