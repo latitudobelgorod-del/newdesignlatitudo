@@ -221,12 +221,11 @@ async function builtIn(entityId, entityTypeId) {
     const templateValues = {};
     for (const t of data.templates) { templateValues[String(t.id)] = t.title; }
     const blocks = {
-        title: { type: 'text', properties: { value: 'SMS Латитудо', size: 'lg', bold: true } },
         header: { type: 'lineOfBlocks', properties: { blocks: {
-            sender: { type: 'dropdownMenu', properties: { values: { '': 'LATITUDO · ' + formatPhone(data.from) } } },
+            sender: { type: 'text', properties: { value: 'Отправитель: LATITUDO · ' + formatPhone(data.from), size: 'sm', color: 'base_70' } },
             recipient: { type: 'dropdownMenu', properties: { values: recipientValues } }
         } } },
-        content: { type: 'textarea', properties: { title: 'Текст сообщения', value: content, placeholder: 'Введите текст SMS' } },
+        content: { type: 'textarea', properties: { title: 'Текст сообщения', value: content, placeholder: 'Введите текст SMS', rows: 3 } },
         counter: { type: 'text', properties: { value: counterText(content), color: 'base_60', size: 'xs' } }
     };
     if (Object.keys(templateValues).length) {
