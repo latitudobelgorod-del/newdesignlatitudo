@@ -167,6 +167,14 @@ async function openInstallTemplates() {
 }
 el('install-access').addEventListener('click', openAccess);
 el('install-templates').addEventListener('click', openInstallTemplates);
+el('install-provider').addEventListener('click', async () => {
+    el('install-provider').disabled = true;
+    try {
+        await request('provider_register');
+        notice('SMS-провайдер подключён. В карточке появится родная кнопка «СМС/WhatsApp».');
+    } catch (error) { notice(error.message); }
+    finally { el('install-provider').disabled = false; }
+});
 el('replace-dialog').addEventListener('close', () => {
     const replace = el('replace-dialog').returnValue === 'replace';
     el('replace-dialog').returnValue = '';

@@ -46,6 +46,7 @@ try {
         case 'access_set': $result = $service->setAccess((int)($input['employee'] ?? 0), (bool)($input['allowed'] ?? false)); break;
         case 'access_admin': $result = $service->setAdmin((int)($input['employee'] ?? 0), (bool)($input['admin'] ?? false)); break;
         case 'access_mode': $result = $service->setAccessMode((string)($input['mode'] ?? '')); break;
+        case 'provider_register': $result = $service->registerProvider(); break;
         default: throw new RuntimeException('Неизвестное действие.');
     }
     echo json_encode(['data' => $result], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

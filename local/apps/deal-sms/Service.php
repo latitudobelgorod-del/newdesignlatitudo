@@ -542,6 +542,31 @@ final class Service
         return $this->history($deal);
     }
 
+    public function registerProvider(): array
+    {
+        $this->assertAccessAdmin();
+        $base = rtrim((string)($this->config['public_url'] ?? ''), '/');
+        if ($base === '' || !str_starts_with($base, 'https://')) { throw new RuntimeException('Не задан HTTPS-адрес приложения (public_url).'); }
+        $handler = $base . '/provider.php?key=' . rawurlencode($this->providerSecret());
+        $this->crm('messageservice.sender.add', [
+            'CODE' => 'latitudo_sms',
+            'TYPE' => 'SMS',
+            'NAME' => 'LATITUDO',
+            'HANDLER' => $handler,
+        ]);
+        return ['registered' => true];
+    }
+
+    private function providerSecret(): string
+    {
+        $rows = $this->query('SELECT value FROM settings WHERE key = ?', ['provider_secret']);
+        $value = (string)($rows[0]['value'] ?? '');
+        if ($value !== '') { return $value; }
+        $secret = bin2hex(random_bytes(32));
+        $this->query('INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)', ['provider_secret', $secret]);
+        return $secret;
+    }
+
     private function present(array $row): array
     {
         unset($row['fingerprint']);
