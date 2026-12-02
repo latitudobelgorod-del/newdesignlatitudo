@@ -222,8 +222,10 @@ async function builtIn(entityId, entityTypeId) {
     for (const t of data.templates) { templateValues[String(t.id)] = t.title; }
     const blocks = {
         title: { type: 'text', properties: { value: 'SMS Латитудо', size: 'lg', bold: true } },
-        sender: { type: 'text', properties: { value: 'Отправитель: LATITUDO · ' + formatPhone(data.from), size: 'sm', color: 'base_70' } },
-        recipient: { type: 'select', properties: { title: 'Получатель', selectedValue: phone, values: recipientValues } },
+        header: { type: 'lineOfBlocks', properties: { blocks: {
+            sender: { type: 'text', properties: { value: 'Отправитель: LATITUDO · ' + formatPhone(data.from), size: 'sm', color: 'base_70' } },
+            recipient: { type: 'dropdownMenu', properties: { values: recipientValues } }
+        } } },
         content: { type: 'textarea', properties: { title: 'Текст сообщения', value: content, placeholder: 'Введите текст SMS' } },
         counter: { type: 'text', properties: { value: counterText(content), color: 'base_60', size: 'xs' } }
     };
