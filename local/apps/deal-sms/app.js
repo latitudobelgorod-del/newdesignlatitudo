@@ -225,14 +225,14 @@ async function builtIn(entityId, entityTypeId) {
     let phone = data.recipients.length ? data.recipients[0].phone : '';
     let content = '';
     const recipientValues = {};
-    for (const r of data.recipients) { recipientValues[r.phone] = r.labels.join(' / ') + ' — ' + r.phone; }
+    for (const r of data.recipients) {
+        const name = String(r.labels[0] || '').replace(/\s·\s[^·]*$/, '').trim();
+        recipientValues[r.phone] = (name ? name + ' ' : '') + formatPhone(r.phone);
+    }
     const templateValues = {};
     for (const t of data.templates) { templateValues[String(t.id)] = t.title; }
     const blocks = {
-        header: { type: 'lineOfBlocks', properties: { blocks: {
-            sender: { type: 'text', properties: { value: 'Отправитель: LATITUDO · ' + formatPhone(data.from), size: 'sm', color: 'base_70' } },
-            recipient: { type: 'dropdownMenu', properties: { values: recipientValues } }
-        } } },
+        recipient: { type: 'dropdownMenu', properties: { values: recipientValues } },
         content: { type: 'textarea', properties: { title: 'Текст сообщения', value: content, placeholder: 'Введите текст SMS', rows: 3 } },
         counter: { type: 'text', properties: { value: counterText(content), color: 'base_60', size: 'xs' } }
     };
