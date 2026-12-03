@@ -408,7 +408,8 @@ else BX24.init(async () => {
         const data = await request('load');
         templates = (data.templates || []).filter(item => typeof item.title === 'string' && typeof item.text === 'string');
         el('context').textContent = data.title;
-        el('sender').textContent = 'Отправитель: LATITUDO · ' + formatPhone(data.from);
+        el('sender').textContent = 'LATITUDO · ' + formatPhone(data.from);
+        el('compose-hint').textContent = 'Отправим сообщение с номера LATITUDO · ' + formatPhone(data.from);
         el('phone-help').textContent = entityType === 'deal'
             ? 'Номера связанных контактов и компании. Номера без кода страны или с добавочным нужно исправить в CRM.'
             : 'Телефоны этой карточки. Номера без кода страны или с добавочным нужно исправить в CRM.';

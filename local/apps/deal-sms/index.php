@@ -21,15 +21,21 @@ $assetVersion = static function (string $file): string {
 <p id="notice" role="status" aria-live="polite"></p>
 <section id="install" hidden><h2>Установка SMS в карточки CRM</h2><p>Добавьте вкладку «SMS» и пункт «SMS Латитудо» в меню «Ещё» над историей сделок, контактов, компаний и лидов.</p><p id="app-code"></p><button id="bind" type="button">Добавить SMS в карточки</button><h2>Настройки</h2><div class="dialog-toolbar"><button id="install-access" type="button" class="secondary">Доступ сотрудников</button><button id="install-templates" type="button" class="secondary">Шаблоны SMS</button><button id="install-provider" type="button" class="secondary">Подключить SMS-провайдера</button></div></section>
 <form id="sms" action="api.php" method="post" hidden>
+<div class="compose-top">
 <p id="sender" class="sender" role="status"></p>
-<label for="phone">Получатель — обязательно</label><select id="phone" name="phone" required aria-describedby="phone-help"><option value="">Выберите номер</option></select>
+<select id="phone" name="phone" required aria-label="Получатель" aria-describedby="phone-help"><option value="">Выберите номер</option></select>
+<button id="templates-open" type="button" class="secondary" aria-haspopup="dialog" aria-controls="templates-dialog">Шаблоны</button>
+</div>
 <p id="selected-phone" role="status"></p>
 <p id="phone-help" class="hint">Номера связанных контактов и компании. Номера без кода страны или с добавочным нужно исправить в CRM.</p>
-<div class="compose-heading"><label for="content">Текст SMS — обязательно</label><button id="templates-open" type="button" class="secondary" aria-haspopup="dialog" aria-controls="templates-dialog">Шаблоны</button></div>
-<textarea id="content" name="content" rows="5" maxlength="2000" required aria-describedby="length count-help"></textarea>
+<label for="content" class="hint">Текст сообщения</label>
+<textarea id="content" name="content" rows="4" maxlength="2000" required aria-describedby="length count-help" placeholder="Введите текст SMS"></textarea>
 <div class="counter-row"><p id="length" class="counter">Символов: 0 / 1000 · Расчётно SMS: 0</p><button id="length-help" type="button" class="link-button" aria-haspopup="dialog" aria-controls="length-dialog">Памятка про длину SMS</button></div>
 <p id="count-help" class="hint">Считается текст без пробелов по краям. Кириллица и эмодзи занимают больше места. Число SMS ориентировочное: окончательное разбиение зависит от телефона и оператора.</p>
-<button id="send" type="submit">Отправить SMS</button>
+<div class="compose-bottom">
+<button id="send" type="submit">Отправить</button>
+<p id="compose-hint" class="hint"></p>
+</div>
 </form>
 <section id="journal" hidden><div class="section-heading"><h2>Последние отправки</h2><button id="reload" class="secondary" type="button">Обновить список</button></div><p class="hint">Статус сервиса проверяется кнопкой у сообщения. «Отправлено» ещё не означает «Доставлено».</p><div id="history"></div></section>
 </main>
