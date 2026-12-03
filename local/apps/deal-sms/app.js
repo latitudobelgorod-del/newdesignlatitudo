@@ -231,17 +231,19 @@ async function builtIn(entityId, entityTypeId) {
     }
     const templateValues = {};
     for (const t of data.templates) { templateValues[String(t.id)] = t.title; }
-    const blocks = {
-        recipient: { type: 'dropdownMenu', properties: { values: recipientValues, style: 'outline' } },
-        content: { type: 'textarea', properties: { title: 'Текст сообщения', value: content, placeholder: 'Введите текст SMS', rows: 2 } },
-        counter: { type: 'text', properties: { value: counterText(content), color: 'base_60', size: 'xs' } }
+    const top = {
+        sender: { type: 'text', properties: { value: 'LATITUDO · ' + formatPhone(data.from), size: 'sm', color: 'base_70' } },
+        recipient: { type: 'dropdownMenu', properties: { values: recipientValues, style: 'outline' } }
     };
     if (Object.keys(templateValues).length) {
-        blocks.templates = { type: 'lineOfBlocks', properties: { blocks: {
-            label: { type: 'text', properties: { value: 'Шаблоны', size: 'sm', bold: true, color: 'base_70' } },
-            choose: { type: 'dropdownMenu', properties: { values: { '': '— выбрать шаблон —', ...templateValues }, style: 'outline' } }
-        } } };
+        top.templates = { type: 'dropdownMenu', properties: { values: { '': 'Шаблоны', ...templateValues }, style: 'outline' } };
     }
+    const blocks = {
+        top: { type: 'lineOfBlocks', properties: { blocks: top } },
+        hint: { type: 'text', properties: { value: 'Телефоны этой карточки. Некорректные номера исправьте в CRM.', size: 'xs', color: 'base_60' } },
+        content: { type: 'textarea', properties: { title: 'Текст сообщения', value: content, placeholder: 'Введите текст SMS', rows: 3 } },
+        counter: { type: 'text', properties: { value: counterText(content), color: 'base_60', size: 'xs' } }
+    };
     blocks.note = { type: 'text', properties: { value: 'Отправим сообщение с номера LATITUDO · ' + formatPhone(data.from), size: 'xs', color: 'base_60' } };
     blocks.status = { type: 'text', properties: { value: '', color: 'base_70', size: 'sm' }, visible: false };
     const setItem = (id, properties, visible) => BX24.placement.call('setLayoutItemState', { id, properties, ...(visible === undefined ? {} : { visible }) });
