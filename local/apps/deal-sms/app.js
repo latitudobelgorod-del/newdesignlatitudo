@@ -227,19 +227,19 @@ async function builtIn(entityId, entityTypeId) {
     const recipientValues = {};
     for (const r of data.recipients) {
         const name = String(r.labels[0] || '').replace(/\s·\s[^·]*$/, '').trim();
-        recipientValues[r.phone] = (name ? name + ' ' : '') + formatPhone(r.phone);
+        recipientValues[r.phone] = '👤 ' + (name ? name + ' ' : '') + formatPhone(r.phone);
     }
     const templateValues = {};
     for (const t of data.templates) { templateValues[String(t.id)] = t.title; }
     const blocks = {
-        recipient: { type: 'dropdownMenu', properties: { values: recipientValues } },
-        content: { type: 'textarea', properties: { title: 'Текст сообщения', value: content, placeholder: 'Введите текст SMS', rows: 3 } },
+        recipient: { type: 'dropdownMenu', properties: { values: recipientValues, style: 'outline' } },
+        content: { type: 'textarea', properties: { title: 'Текст сообщения', value: content, placeholder: 'Введите текст SMS', rows: 2 } },
         counter: { type: 'text', properties: { value: counterText(content), color: 'base_60', size: 'xs' } }
     };
     if (Object.keys(templateValues).length) {
         blocks.templates = { type: 'lineOfBlocks', properties: { blocks: {
             label: { type: 'text', properties: { value: 'Шаблоны', size: 'sm', bold: true, color: 'base_70' } },
-            choose: { type: 'dropdownMenu', properties: { values: { '': '— выбрать шаблон —', ...templateValues } } }
+            choose: { type: 'dropdownMenu', properties: { values: { '': '— выбрать шаблон —', ...templateValues }, style: 'outline' } }
         } } };
     }
     blocks.note = { type: 'text', properties: { value: 'Отправим сообщение с номера LATITUDO · ' + formatPhone(data.from), size: 'xs', color: 'base_60' } };
