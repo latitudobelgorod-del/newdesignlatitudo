@@ -242,6 +242,7 @@ async function builtIn(entityId, entityTypeId) {
             choose: { type: 'dropdownMenu', properties: { values: { '': '— выбрать шаблон —', ...templateValues } } }
         } } };
     }
+    blocks.note = { type: 'text', properties: { value: 'Отправим сообщение с номера LATITUDO · ' + formatPhone(data.from), size: 'xs', color: 'base_60' } };
     blocks.status = { type: 'text', properties: { value: '', color: 'base_70', size: 'sm' }, visible: false };
     const setItem = (id, properties, visible) => BX24.placement.call('setLayoutItemState', { id, properties, ...(visible === undefined ? {} : { visible }) });
     const setStatus = (text, color) => setItem('status', { value: text, color: color }, true);
