@@ -27,11 +27,11 @@ $assetVersion = static function (string $file): string {
 <button id="templates-open" type="button" class="secondary" aria-haspopup="dialog" aria-controls="templates-dialog">Шаблоны</button>
 </div>
 <p id="selected-phone" role="status"></p>
-<p id="phone-help" class="hint">Номера связанных контактов и компании. Номера без кода страны или с добавочным нужно исправить в CRM.</p>
+<p id="phone-help" class="hint">Номера контактов и компании. Некорректные номера исправьте в CRM.</p>
 <label for="content" class="hint">Текст сообщения</label>
 <textarea id="content" name="content" rows="4" maxlength="2000" required aria-describedby="length count-help" placeholder="Введите текст SMS"></textarea>
 <div class="counter-row"><p id="length" class="counter">Символов: 0 / 1000 · Расчётно SMS: 0</p><button id="length-help" type="button" class="link-button" aria-haspopup="dialog" aria-controls="length-dialog">Памятка про длину SMS</button></div>
-<p id="count-help" class="hint">Считается текст без пробелов по краям. Кириллица и эмодзи занимают больше места. Число SMS ориентировочное: окончательное разбиение зависит от телефона и оператора.</p>
+<p id="count-help" class="hint">Кириллица и эмодзи занимают больше места. Число SMS ориентировочное — зависит от телефона и оператора.</p>
 <div class="compose-bottom">
 <button id="send" type="submit">Отправить</button>
 <p id="compose-hint" class="hint"></p>
