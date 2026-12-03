@@ -34,7 +34,7 @@ $assetVersion = static function (string $file): string {
 <section id="journal" hidden><div class="section-heading"><h2>Последние отправки</h2><button id="reload" class="secondary" type="button">Обновить список</button></div><p class="hint">Статус сервиса проверяется кнопкой у сообщения. «Отправлено» ещё не означает «Доставлено».</p><div id="history"></div></section>
 </main>
 <dialog id="templates-dialog" aria-labelledby="templates-title">
-<div class="section-heading"><h1 id="templates-title">Шаблоны SMS</h1><div class="dialog-toolbar"><button id="template-add" type="button">Добавить</button><form method="dialog"><button value="cancel" class="secondary">Закрыть</button></form></div></div>
+<div class="section-heading"><h1 id="templates-title">Шаблоны SMS</h1><div class="dialog-toolbar"><button id="template-add" type="button">Новый шаблон</button><form method="dialog"><button value="cancel" class="secondary">Закрыть</button></form></div></div>
 <label for="templates-search">Поиск по названию и тексту</label><input type="search" id="templates-search" autofocus>
 <div id="templates-list"></div><p id="templates-empty" class="hint" role="status"></p>
 </dialog>
