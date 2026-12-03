@@ -42,6 +42,8 @@ dialog input { inline-size: 100%; min-block-size: 3rem; padding: .75rem; border:
 .compose-top .secondary { margin-left: auto; }
 .compose-bottom { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .compose-bottom .hint { margin: 0 0 0 auto; text-align: right; }
+#templates-popover { position: fixed; inset: auto; margin: 0; width: min(28rem, 92vw); max-height: min(70vh, 32rem); overflow: auto; padding: 1rem; border: 1px solid #d5dee6; border-radius: .5rem; background: #fff; box-shadow: 0 .8rem 2rem rgba(0, 0, 0, .16); }
+#templates-popover h2 { margin: 0; font-size: 1.15rem; }
 .counter-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .link-button { min-block-size: auto; padding: 0; border: 0; background: none; color: #005c86; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .link-button:hover { text-decoration: none; }

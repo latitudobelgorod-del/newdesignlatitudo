@@ -24,7 +24,7 @@ $assetVersion = static function (string $file): string {
 <div class="compose-top">
 <p id="sender" class="sender" role="status"></p>
 <select id="phone" name="phone" required aria-label="Получатель" aria-describedby="phone-help"><option value="">Выберите номер</option></select>
-<button id="templates-open" type="button" class="secondary" aria-haspopup="dialog" aria-controls="templates-dialog">Шаблоны</button>
+<button id="templates-open" type="button" class="secondary" aria-haspopup="dialog" aria-controls="templates-popover">Шаблоны</button>
 </div>
 <p id="selected-phone" role="status"></p>
 <p id="phone-help" class="hint">Номера контактов и компании. Некорректные номера исправьте в CRM.</p>
@@ -39,11 +39,11 @@ $assetVersion = static function (string $file): string {
 </form>
 <section id="journal" hidden><div class="section-heading"><h2>Последние отправки</h2><button id="reload" class="secondary" type="button">Обновить список</button></div><p class="hint">Статус сервиса проверяется кнопкой у сообщения. «Отправлено» ещё не означает «Доставлено».</p><div id="history"></div></section>
 </main>
-<dialog id="templates-dialog" aria-labelledby="templates-title">
-<div class="section-heading"><h1 id="templates-title">Шаблоны SMS</h1><div class="dialog-toolbar"><button id="template-add" type="button">Новый шаблон</button><form method="dialog"><button value="cancel" class="secondary">Закрыть</button></form></div></div>
+<div id="templates-popover" popover role="dialog" aria-labelledby="templates-title">
+<div class="section-heading"><h2 id="templates-title">Шаблоны SMS</h2><div class="dialog-toolbar"><button id="template-add" type="button">Новый шаблон</button><button id="templates-close" type="button" class="secondary">Закрыть</button></div></div>
 <label for="templates-search">Поиск по названию и тексту</label><input type="search" id="templates-search" autofocus>
 <div id="templates-list"></div><p id="templates-empty" class="hint" role="status"></p>
-</dialog>
+</div>
 <dialog id="replace-dialog" aria-labelledby="replace-title" aria-describedby="replace-help">
 <h1 id="replace-title">Заменить введённый текст?</h1><p id="replace-help">Ваш текст будет заменён выбранным шаблоном. Сообщение не отправится автоматически.</p>
 <p id="template-preview"></p><form method="dialog" class="dialog-actions"><button value="cancel" class="secondary" autofocus>Оставить мой текст</button><button value="replace">Заменить текст</button></form>

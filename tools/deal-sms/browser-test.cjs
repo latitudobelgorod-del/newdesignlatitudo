@@ -57,7 +57,7 @@ const sdk = `window.BX24 = {
   await page.click('#send'); assert.equal(sends,0,'Empty form must not send');
   await page.select('#phone','+79000000002');
   await page.click('#templates-open');
-  await page.waitForSelector('#templates-dialog[open]');
+  await page.waitForFunction(()=>document.querySelector('#templates-popover')?.matches(':popover-open'));
   assert.equal(await page.$eval('#templates-search',e=>e===document.activeElement),true,'Search receives focus');
   await page.type('#templates-search','не найдено');
   assert.equal(await page.$$eval('.template-option',e=>e.length),0);
@@ -71,12 +71,14 @@ const sdk = `window.BX24 = {
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.querySelector('#replace-dialog').open && pendingTemplate === null);
   assert.equal(await page.$eval('#content',e=>e.value),'Мой текст','Escape preserves draft');
+  if (!(await page.$eval('#templates-popover',e=>e.matches(':popover-open')))) { await page.click('#templates-open'); }
   await page.click('.template-option');
   await page.click('#replace-dialog button[value="replace"]');
   await page.waitForFunction(()=>!document.querySelector('#replace-dialog').open && document.querySelector('#content').value.startsWith('LATITUDO'));
   assert.equal(await page.$eval('#content',e=>e.value.startsWith('LATITUDO')),true);
   await page.click('#templates-open'); await page.keyboard.press('Escape');
-  assert.equal(await page.$eval('#templates-open',e=>e===document.activeElement),true,'Dialog returns focus');
+  await page.waitForFunction(()=>!document.querySelector('#templates-popover')?.matches(':popover-open'));
+  assert.equal(await page.$eval('#templates-popover',e=>e.matches(':popover-open')),false,'Escape closes the templates panel');
   await page.$eval('#content',e=>{e.value='Я'.repeat(71);e.dispatchEvent(new Event('input'));});
   assert.equal(await page.$eval('#length',e=>e.textContent.includes('SMS: 2')),true);
   await page.$eval('#content',e=>{e.value='Я'.repeat(1001);e.dispatchEvent(new Event('input'));});

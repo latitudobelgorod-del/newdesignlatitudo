@@ -49,7 +49,7 @@ function renderTemplates() {
                 el('template-preview').textContent = item.text;
                 el('replace-dialog').returnValue = '';
                 el('replace-dialog').showModal();
-            } else { el('templates-dialog').close(); applyTemplate(item); }
+            } else { el('templates-popover').hidePopover(); applyTemplate(item); }
         });
         const actions = document.createElement('div'); actions.className = 'template-actions';
         const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'link-button'; edit.textContent = 'Изменить';
@@ -81,11 +81,20 @@ async function removeTemplate(item) {
         notice('Шаблон удалён.');
     } catch (error) { notice(error.message); }
 }
+function openTemplatesPanel(anchor) {
+    const pop = el('templates-popover');
+    if (pop.matches(':popover-open')) { return; }
+    pop.showPopover();
+    const rect = (anchor || el('templates-open')).getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(rect.right - pop.offsetWidth, window.innerWidth - pop.offsetWidth - 8)) + 'px';
+    pop.style.top = Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - pop.offsetHeight - 8)) + 'px';
+}
+el('templates-close').addEventListener('click', () => el('templates-popover').hidePopover());
 el('templates-open').addEventListener('click', () => {
     if (busy) return;
     el('templates-search').value = '';
     renderTemplates();
-    el('templates-dialog').showModal();
+    openTemplatesPanel(el('templates-open'));
 });
 el('templates-search').addEventListener('input', renderTemplates);
 el('length-help').addEventListener('click', () => el('length-dialog').showModal());
@@ -162,7 +171,7 @@ async function openInstallTemplates() {
         templates = await request('templates');
         el('templates-search').value = '';
         renderTemplates();
-        el('templates-dialog').showModal();
+        openTemplatesPanel(el('install-templates'));
     } catch (error) { notice(error.message); }
 }
 el('install-access').addEventListener('click', openAccess);
@@ -179,7 +188,7 @@ el('replace-dialog').addEventListener('close', () => {
     const replace = el('replace-dialog').returnValue === 'replace';
     el('replace-dialog').returnValue = '';
     const item = pendingTemplate; pendingTemplate = null;
-    if (replace && item && !busy) { el('templates-dialog').close(); applyTemplate(item); }
+    if (replace && item && !busy) { el('templates-popover').hidePopover(); applyTemplate(item); }
 });
 updateCount();
 el('phone').addEventListener('change', () => {
