@@ -734,13 +734,16 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .nd-lrow-art { grid-row: 2; margin:
 html.nd-view-list .nd-sale-host.nd-sale-wide .nd-lrow-units { display: none !important; }
 
 /* наличие: клетки МСК/КРД/БЕЛ/ВРН убираем, вместо них плашки городов из корзины —
-   одной строкой под названием, во всю ширину строки (колонки 2–3) */
+   в строке с артикулом, сразу за ним (Ирина, 03.12.2026). Колонка только 2-я:
+   в 3-й на этой же строке стоит старая цена. */
 html.nd-view-list .nd-sale-host.nd-sale-wide .nd-lrow-stock { display: none !important; }
 html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges {
     display: block !important;
-    grid-column: 2 / 4;
-    grid-row: 3;
-    margin-top: 8px;
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+    /* артикул 5 цифр с иконкой ≈ 58 px + зазор 12 px */
+    margin: 0 0 0 70px;
     position: static !important;
 }
 html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges .product-item-stores { display: block !important; }
@@ -790,4 +793,20 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row .price .price_measure
         scrollbar-width: none;
     }
     html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges .stores-dropdown::-webkit-scrollbar { display: none; }
+}
+
+/* Телефон, вид «списком»: подпись единицы в счётчике ставим в одну строку с
+   числом. В плитке она намеренно вынесена под число (newdesign-catalog.css,
+   «Единица измерения — под числом»), но в строке счётчик шире, и там подпись
+   наезжала на число и кнопки (Ирина, 03.12.2026). */
+@media (max-width: 767px) {
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .counter_wrapp .nd-qty-unit {
+        position: static;
+        height: auto;
+        padding: 0 0 0 4px !important;
+        font-size: 14px;
+        line-height: 24px;
+        text-align: left;
+        pointer-events: auto;
+    }
 }
