@@ -980,3 +980,24 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item-title .nd-cmp-btn svg { width: 18px; height: 18px; }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .inner_wrap > .nd-cmp-btn { display: none !important; }
 }
+/* Длины в каталоге — под ценой, а не под названием (Ирина, 04.12.2026):
+   левая колонка становится короче, пустое место справа под ценой занято. */
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .sku_props,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) > .sku_props,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item_info > .sku_props {
+        grid-column: 3;
+        grid-row: 3;
+        justify-self: start;
+        align-self: start;
+        max-width: 100%;
+        margin: 4px 0 0 !important;
+    }
+    /* старая цена — обычной строкой 2, иначе она наезжает на длины */
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) .nd-old-row {
+        grid-row: 2;
+        margin: 4px 0 0 !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .sku_props ul,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item_info > .sku_props ul { gap: 4px !important; }
+}
