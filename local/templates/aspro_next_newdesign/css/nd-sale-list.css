@@ -713,37 +713,37 @@ html:not(.nd-view-list) .nd-sale-wide .nd-catlist .catalog_block { grid-template
    Компактная покупка 40 px, длины, сравнение и мобильные правила — как были. */
 
 /* фото становится частью сетки; 64 px — колонка под него, строка компактнее */
-html.nd-view-list .nd-sale-host .image_wrapper_block { display: contents !important; }
+html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block { display: contents !important; }
 @media (min-width: 768px) {
-    html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap {
+    html.nd-view-list .nd-sale-host.nd-sale-wide .catalog_item_wrapp .inner_wrap {
         grid-template-columns: 64px minmax(0, 1fr) 240px 236px;
     }
 }
-html.nd-view-list .nd-sale-host .image_wrapper_block .thumb {
+html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .thumb {
     grid-column: 1;
     grid-row: 1 / -1;
     width: 64px !important;
     height: 64px !important;
 }
-html.nd-view-list .nd-sale-host .image_wrapper_block .thumb img {
+html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .thumb img {
     width: 64px !important;
     height: 64px !important;
 }
 
 /* название — первая строка, артикул — под ним;
    заголовок ставим по верху, на одну линию с ценой (04.12.2026) */
-html.nd-view-list .nd-sale-host .item-title { grid-row: 1; align-self: start; padding-top: 0 !important; }
-html.nd-view-list .nd-sale-host .nd-lrow-art { grid-row: 2; margin: 4px 0 0 !important; }
+html.nd-view-list .nd-sale-host.nd-sale-wide .item-title { grid-row: 1; align-self: start; padding-top: 0 !important; }
+html.nd-view-list .nd-sale-host.nd-sale-wide .nd-lrow-art { grid-row: 2; margin: 4px 0 0 !important; }
 
 /* строки «₽/п.м, ₽/м²» под ценой в списке не нужны: единицы переключаются
    кнопками шт / м² / п.м, когда в админке заполнены коэффициенты */
-html.nd-view-list .nd-sale-host .nd-lrow-units { display: none !important; }
+html.nd-view-list .nd-sale-host.nd-sale-wide .nd-lrow-units { display: none !important; }
 
 /* наличие: клетки МСК/КРД/БЕЛ/ВРН убираем, вместо них плашки городов из корзины —
    в строке с артикулом, сразу за ним (Ирина, 03.12.2026). Колонка только 2-я:
    в 3-й на этой же строке стоит старая цена. */
-html.nd-view-list .nd-sale-host .nd-lrow-stock { display: none !important; }
-html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges {
+html.nd-view-list .nd-sale-host.nd-sale-wide .nd-lrow-stock { display: none !important; }
+html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges {
     display: block !important;
     grid-column: 2;
     grid-row: 2;
@@ -754,15 +754,15 @@ html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges {
 }
 /* у товара с длинами тема ставит артикул выше названия — в списке меняем порядок,
    как на распродаже: название, под ним артикул с плашками, ниже длины */
-html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap:has(.sku_props) .item-title {
+html.nd-view-list .nd-sale-host.nd-sale-wide .catalog_item_wrapp .inner_wrap:has(.sku_props) .item-title {
     grid-row: 1;
     min-height: 0;
     padding-top: 0 !important;
 }
-html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap:has(.sku_props) .nd-lrow-art { grid-row: 2; }
-html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .product-item-stores { display: block !important; }
-html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .stores-trigger { display: none !important; }
-html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .stores-dropdown {
+html.nd-view-list .nd-sale-host.nd-sale-wide .catalog_item_wrapp .inner_wrap:has(.sku_props) .nd-lrow-art { grid-row: 2; }
+html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges .product-item-stores { display: block !important; }
+html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges .stores-trigger { display: none !important; }
+html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges .stores-dropdown {
     display: flex !important;
     position: static !important;
     flex-direction: row !important;
@@ -774,7 +774,7 @@ html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .stores-dropdown
     border: 0 !important;
     box-shadow: none !important;
 }
-html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .store-badge {
+html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges .store-badge {
     display: inline-block !important;
     flex: 0 0 auto;
     width: auto !important;
@@ -785,18 +785,18 @@ html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .store-badge {
     line-height: 16px !important;
     white-space: nowrap;
 }
-html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .store-badge-gray::after { content: "под заказ"; }
+html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges .store-badge-gray::after { content: "под заказ"; }
 
 /* цена — как в плитке: 22/700 */
-html.nd-view-list .nd-sale-host .nd-price-row .price { font-size: 22px !important; line-height: 26px !important; font-weight: 700; }
-html.nd-view-list .nd-sale-host .nd-price-row .price .price_value,
-html.nd-view-list .nd-sale-host .nd-price-row .price .price_currency,
-html.nd-view-list .nd-sale-host .nd-price-row .price .price_measure { font-size: 22px !important; line-height: 26px !important; font-weight: 700; }
+html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row .price { font-size: 22px !important; line-height: 26px !important; font-weight: 700; }
+html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row .price .price_value,
+html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row .price .price_currency,
+html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row .price .price_measure { font-size: 22px !important; line-height: 26px !important; font-weight: 700; }
 
 /* У товаров без коэффициентов (крепёж, крышки, муфты) переключателя нет —
    показываем чип «шт», чтобы строка не выглядела пустой (Ирина, 04.12.2026).
    Это подпись, а не кнопка: click по ней ничего не делает. */
-html.nd-view-list .nd-sale-host .nd-price-row:not(:has(.measure-unit-block))::after {
+html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row:not(:has(.measure-unit-block))::after {
     content: "шт";
     flex: 0 0 auto;
     align-self: center;
@@ -810,16 +810,16 @@ html.nd-view-list .nd-sale-host .nd-price-row:not(:has(.measure-unit-block))::af
 }
 
 @media (max-width: 767px) {
-    html.nd-view-list .nd-sale-host .image_wrapper_block .thumb,
-    html.nd-view-list .nd-sale-host .image_wrapper_block .thumb img { width: 72px !important; height: 72px !important; }
-    html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges {
+    html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .thumb,
+    html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .thumb img { width: 72px !important; height: 72px !important; }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges {
         grid-column: 1 / -1;
         grid-row: auto;
         margin: 8px 0 0 !important;
     }
     /* на телефоне плашки переносим по строкам: в одну строку они не влезают
        и обрезались (Ирина, 04.12.2026) */
-    html.nd-view-list .nd-sale-host .image_wrapper_block .nd-badges .stores-dropdown {
+    html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges .stores-dropdown {
         flex-wrap: wrap;
         overflow: visible;
     }
@@ -830,7 +830,7 @@ html.nd-view-list .nd-sale-host .nd-price-row:not(:has(.measure-unit-block))::af
    «Единица измерения — под числом»), но в строке счётчик шире, и там подпись
    наезжала на число и кнопки (Ирина, 03.12.2026). */
 @media (max-width: 767px) {
-    html.nd-view-list .nd-sale-host .catalog_item_wrapp .counter_wrapp .nd-qty-unit {
+    html.nd-view-list .nd-sale-host.nd-sale-wide .catalog_item_wrapp .counter_wrapp .nd-qty-unit {
         position: static;
         height: auto;
         padding: 0 0 0 4px !important;
@@ -847,13 +847,13 @@ html.nd-view-list .nd-sale-host .nd-price-row:not(:has(.measure-unit-block))::af
 html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
 @media (max-width: 767px) {
     /* на телефоне сравнение живёт в строке счётчика — копию в названии убираем */
-    html.nd-view-list .nd-sale-host .item-title .nd-cmp-btn { display: none !important; }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .item-title .nd-cmp-btn { display: none !important; }
 }
 @media (min-width: 768px) {
     /* в разметке названия в конце стоит <br> — в строке он ломает линию и
        уводит кнопку на второй ряд */
-    html.nd-view-list .nd-sale-host .item-title a br { display: none; }
-    html.nd-view-list .nd-sale-host .item-title .nd-cmp-btn {
+    html.nd-view-list .nd-sale-host.nd-sale-wide .item-title a br { display: none; }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .item-title .nd-cmp-btn {
         display: inline-flex;
         position: static;
         align-items: center;
@@ -867,11 +867,11 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
         color: #8e8e9c;
         transition: color .15s ease, background-color .15s ease;
     }
-    html.nd-view-list .nd-sale-host .item-title .nd-cmp-btn svg { width: 18px; height: 18px; }
-    html.nd-view-list .nd-sale-host .item-title .nd-cmp-btn:hover {
+    html.nd-view-list .nd-sale-host.nd-sale-wide .item-title .nd-cmp-btn svg { width: 18px; height: 18px; }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .item-title .nd-cmp-btn:hover {
         color: #101014;
         background: rgba(82, 82, 100, .08);
     }
-    html.nd-view-list .nd-sale-host .item-title .nd-cmp-btn.is-active { color: #c60000; }
-    html.nd-view-list .nd-sale-host .inner_wrap > .nd-cmp-btn { display: none !important; }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .item-title .nd-cmp-btn.is-active { color: #c60000; }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .inner_wrap > .nd-cmp-btn { display: none !important; }
 }
