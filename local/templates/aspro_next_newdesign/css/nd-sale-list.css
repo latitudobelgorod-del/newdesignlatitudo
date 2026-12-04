@@ -845,6 +845,10 @@ html.nd-view-list .nd-sale-host .nd-price-row:not(:has(.measure-unit-block))::af
    названии печатает шаблон, кнопку ставит ndCompareTokens; в плитке она скрыта,
    потому что там сравнение живёт в углу карточки (newdesign-compare.css). */
 html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
+@media (max-width: 767px) {
+    /* на телефоне сравнение живёт в строке счётчика — копию в названии убираем */
+    html.nd-view-list .nd-sale-host .item-title .nd-cmp-btn { display: none !important; }
+}
 @media (min-width: 768px) {
     /* в разметке названия в конце стоит <br> — в строке он ломает линию и
        уводит кнопку на второй ряд */
