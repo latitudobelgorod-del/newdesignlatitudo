@@ -1024,18 +1024,19 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
         padding: 0 6px !important;
         min-height: 0 !important;
     }
-    /* кнопка в названии в каталоге не нужна — сравнение уходит в конец строки */
+    /* кнопка в названии в каталоге не нужна — сравнение стоит после артикула */
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item-title .nd-cmp-btn { display: none !important; }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .nd-cmp-btn {
         display: flex !important;
         position: static !important;
-        grid-column: 4;
-        grid-row: 3;
-        justify-self: end;
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: start;
         align-self: center;
-        width: 28px;
-        height: 28px;
-        margin: 0 !important;
+        width: 22px;
+        height: 22px;
+        /* артикул — 5 цифр с иконкой, ≈ 58 px, плюс 8 px зазора */
+        margin: 0 0 0 66px !important;
         padding: 0 !important;
         border-radius: 4px;
         color: #8e8e9c;
