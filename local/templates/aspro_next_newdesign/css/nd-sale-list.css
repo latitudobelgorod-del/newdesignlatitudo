@@ -1007,9 +1007,11 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
 @media (min-width: 768px) {
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-price-row { margin: 0 !important; }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-old-row {
-        gap: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
         flex-wrap: wrap;
-        margin: 6px 0 0 !important;
+        margin: 8px 0 0 !important;
         font-size: 12px;
         line-height: 16px;
     }
@@ -1059,6 +1061,25 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
 @media (min-width: 768px) {
     html.nd-view-list .nd-sale-host.nd-sale-wide .nd-old-row {
         gap: 6px;
+        flex-wrap: wrap;
+        margin: 8px 0 0 !important;
+    }
+}
+/* Финальная разводка блока цены: цена → старая цена → длины (Ирина, 04.12.2026) */
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) .nd-old-row,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-old-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        grid-row: 2;
+        margin: 8px 0 0 !important;
+    }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .nd-old-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         flex-wrap: wrap;
         margin: 8px 0 0 !important;
     }
