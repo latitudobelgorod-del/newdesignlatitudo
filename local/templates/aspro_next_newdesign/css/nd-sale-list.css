@@ -894,20 +894,21 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
         grid-row: 1 / -1;
     }
 
-    /* порядок: название, под ним артикул с плашками, ниже длины */
+    /* порядок (Ирина, 04.12.2026): артикул над названием, под названием —
+       склады плашками, длины остаются под ценой */
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item-title {
-        grid-row: 1;
+        grid-row: 2;
         align-self: start;
         padding-top: 0 !important;
     }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item-title a br { display: none; }
-    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-lrow-art { grid-row: 2; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-lrow-art { grid-row: 1; margin: 0 0 2px !important; }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) .item-title {
-        grid-row: 1;
+        grid-row: 2;
         min-height: 0;
         padding-top: 0 !important;
     }
-    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) .nd-lrow-art { grid-row: 2; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) .nd-lrow-art { grid-row: 1; }
 
     /* клетки складов и строки «₽/п.м» заменяем плашками */
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-lrow-stock,
@@ -919,9 +920,9 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
         align-items: center;
         gap: 3px;
         grid-column: 2;
-        grid-row: 2;
-        align-self: center;
-        margin: 0 0 0 70px;
+        grid-row: 3;
+        align-self: start;
+        margin: 2px 0 0;
         position: static !important;
     }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges .product-item-stores { display: block !important; }
