@@ -785,6 +785,22 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row .price .price_value,
 html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row .price .price_currency,
 html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row .price .price_measure { font-size: 22px !important; line-height: 26px !important; font-weight: 700; }
 
+/* У товаров без коэффициентов (крепёж, крышки, муфты) переключателя нет —
+   показываем чип «шт», чтобы строка не выглядела пустой (Ирина, 04.12.2026).
+   Это подпись, а не кнопка: click по ней ничего не делает. */
+html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row:not(:has(.measure-unit-block))::after {
+    content: "шт";
+    flex: 0 0 auto;
+    align-self: center;
+    padding: 2px 6px;
+    border: 1px solid #101014;
+    border-radius: 4px;
+    background: #101014;
+    color: #fff;
+    font-size: 14px;
+    line-height: 20px;
+}
+
 @media (max-width: 767px) {
     html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .thumb,
     html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .thumb img { width: 72px !important; height: 72px !important; }
