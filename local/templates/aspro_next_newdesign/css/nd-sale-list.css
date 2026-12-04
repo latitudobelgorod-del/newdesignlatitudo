@@ -832,3 +832,34 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row:not(:has(.measure-uni
         pointer-events: auto;
     }
 }
+
+/* «Сравнить» в строке — сразу после названия (Ирина, 04.12.2026). Метку в
+   названии печатает шаблон, кнопку ставит ndCompareTokens; в плитке она скрыта,
+   потому что там сравнение живёт в углу карточки (newdesign-compare.css). */
+html.nd-sale-host.nd-sale-wide .item-title .nd-cmp-btn { display: none; }
+@media (min-width: 768px) {
+    /* в разметке названия в конце стоит <br> — в строке он ломает линию и
+       уводит кнопку на второй ряд */
+    html.nd-view-list .nd-sale-host.nd-sale-wide .item-title a br { display: none; }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .item-title .nd-cmp-btn {
+        display: inline-flex;
+        position: static;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        margin-left: 8px;
+        padding: 0;
+        vertical-align: -4px;
+        border-radius: 4px;
+        color: #8e8e9c;
+        transition: color .15s ease, background-color .15s ease;
+    }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .item-title .nd-cmp-btn svg { width: 18px; height: 18px; }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .item-title .nd-cmp-btn:hover {
+        color: #101014;
+        background: rgba(82, 82, 100, .08);
+    }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .item-title .nd-cmp-btn.is-active { color: #c60000; }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .inner_wrap > .nd-cmp-btn { display: none !important; }
+}

@@ -606,7 +606,7 @@ $APPLICATION->AddHeadScript(SITE_TEMPLATE_PATH.'/bitrix/components/maxyss/measur
 					
 							<?/*item_info*/?>
 							<div class="item_info <?=$arParams["TYPE_SKU"]?>">
-							<div class="item-title"><a href="<?=$arItem["DETAIL_PAGE_URL"]?>" class="dark_link"><span><?=$elementName;?><br></span></a></div>
+							<div class="item-title"><a href="<?=$arItem["DETAIL_PAGE_URL"]?>" class="dark_link"><span><?=$elementName;?><br></span></a><?/*метка «Сравнить» для вида списком — в строке после названия; в плитке скрыта*/?><!--ND_CMP:<?=(int)$arItem['ID']?>--></div>
 							
 							
 						<div class="list__catalog_sku" data-product-id="<?=$arItem['ID']?>" style="min-height: 30px;"></div>
