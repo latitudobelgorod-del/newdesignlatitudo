@@ -1001,3 +1001,43 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .sku_props ul,
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item_info > .sku_props ul { gap: 4px !important; }
 }
+/* Каталог, вид «списком»: цена компактнее и «Сравнить» в конце строки
+   (Ирина, 04.12.2026). */
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-price-row { margin: 0 !important; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-old-row {
+        margin: 0 !important;
+        font-size: 12px;
+        line-height: 16px;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .sku_props,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) > .sku_props,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item_info > .sku_props {
+        margin: 2px 0 0 !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props li {
+        height: 28px !important;
+        line-height: 26px !important;
+        font-size: 12px !important;
+        padding: 0 6px !important;
+        min-height: 0 !important;
+    }
+    /* кнопка в названии в каталоге не нужна — сравнение уходит в конец строки */
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item-title .nd-cmp-btn { display: none !important; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .nd-cmp-btn {
+        display: flex !important;
+        position: static !important;
+        grid-column: 4;
+        grid-row: 3;
+        justify-self: end;
+        align-self: center;
+        width: 28px;
+        height: 28px;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-radius: 4px;
+        color: #8e8e9c;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .nd-cmp-btn svg { width: 20px; height: 20px; }
+}
