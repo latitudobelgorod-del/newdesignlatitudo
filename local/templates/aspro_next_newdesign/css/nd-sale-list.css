@@ -875,3 +875,108 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
     html.nd-view-list .nd-sale-host.nd-sale-wide .item-title .nd-cmp-btn.is-active { color: #c60000; }
     html.nd-view-list .nd-sale-host.nd-sale-wide .inner_wrap > .nd-cmp-btn { display: none !important; }
 }
+/* ===== каталог с левой колонкой фильтров, вид «списком»: компактный вариант =====
+   Ширина названия здесь меньше, чем на распродаже, поэтому плашки мельче и
+   переносятся, тег «Акция» идёт в той же строке, а не отдельным блоком. */
+
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .image_wrapper_block { display: contents !important; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap {
+        grid-template-columns: 64px minmax(0, 1fr) 240px 236px;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .image_wrapper_block .thumb,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .image_wrapper_block .thumb img {
+        width: 64px !important;
+        height: 64px !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .image_wrapper_block .thumb {
+        grid-column: 1;
+        grid-row: 1 / -1;
+    }
+
+    /* порядок: название, под ним артикул с плашками, ниже длины */
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item-title {
+        grid-row: 1;
+        align-self: start;
+        padding-top: 0 !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item-title a br { display: none; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-lrow-art { grid-row: 2; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) .item-title {
+        grid-row: 1;
+        min-height: 0;
+        padding-top: 0 !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) .nd-lrow-art { grid-row: 2; }
+
+    /* клетки складов и строки «₽/п.м» заменяем плашками */
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-lrow-stock,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-lrow-units { display: none !important; }
+
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .image_wrapper_block .nd-badges {
+        display: flex !important;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 3px;
+        grid-column: 2;
+        grid-row: 2;
+        align-self: center;
+        margin: 0 0 0 70px;
+        position: static !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges .product-item-stores { display: block !important; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges .stores-trigger { display: none !important; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges .stores-list,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges .stores-dropdown {
+        display: flex !important;
+        position: static !important;
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        gap: 3px;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges .store-badge {
+        display: inline-block !important;
+        width: auto !important;
+        padding: 0 2px;
+        border: 0 !important;
+        border-radius: 3px;
+        font-size: 10px !important;
+        line-height: 14px !important;
+        white-space: nowrap;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges .store-badge-gray::after { content: "под заказ"; }
+    /* тег «Акция» в строке не показываем: он есть в плитке и на карточке */
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges .nd-badges__tags { display: none !important; }
+
+    /* цена — как на распродаже */
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-price-row .price,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-price-row .price .price_value,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-price-row .price .price_currency,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-price-row .price .price_measure {
+        font-size: 22px !important;
+        line-height: 26px !important;
+        font-weight: 700;
+    }
+
+    /* «Сравнить» — в строке после названия, угловую кнопку убираем */
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item-title .nd-cmp-btn {
+        display: inline-flex;
+        position: static;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        margin-left: 8px;
+        padding: 0;
+        vertical-align: -4px;
+        border-radius: 4px;
+        color: #8e8e9c;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item-title .nd-cmp-btn svg { width: 18px; height: 18px; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .inner_wrap > .nd-cmp-btn { display: none !important; }
+}
