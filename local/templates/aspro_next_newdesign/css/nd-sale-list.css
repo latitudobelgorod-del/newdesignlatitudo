@@ -1007,14 +1007,16 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
 @media (min-width: 768px) {
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-price-row { margin: 0 !important; }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-old-row {
-        margin: 0 !important;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin: 6px 0 0 !important;
         font-size: 12px;
         line-height: 16px;
     }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .sku_props,
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) > .sku_props,
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item_info > .sku_props {
-        margin: 2px 0 0 !important;
+        margin: 8px 0 0 !important;
     }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li,
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props li {
@@ -1042,4 +1044,22 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
         color: #8e8e9c;
     }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .nd-cmp-btn svg { width: 20px; height: 20px; }
+}
+/* Цена, старая цена и длины — тремя отдельными строками, чтобы не слипались */
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) .nd-price-row { grid-row: 1; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) .nd-old-row {
+        grid-row: 2;
+        margin: 4px 0 0 !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-old-row .price,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-old-row .price * { font-size: 12px !important; line-height: 16px !important; }
+}
+/* и на распродаже даём воздух между ценой и старой ценой (Ирина, 04.12.2026) */
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host.nd-sale-wide .nd-old-row {
+        gap: 6px;
+        flex-wrap: wrap;
+        margin: 8px 0 0 !important;
+    }
 }
