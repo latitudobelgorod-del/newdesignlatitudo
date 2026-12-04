@@ -712,21 +712,27 @@ html:not(.nd-view-list) .nd-sale-wide .nd-catlist .catalog_block { grid-template
    плашками в одну строку (как в корзине) под названием, цена 22/700.
    Компактная покупка 40 px, длины, сравнение и мобильные правила — как были. */
 
-/* фото становится частью сетки, чтобы его можно было увеличить до 96 */
+/* фото становится частью сетки; 64 px — колонка под него, строка компактнее */
 html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block { display: contents !important; }
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host.nd-sale-wide .catalog_item_wrapp .inner_wrap {
+        grid-template-columns: 64px minmax(0, 1fr) 240px 236px;
+    }
+}
 html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .thumb {
     grid-column: 1;
     grid-row: 1 / -1;
-    width: 96px !important;
-    height: 96px !important;
+    width: 64px !important;
+    height: 64px !important;
 }
 html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .thumb img {
-    width: 96px !important;
-    height: 96px !important;
+    width: 64px !important;
+    height: 64px !important;
 }
 
-/* название — первая строка, артикул — под ним */
-html.nd-view-list .nd-sale-host.nd-sale-wide .item-title { grid-row: 1; align-self: end; }
+/* название — первая строка, артикул — под ним;
+   заголовок ставим по верху, на одну линию с ценой (04.12.2026) */
+html.nd-view-list .nd-sale-host.nd-sale-wide .item-title { grid-row: 1; align-self: start; padding-top: 0 !important; }
 html.nd-view-list .nd-sale-host.nd-sale-wide .nd-lrow-art { grid-row: 2; margin: 4px 0 0 !important; }
 
 /* строки «₽/п.м, ₽/м²» под ценой в списке не нужны: единицы переключаются
@@ -781,7 +787,7 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row .price .price_measure
 
 @media (max-width: 767px) {
     html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .thumb,
-    html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .thumb img { width: 80px !important; height: 80px !important; }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .thumb img { width: 72px !important; height: 72px !important; }
     html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges {
         grid-column: 1 / -1;
         grid-row: auto;
