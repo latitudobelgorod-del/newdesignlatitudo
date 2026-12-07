@@ -541,7 +541,9 @@ $APPLICATION->AddHeadScript(SITE_TEMPLATE_PATH.'/bitrix/components/maxyss/measur
 											<?php foreach ($arItem['STORES_DATA'] as $store):
 												$amount = (int)$store['AMOUNT'];
 												$class = $amount >= 30 ? 'green' : ($amount > 0 ? 'orange' : 'gray');
-												$text = $amount > 0 ? $amount . ' ' . GetMessage("PIECES") : GetMessage("ON_ORDER");
+												$ndPieces = GetMessage("PIECES") ?: 'шт.';
+												$ndOnOrder = GetMessage("ON_ORDER") ?: 'под заказ';
+												$text = $amount > 0 ? $amount . ' ' . $ndPieces : $ndOnOrder;
 											?>
 												<span class="store-badge store-badge-<?=$class?>">
 													<?=htmlspecialcharsbx($store['NAME'])?>: <?=$text?>
@@ -1230,8 +1232,8 @@ $APPLICATION->AddHeadScript(SITE_TEMPLATE_PATH.'/bitrix/components/maxyss/measur
 
 <script>
 window.STORE_MESSAGES = {
-    PIECES: '<?=GetMessageJS("PIECES")?>',
-    ON_ORDER: '<?=GetMessageJS("ON_ORDER")?>',
+    PIECES: '<?=GetMessageJS("PIECES") ?: 'шт.'?>',
+    ON_ORDER: '<?=GetMessageJS("ON_ORDER") ?: 'под заказ'?>',
     NO_STORES: '<?=GetMessageJS("NO_STORES")?>'
 };
 </script>
