@@ -1140,3 +1140,11 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
         align-items: center !important;
     }
 }
+/* «Сравнить» — по центру строки артикула (Ирина, 07.12.2026) */
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .nd-cmp-btn {
+        align-self: center;
+        margin: 0 0 0 66px !important;
+        transform: translateY(-3px);
+    }
+}
