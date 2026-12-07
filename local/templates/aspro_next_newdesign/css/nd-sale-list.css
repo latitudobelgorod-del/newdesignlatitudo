@@ -1159,3 +1159,49 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
     }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .nd-cmp-btn svg { width: 16px; height: 16px; }
 }
+/* Каталог, вид «списком»: блок название/артикул/плашки — как на распродаже
+   (Ирина, 07.12.2026): название, под ним артикул с плашками в одну строку,
+   «Сравнить» — после названия. */
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item-title,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) .item-title {
+        grid-row: 1;
+        min-height: 0;
+        padding-top: 0 !important;
+        align-self: start;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-lrow-art,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) .nd-lrow-art {
+        grid-row: 2;
+        margin: 2px 0 0 !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .image_wrapper_block .nd-badges {
+        grid-column: 2;
+        grid-row: 2;
+        align-self: center;
+        margin: 0 0 0 70px;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .sku_props,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) > .sku_props,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item_info > .sku_props {
+        grid-column: 2;
+        grid-row: 3;
+        margin: 6px 0 0 !important;
+    }
+    /* сравнение — в строке названия, у правого края; угловую кнопку убираем */
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item-title {
+        position: relative;
+        padding-right: 26px !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item-title .nd-cmp-btn {
+        display: inline-flex !important;
+        position: absolute !important;
+        right: 0;
+        top: 2px;
+        width: 18px;
+        height: 18px;
+        margin: 0 !important;
+        transform: none;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .nd-cmp-btn { display: none !important; }
+}
