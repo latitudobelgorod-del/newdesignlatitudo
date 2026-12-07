@@ -1118,3 +1118,25 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li span,
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li .cnt { font-size: 14px !important; line-height: 30px !important; }
 }
+/* Кнопка сравнения выровнена по строке артикула, текст длин — по центру
+   кнопки (Ирина, 07.12.2026). */
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .nd-cmp-btn {
+        align-self: start;
+        margin-top: -1px !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        height: 32px !important;
+        line-height: 20px !important;
+        padding: 0 8px !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li span,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li .cnt {
+        line-height: 20px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+    }
+}
