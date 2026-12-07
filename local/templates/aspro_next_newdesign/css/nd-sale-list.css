@@ -1148,3 +1148,14 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
         transform: translateY(-3px);
     }
 }
+/* «Сравнить» — по линии артикула: иконка 18 px, по центру строки, без сдвига */
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .nd-cmp-btn {
+        align-self: center;
+        width: 18px;
+        height: 18px;
+        margin: 0 0 0 70px !important;
+        transform: translateY(-4px);
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .nd-cmp-btn svg { width: 16px; height: 16px; }
+}
