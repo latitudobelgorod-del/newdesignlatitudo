@@ -5,6 +5,7 @@
  *   php nd_sale_photos.php <DOCROOT>                 — сухой прогон: что откуда
  *   php nd_sale_photos.php <DOCROOT> apply           — скопировать фото
  *   php nd_sale_photos.php <DOCROOT> rollback=<done.json> — убрать поставленные фото
+ *   … id=<ID>[,<ID>…]                                — только эти товары распродажи (07.12.2026)
  *
  * Источник подобран по названию, размеру и цвету (sku из фида — ID торгового предложения, но не всегда
  * точный: у ступеней Step-345 в фиде sku предложений Стэп-342 — та же ступень, на сайте названа 342).
@@ -16,12 +17,15 @@ $args = array_slice($argv, 1);
 $root = array_shift($args);
 $mode = 'dry';
 $rollbackFile = '';
+$onlyId = [];
 foreach ($args as $a) {
 	if ($a === 'apply') {
 		$mode = 'apply';
 	} elseif (strpos($a, 'rollback=') === 0) {
 		$mode = 'rollback';
 		$rollbackFile = substr($a, 9);
+	} elseif (strpos($a, 'id=') === 0) {
+		$onlyId = array_filter(array_map('intval', explode(',', substr($a, 3))));
 	} else {
 		fwrite(STDERR, "Неизвестный параметр: $a\n");
 		exit(1);
@@ -57,7 +61,20 @@ const ND_PHOTO_SOURCE = [
 	'rasprodaja-bc546707-e31e-11e8-acfe-74d4359935c6' => [11010, 'похожий: Заборная доска с фаской Latitudo 118x11х4000 Шоколад'],
 	'rasprodaja-c646ca01-1b08-11ee-80ff-836afc7e107a' => [25769, 'похожий: Ступень ДПК 340х22х4000 Венге Полнотелая'],
 	'rasprodaja-8a22d06e-26ce-11ee-8101-a52c7e43c9a7' => [23483, 'похожий: U-профиль СМ Декинг 40х30х2000 Мербау (другой размер)'],
+	// 07.12.2026 — PRO2 145х22 и PRO 150х24 остались без фото: их кодов 1С нет в stock_mapping.json,
+	// а в фиде нет sku. Берём ТП той же длины и цвета из раздела «Террасная доска (декинг) из ДПК».
+	'rasprodaja-2f37ad23-c1fb-11ef-81bf-c596f5d2cc9c' => [26029, 'тот же товар (ТП 145х22х3000 Венге)'],
+	'rasprodaja-3feb62e1-fa9b-11ef-8208-d99f3a99f09a' => [26033, 'тот же товар (ТП 145х22х4000 Венге)'],
+	'rasprodaja-24add952-fa9b-11ef-8208-d99f3a99f09a' => [33789, 'тот же товар (ТП 145х22х3000 Графит)'],
+	'rasprodaja-713ef3d6-499a-11ef-812e-d7a4593453d1' => [25862, 'тот же товар (ТП 150х24х3000 Антрацит)'],
 ];
+
+// размер файла по ID — чтобы узнать копию главного фото среди доп. (0, если файла нет)
+function ndSalePhotoSize(int $id): int
+{
+	$f = CFile::GetFileArray($id);
+	return $f ? (int)$f['FILE_SIZE'] : 0;
+}
 
 $_SERVER['DOCUMENT_ROOT'] = realpath($root);
 define('NO_KEEP_STATISTIC', true);
@@ -93,9 +110,16 @@ if ($mode === 'rollback') {
 
 $done = [];
 $el = new CIBlockElement();
-$rs = CIBlockElement::GetList(['SORT' => 'ASC'], ['IBLOCK_ID' => ND_IBLOCK_ID, 'XML_ID' => array_keys(ND_PHOTO_SOURCE)],
-	false, false, ['ID', 'NAME', 'XML_ID', 'DETAIL_PICTURE']);
+$filter = ['IBLOCK_ID' => ND_IBLOCK_ID, 'XML_ID' => array_keys(ND_PHOTO_SOURCE)];
+if ($onlyId) {
+	$filter = ['IBLOCK_ID' => ND_IBLOCK_ID, 'ID' => $onlyId];
+}
+$rs = CIBlockElement::GetList(['SORT' => 'ASC'], $filter, false, false, ['ID', 'NAME', 'XML_ID', 'DETAIL_PICTURE']);
 while ($r = $rs->Fetch()) {
+	if (!isset(ND_PHOTO_SOURCE[$r['XML_ID']])) {
+		echo "  ! {$r['ID']} {$r['NAME']}: нет в таблице источников\n";
+		continue;
+	}
 	[$srcId, $how] = ND_PHOTO_SOURCE[$r['XML_ID']];
 	$src = CIBlockElement::GetList([], ['ID' => $srcId], false, false, ['ID', 'IBLOCK_ID', 'NAME', 'DETAIL_PICTURE', 'PREVIEW_PICTURE'])->Fetch();
 	if (!$src) {
@@ -111,7 +135,23 @@ while ($r = $rs->Fetch()) {
 	}
 	$main = (int)($src['DETAIL_PICTURE'] ?: $src['PREVIEW_PICTURE']);
 	$prev = (int)($src['PREVIEW_PICTURE'] ?: $main);
-	echo "{$r['ID']} {$r['NAME']}\n    ← $srcId {$src['NAME']} [$how], фото: " . ($main ? 1 : 0) . ' + ' . count($more) . "\n";
+	/* Карточка распродажи (main6_newdesign, ADD_DETAIL_TO_SLIDER=N) при непустом MORE_PHOTO
+	   показывает только его — главное фото ставим первым, если его копии там ещё нет; копию
+	   узнаём по размеру файла (как в nd_sale_sync.php, 06.11.2026). */
+	if ($main && $more && !in_array($main, $more, true)) {
+		$mainSize = ndSalePhotoSize($main);
+		$hasCopy = false;
+		foreach ($more as $id) {
+			if (ndSalePhotoSize($id) === $mainSize) {
+				$hasCopy = true;
+				break;
+			}
+		}
+		if (!$hasCopy) {
+			array_unshift($more, $main);
+		}
+	}
+	echo "{$r['ID']} {$r['NAME']}\n    ← $srcId {$src['NAME']} [$how], главное: " . ($main ? 'есть' : 'нет') . ', в галерее ' . count($more) . "\n";
 	if ($mode !== 'apply') {
 		continue;
 	}

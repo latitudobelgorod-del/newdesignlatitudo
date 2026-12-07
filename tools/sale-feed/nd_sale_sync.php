@@ -360,6 +360,16 @@ foreach ($have as $off => $h) {
 	}
 }
 
+// Товары раздела без фото: иначе о них никто не узнаёт — в отчёте были только новые (Ирина, 07.12.2026).
+$rep['nophoto'] = [];
+$rs = CIBlockElement::GetList([], ['IBLOCK_ID' => ND_IBLOCK_ID, 'SECTION_ID' => $sectionId, 'ACTIVE' => 'Y'], false, false,
+	['ID', 'NAME', 'CODE', 'PREVIEW_PICTURE', 'DETAIL_PICTURE']);
+while ($r = $rs->Fetch()) {
+	if (!$r['DETAIL_PICTURE'] && !$r['PREVIEW_PICTURE']) {
+		$rep['nophoto'][] = ['id' => (int)$r['ID'], 'name' => $r['NAME'], 'code' => $r['CODE']];
+	}
+}
+
 // Кеш каталога сбрасываем только если что-то поменяли: сброс тега инфоблока обнуляет кеш ВСЕГО каталога,
 // и первые посетители после него ждут пересборки (по замеру 27.10.2026 раздел 0,8 с вместо 0,4).
 if ($apply && ($undo || $rep['created'] || $rep['discounts'])) {
@@ -371,7 +381,8 @@ if ($apply && ($undo || $rep['created'] || $rep['discounts'])) {
 $saveRep();
 
 echo ($apply ? 'Применено' : 'Сухой прогон') . ': новых ' . count($rep['created']) . ', выключено ' . count($rep['deactivated']) .
-	', включено ' . count($rep['activated']) . ', изменений ' . count($rep['updated']) . ', правил скидок ' . count($rep['discounts']) . "\n";
+	', включено ' . count($rep['activated']) . ', изменений ' . count($rep['updated']) . ', правил скидок ' . count($rep['discounts']) .
+	', без фото ' . count($rep['nophoto']) . "\n";
 foreach ($rep['created'] as $c) {
 	echo "  + {$c['id']} {$c['name']} — {$c['price']} ₽ → {$c['sale']} ₽, остаток {$c['total']}" . ($c['photo'] ? ", фото с {$c['photo']}" : ', БЕЗ ФОТО') . "\n";
 }
@@ -382,6 +393,9 @@ foreach (['deactivated' => '−', 'activated' => '↑'] as $k => $mark) {
 }
 foreach (array_merge($rep['updated'], $rep['discounts']) as $line) {
 	echo "  · $line\n";
+}
+foreach ($rep['nophoto'] as $c) {
+	echo "  ○ {$c['id']} {$c['name']} — без фото\n";
 }
 echo "Отчёт: $outDir/report.json\n";
 

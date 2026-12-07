@@ -1,5 +1,6 @@
 # Письмо об изменениях раздела «Распродажа» после сверки с фидом (nd_sale_sync.php → report.json).
-# --print – показать, не отправляя; --only-new – только письмо со списком новых.
+# --print – показать, не отправляя; --only-new – только письмо со списком новых; --daily – суточный прогон
+# (04:25): тогда письмо уходит и без изменений, если в разделе есть товары без фото (Ирина, 07.12.2026).
 # Шлём только когда есть что сказать: новые товары, выключенные/включённые, ошибка (Ирина, 26.10.2026).
 # Цены и остатки меняются часто — они в журнале на сервере, в письмо идут, только если письмо и так уходит.
 import io, json, subprocess, sys
@@ -14,7 +15,9 @@ FROM = 'info@latitudo.ru'
 SITE = 'https://latitudo.ru/catalog/rasprodazha/%s/'
 ADMIN = 'https://latitudo.ru/bitrix/admin/iblock_element_edit.php?IBLOCK_ID=19&type=aspro_next_catalog&ID=%s'
 rep = json.load(io.open(sys.argv[1], encoding='utf-8'))
-if not (rep['created'] or rep['deactivated'] or rep['activated'] or rep['error']):
+daily = '--daily' in sys.argv
+nophoto = rep.get('nophoto') or []
+if not (rep['created'] or rep['deactivated'] or rep['activated'] or rep['error'] or (daily and nophoto)):
     sys.exit(0)
 
 L = ['Сверка раздела «Распродажа» (https://latitudo.ru/catalog/rasprodazha/) с фидом',
@@ -46,10 +49,20 @@ if rep['activated']:
     L.append('')
 if rep['updated'] or rep['discounts']:
     L += ['Другие изменения:'] + ['  ' + x for x in rep['updated'] + rep['discounts']] + ['']
+if nophoto:
+    L += ['Товары в разделе без фото: %d — карточки и плитки в списке без картинки' % len(nophoto),
+          'Подобрать фото: tools/sale-feed/nd_sale_photos.php (таблица источников XML_ID → ID товара).', '']
+    for c in nophoto:
+        L.append('  %s %s' % (c['id'], c['name'].replace('[Распродажа] ', '', 1)))
+        if c.get('code'):
+            L.append('    на сайте: ' + SITE % c['code'])
+        L.append('    в админке: ' + ADMIN % c['id'])
+    L.append('')
 L += ['Отчёт на сервере: ' + rep['out']]
 
-subj = 'Распродажа %s: новых %d, выключено %d, включено %d%s' % (rep['date'], len(rep['created']), len(rep['deactivated']),
-                                                                   len(rep['activated']), ' — ОШИБКА' if rep['error'] else '')
+subj = 'Распродажа %s: новых %d, выключено %d, включено %d%s%s' % (
+    rep['date'], len(rep['created']), len(rep['deactivated']), len(rep['activated']),
+    ' — ОШИБКА' if rep['error'] else '', ', без фото %d' % len(nophoto) if (daily and nophoto) else '')
 
 
 def money(v, kop=True):

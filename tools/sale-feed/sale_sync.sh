@@ -5,13 +5,15 @@
 # сверка запускается, только если фид изменился по существу (Ирина, 26.10.2026:
 # «на любое изменение»): сравниваем отпечаток товаров, цен и остатков без меток времени фида.
 # Раз в сутки (в 04:25) — сверка в любом случае, на случай если на сайте что-то поправили руками.
-# Письмо на content@latitudo.ru — только если есть новые/выключенные/включённые товары или ошибка (sale_report.py).
+# Письмо на content@latitudo.ru — только если есть новые/выключенные/включённые товары или ошибка (sale_report.py);
+# в суточном прогоне письмо уходит и со списком товаров без фото (--daily, 07.12.2026).
 # Отключить — убрать строку из crontab.
 cd "$HOME/sale-feed" || exit 1
 PHP=/opt/php/8.2/bin/php
 FEED_URL=https://metatool.ru/api/feeds/latitudo-rasprodazha.json
 mkdir -p sync
 LOG="sync/$(date +%Y-%m-%d).log"
+CUR=$(date +%H%M)
 
 # не запускать вторую сверку, пока идёт первая
 exec 9>sync/.lock
@@ -36,7 +38,7 @@ except Exception:
 EOF
 )
 LAST=$(cat sync/last.md5 2>/dev/null)
-if [ "$SUM" = "$LAST" ] && [ "$(date +%H%M)" != "0425" ]; then
+if [ "$SUM" = "$LAST" ] && [ "$CUR" != "0425" ]; then
 	rm -f sync/feed.tmp
 	exit 0
 fi
@@ -48,7 +50,9 @@ mv sync/feed.tmp sync/feed.json
 # отпечаток запоминаем и при ошибке: иначе битый фид слал бы письмо каждые 5 минут
 echo "$SUM" > sync/last.md5
 REP=$(ls -dt sync/*_apply 2>/dev/null | head -1)/report.json
-[ -f "$REP" ] && /usr/bin/python3 sale_report.py "$REP" >>"$LOG" 2>&1
+REPORT_ARGS=""
+[ "$CUR" = "0425" ] && REPORT_ARGS="--daily"
+[ -f "$REP" ] && /usr/bin/python3 sale_report.py "$REP" $REPORT_ARGS >>"$LOG" 2>&1
 # старые прогоны не копим: папки старше 30 дней и журналы старше 60
 find sync -maxdepth 1 -type d -name '*_apply' -mtime +30 -exec rm -rf {} + 2>/dev/null
 find sync -name '*.log' -mtime +60 -delete
