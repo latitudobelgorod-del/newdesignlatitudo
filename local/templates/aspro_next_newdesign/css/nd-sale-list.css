@@ -785,7 +785,7 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges .st
     line-height: 16px !important;
     white-space: nowrap;
 }
-html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges .store-badge-gray::after { content: "под заказ"; }
+/* текст «под заказ» печатает шаблон/скрипт — дубль через ::after убран */
 
 /* цена — как в плитке: 22/700 */
 html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row .price { font-size: 22px !important; line-height: 26px !important; font-weight: 700; }
@@ -950,7 +950,7 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
         line-height: 14px !important;
         white-space: nowrap;
     }
-    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges .store-badge-gray::after { content: "под заказ"; }
+    /* текст «под заказ» печатает шаблон/скрипт — дубль через ::after убран */
     /* тег «Акция» в строке не показываем: он есть в плитке и на карточке */
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges .nd-badges__tags { display: none !important; }
 
@@ -1083,4 +1083,38 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
         flex-wrap: wrap;
         margin: 8px 0 0 !important;
     }
+}
+/* Длины — под названием, шрифт как у переключателя единиц; плашки вплотную
+   к левому краю (Ирина, 07.12.2026). */
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .sku_props,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap:has(.sku_props) > .sku_props,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .item_info > .sku_props {
+        grid-column: 2;
+        grid-row: 4;
+        justify-self: start;
+        margin: 6px 0 0 !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props li {
+        height: 32px !important;
+        line-height: 30px !important;
+        font-size: 14px !important;
+        padding: 0 8px !important;
+    }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges { justify-content: flex-start !important; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li .cnt { font-size: 14px !important; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges .product-item-stores,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges .stores-list {
+        margin-left: 0 !important;
+        padding-left: 0 !important;
+    }
+}
+@media (min-width: 768px) {
+    /* плашки прижимаем к левому краю, даже если контейнер центрирует содержимое */
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges > .product-item-stores { margin-right: auto !important; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges > .nd-badges__tags { margin-right: auto !important; }
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li span,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li .cnt { font-size: 14px !important; line-height: 30px !important; }
 }
