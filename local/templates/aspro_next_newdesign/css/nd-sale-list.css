@@ -635,7 +635,7 @@ html.nd-view-list .nd-sale-host .nd-sku--dlina li {
     line-height: 26px !important;
 }
 html.nd-view-list .nd-sale-host .nd-sku--dlina li .cnt,
-html.nd-view-list .nd-sale-host .nd-sku--dlina li .cnt::after { font-size: 12px !important; line-height: 26px !important; }
+html.nd-view-list .nd-sale-host .nd-sku--dlina li .cnt::after { font-size: inherit !important; line-height: 26px !important; }
 
 /* Артикул как на детальной (.nd-pd__article в newdesign-element.css): значок «копировать» перед номером,
    по клику номер в буфер и «Скопировано» над ним (newdesign-catalog.js). Ирина, 16.11.2026. */
