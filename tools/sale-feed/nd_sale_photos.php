@@ -10,6 +10,8 @@
  * Источник подобран по названию, размеру и цвету (sku из фида — ID торгового предложения, но не всегда
  * точный: у ступеней Step-345 в фиде sku предложений Стэп-342 — та же ступень, на сайте названа 342).
  * Берём главное фото, анонс и MORE_PHOTO источника; файлы копируются, источник не меняется.
+ * С 07.12.2026 источник должен быть активным (у ТП — и его товар): у выключенной карточки фото может быть
+ * от снятой с продажи версии, такое пропускаем с предупреждением.
  * Без пары оставлены Woodvex Select (на сайте только со-экструзия других цветов) и Expert Colorite.
  */
 
@@ -76,6 +78,23 @@ function ndSalePhotoSize(int $id): int
 	return $f ? (int)$f['FILE_SIZE'] : 0;
 }
 
+// источник активен; у торгового предложения активным должен быть и товар (см. шапку)
+function ndSalePhotoLive(array $e): bool
+{
+	if (($e['ACTIVE'] ?? 'N') !== 'Y') {
+		return false;
+	}
+	if ((int)$e['IBLOCK_ID'] !== 20) {
+		return true;
+	}
+	$link = CIBlockElement::GetProperty(20, (int)$e['ID'], [], ['CODE' => 'CML2_LINK'])->Fetch();
+	$parentId = (int)($link['VALUE'] ?? 0);
+	if (!$parentId) {
+		return false;
+	}
+	return (bool)CIBlockElement::GetList([], ['ID' => $parentId, 'ACTIVE' => 'Y'], false, false, ['ID'])->Fetch();
+}
+
 $_SERVER['DOCUMENT_ROOT'] = realpath($root);
 define('NO_KEEP_STATISTIC', true);
 define('NOT_CHECK_PERMISSIONS', true);
@@ -121,11 +140,12 @@ while ($r = $rs->Fetch()) {
 		continue;
 	}
 	[$srcId, $how] = ND_PHOTO_SOURCE[$r['XML_ID']];
-	$src = CIBlockElement::GetList([], ['ID' => $srcId], false, false, ['ID', 'IBLOCK_ID', 'NAME', 'DETAIL_PICTURE', 'PREVIEW_PICTURE'])->Fetch();
+	$src = CIBlockElement::GetList([], ['ID' => $srcId], false, false, ['ID', 'IBLOCK_ID', 'NAME', 'ACTIVE', 'DETAIL_PICTURE', 'PREVIEW_PICTURE'])->Fetch();
 	if (!$src) {
 		echo "  ! {$r['ID']} {$r['NAME']}: источника $srcId нет\n";
 		continue;
 	}
+	$live = ndSalePhotoLive($src);
 	$more = [];
 	$pr = CIBlockElement::GetProperty($src['IBLOCK_ID'], $srcId, ['sort' => 'asc'], ['CODE' => 'MORE_PHOTO']);
 	while ($p = $pr->Fetch()) {
@@ -151,12 +171,17 @@ while ($r = $rs->Fetch()) {
 			array_unshift($more, $main);
 		}
 	}
-	echo "{$r['ID']} {$r['NAME']}\n    ← $srcId {$src['NAME']} [$how], главное: " . ($main ? 'есть' : 'нет') . ', в галерее ' . count($more) . "\n";
+	echo "{$r['ID']} {$r['NAME']}\n    ← $srcId {$src['NAME']} [$how], главное: " . ($main ? 'есть' : 'нет') . ', в галерее ' . count($more) .
+		($live ? '' : ', ИСТОЧНИК ВЫКЛЮЧЕН — пропуск') . "\n";
 	if ($mode !== 'apply') {
 		continue;
 	}
 	if ($r['DETAIL_PICTURE']) {
 		echo "    фото уже есть — пропуск\n";
+		continue;
+	}
+	if (!$live) {
+		echo "    источник выключен — фото не берём\n";
 		continue;
 	}
 	$fields = [];

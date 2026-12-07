@@ -404,6 +404,7 @@ echo "Отчёт: $outDir/report.json\n";
  * Фото для нового товара — с того же товара основного каталога, у которого есть картинка. Ищем по коду 1С
  * (guid фида → ID на сайте по таблице обмена остатками local/stock-sync/stock_mapping.json), затем по sku
  * (ID торгового предложения; с 26.10.2026 в фиде его нет, но если вернётся — пригодится).
+ * Берём только активные: у выключенного товара фото может быть от снятой с продажи версии (07.12.2026).
  */
 function ndPhotoSource(string $guid, string $sku): ?array
 {
@@ -421,9 +422,9 @@ function ndPhotoSource(string $guid, string $sku): ?array
 	}
 	$e = null;
 	foreach ($ids as $id) {
-		$e = CIBlockElement::GetList([], ['ID' => $id, 'IBLOCK_ID' => [19, 20]], false, false,
-			['ID', 'IBLOCK_ID', 'NAME', 'DETAIL_PICTURE', 'PREVIEW_PICTURE'])->Fetch();
-		if ($e && ($e['DETAIL_PICTURE'] || $e['PREVIEW_PICTURE'])) {
+		$e = CIBlockElement::GetList([], ['ID' => $id, 'IBLOCK_ID' => [19, 20], 'ACTIVE' => 'Y'], false, false,
+			['ID', 'IBLOCK_ID', 'NAME', 'ACTIVE', 'DETAIL_PICTURE', 'PREVIEW_PICTURE'])->Fetch();
+		if ($e && ($e['DETAIL_PICTURE'] || $e['PREVIEW_PICTURE']) && ndPhotoSourceLive($e)) {
 			break;
 		}
 		$e = null;
@@ -457,4 +458,24 @@ function ndPhotoSource(string $guid, string $sku): ?array
 		}
 	}
 	return $e;
+}
+
+/**
+ * Источник фото годится только активным: у торгового предложения активным должен быть и сам товар,
+ * иначе карточки на сайте нет, а фото — от снятой с продажи версии (07.12.2026).
+ */
+function ndPhotoSourceLive(array $e): bool
+{
+	if (($e['ACTIVE'] ?? 'N') !== 'Y') {
+		return false;
+	}
+	if ((int)$e['IBLOCK_ID'] !== 20) {
+		return true;
+	}
+	$link = CIBlockElement::GetProperty(20, (int)$e['ID'], [], ['CODE' => 'CML2_LINK'])->Fetch();
+	$parentId = (int)($link['VALUE'] ?? 0);
+	if (!$parentId) {
+		return false;
+	}
+	return (bool)CIBlockElement::GetList([], ['ID' => $parentId, 'ACTIVE' => 'Y'], false, false, ['ID'])->Fetch();
 }
