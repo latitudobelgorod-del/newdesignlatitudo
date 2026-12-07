@@ -1074,7 +1074,7 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
         gap: 8px;
         flex-wrap: wrap;
         grid-row: 2;
-        margin: 8px 0 0 !important;
+        margin: 4px 0 0 !important;
     }
     html.nd-view-list .nd-sale-host.nd-sale-wide .nd-old-row {
         display: flex;
@@ -1204,4 +1204,9 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
         transform: none;
     }
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .catalog_item_wrapp .inner_wrap > .nd-cmp-btn { display: none !important; }
+}
+/* Цена прижата к низу первой строки, чтобы старая цена стояла сразу под ней,
+   а не через высоту названия (Ирина, 07.12.2026). */
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-price-row { align-self: end; }
 }
