@@ -481,6 +481,7 @@
             updateTotal(card);
             updateVideo(card);
             syncQtyUnit(card);
+            syncStoreBadges(card);
 
             var cw = card.querySelector('.counter_wrapp'),
                 ic = card.querySelector('.in-cart'),
@@ -490,6 +491,15 @@
                 cw.classList.toggle('nd-incart', isInBasket(currentItemId(card, tc, ic)));
             }
         } catch (e) { }
+    }
+
+    /* Плашка склада без числа («Москва: ») — остатка по городу нет, но пустую
+       подпись оставлять нельзя: пишем «уточнить» (Ирина, 07.12.2026). */
+    function syncStoreBadges(card) {
+        [].forEach.call(card.querySelectorAll('.store-badge'), function (b) {
+            var text = b.textContent || '';
+            if (/:\s*$/.test(text)) b.textContent = text.replace(/:\s*$/, ': уточнить');
+        });
     }
 
     /* ---------------------------------------------------------------------
