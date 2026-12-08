@@ -1507,3 +1507,15 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active
         margin-right: 0 !important;
     }
 }
+
+/* --- 11. цена в десктопном списке — по центру строки, а не по низу ---------
+   Прод-правило (07.12.2026) прижимало цену к низу первой строки: у карточек с
+   названием в две строки цена уезжала ниже счётчика на 16 px (Ирина,
+   08.12.2026: «цену подними, она ниже чем каунтер»). Ставим по центру строки —
+   крупная цена и переключатель единиц встают на одну линию. */
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-price-row,
+    html.nd-view-list .nd-sale-host.nd-sale-wide .nd-price-row {
+        align-self: center;
+    }
+}
