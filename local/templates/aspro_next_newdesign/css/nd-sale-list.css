@@ -1380,3 +1380,26 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active
         font-size: 14px !important;
     }
 }
+
+/* --- 6. счётчик с переключателем единиц в строке распродажи (телефон) ------
+   Здесь видимый счётчик — .measure-block: поле ввода тема прижимает к верху
+   (align-self: flex-start + margin-top: 3px), а подпись единицы уже стоит в
+   одну строку. Из-за этого «шт» встаёт на 6 px ниже числа. Ровняем поле по
+   центру — и число с единицей оказываются на одной линии. Каталог не трогаем:
+   там подпись под числом и так задумана. */
+@media (max-width: 767px) {
+    html.nd-view-list .nd-sale-host.nd-sale-wide .catalog_item_wrapp .counter_wrapp .measure-block {
+        align-items: center;
+    }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .catalog_item_wrapp .counter_wrapp .measure-block .measure-field {
+        align-self: center !important;
+        margin: 0 !important;
+        height: 24px !important;
+        line-height: 24px !important;
+    }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .catalog_item_wrapp .counter_wrapp .measure-block .nd-qty-unit {
+        align-self: center !important;
+        height: 24px !important;
+        line-height: 24px !important;
+    }
+}
