@@ -1486,3 +1486,24 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active
         margin-left: 52px !important;
     }
 }
+
+/* --- 10. строка покупки: одинаковые зазоры вокруг счётчика (телефон) -------
+   Слева от счётчика стояла кнопка сравнения, и зазоры были разными: 4 px
+   слева и 13 px справа. Справа лишние 5 px давал margin-right у .measure-wrapper,
+   слева 4 px — отступ самой кнопки. Уравниваем до 8 px, как зазор внутри
+   счётчика; поле растягивается на освободившиеся 5 px, корзина остаётся
+   прижатой к правому краю (Ирина, 08.12.2026). */
+@media (max-width: 767px) {
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap > .nd-cmp-btn {
+        margin-left: 0 !important;
+        /* от «углового» варианта темы остался left: 4px — с relative он сдвигал
+           кнопку вправо, и левый зазор был 4 px вместо 8 */
+        left: 0 !important;
+    }
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .counter_wrapp .measure-wrapper {
+        margin-right: 0 !important;
+    }
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .counter_wrapp .counter_block {
+        margin-right: 0 !important;
+    }
+}
