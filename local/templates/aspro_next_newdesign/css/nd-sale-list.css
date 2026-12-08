@@ -1469,6 +1469,11 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active
         grid-row: 7 !important;
         margin: 6px 0 0 !important;
     }
+    /* у товаров с длинами покупка — .offer_buy_block (строка 8): клетка та же,
+       но отступ был 10 px против 6 px у блока покупки */
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap:has(> .offer_buy_block) > .nd-cmp-btn {
+        margin: 6px 0 0 !important;
+    }
     html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap > .nd-cmp-btn svg {
         width: 20px;
         height: 20px;
