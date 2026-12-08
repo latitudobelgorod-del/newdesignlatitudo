@@ -1403,3 +1403,15 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active
         line-height: 24px !important;
     }
 }
+
+/* --- 7. «Сравнить» — только у счётчика (телефон, вид списком) -------------
+   В строке каталога кнопка сравнения стоит дважды: у названия (её тема
+   печатает в плитке, в правом верхнем углу) и рядом со счётчиком, в ряду
+   покупки. На телефоне вторая уже есть, первая — лишняя и висит в углу
+   карточки (Ирина, 08.12.2026). Прячем ту, что в названии; на распродаже она
+   и так была скрыта. */
+@media (max-width: 767px) {
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp:has(.inner_wrap > .nd-cmp-btn) .item-title .nd-cmp-btn {
+        display: none !important;
+    }
+}
