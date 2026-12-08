@@ -1415,3 +1415,32 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active
         display: none !important;
     }
 }
+
+/* --- 8. отступы строки на телефоне компактнее ------------------------------
+   Между ценой и «НАЛИЧИЕ, ШТ», между клетками и длинами, между длинами и
+   счётчиком оставались полосы по 30–18 px: к зазору сетки (6 px) добавлялись
+   отступы блоков, а пустые строки (старая цена, цены в единицах) ширили его
+   ещё на два зазора (Ирина, 08.12.2026, «уменьши отступы»). Ужимаем зазор до
+   4 px и отступы самих блоков. */
+@media (max-width: 767px) {
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap {
+        row-gap: 4px;
+    }
+    html.nd-view-list .nd-sale-host .nd-lrow-stock {
+        margin-top: 2px !important;
+    }
+    html.nd-view-list .nd-sale-host .nd-lrow-stock__cap {
+        margin-bottom: 4px !important;
+    }
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap > .sku_props,
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap:has(.sku_props) > .sku_props,
+    html.nd-view-list .nd-sale-host .item_info > .sku_props {
+        margin: 4px 0 0 !important;
+    }
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap > .counter_wrapp {
+        margin-top: 6px !important;
+    }
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap > .offer_buy_block {
+        margin-top: 6px !important;
+    }
+}
