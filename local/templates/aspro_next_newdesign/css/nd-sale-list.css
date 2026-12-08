@@ -1444,3 +1444,40 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active
         margin-top: 6px !important;
     }
 }
+
+/* --- 9. «Сравнить» — по размеру счётчика (телефон, вид списком) ------------
+   Кнопка сравнения стояла 48 px шириной и с отступом сверху 14 px, а счётчик —
+   44 px с отступом 6 px: она висела ниже счётчика и выглядела крупнее него
+   (Ирина, 08.12.2026). Ровняем: тот же верх, 44×44, радиус 8 — как у всех
+   элементов строки покупки. */
+@media (max-width: 767px) {
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap > .nd-cmp-btn {
+        align-self: start !important;
+        /* прод-правило ставит кнопку в row 8, а счётчик — строкой выше: без
+           сдвига она висела на 4 px ниже поля счётчика */
+        position: relative !important;
+        top: -4px;
+        width: 44px !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        border-radius: 8px !important;
+    }
+    /* кнопка стояла строкой ниже счётчика (прод-правило для товаров с блоком
+       покупки ставит её в row 8) — из-за этого висела на 4 px ниже. Со счётчиком
+       они в одной строке, значит и клетка сетки должна быть та же. */
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap:has(> .counter_wrapp) > .nd-cmp-btn {
+        grid-row: 7 !important;
+        margin: 6px 0 0 !important;
+    }
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap > .nd-cmp-btn svg {
+        width: 20px;
+        height: 20px;
+    }
+    /* счётчик сдвинут на ширину кнопки (56 px было под 48): под 44 хватает 52 */
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap:has(> .nd-cmp-btn) > .counter_wrapp {
+        margin-left: 52px !important;
+    }
+    html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap:has(> .nd-cmp-btn) > .offer_buy_block {
+        margin-left: 52px !important;
+    }
+}
