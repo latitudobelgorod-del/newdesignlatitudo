@@ -896,12 +896,16 @@ $APPLICATION->AddHeadScript(SITE_TEMPLATE_PATH.'/bitrix/components/maxyss/measur
 							</div>
 							<?/* наличие клетками по складам (16.11.2026, по образцу Ирины): четыре склада всегда,
 							   «—», если нет; прочие склады – дописываются. Тот же вывод в script.js (ndStockCells) */
-							$ndCells = array('Москва' => 'МСК', 'Краснодар' => 'КРД', 'Белгород' => 'БЕЛ', 'Воронеж' => 'ВРН');
+							/* Названия складов пишем полностью (Ирина, 08.12.2026): «МСК» и
+							   «БЕЛ» читались не всем, к тому же сокращения приходилось
+							   угадывать. Клетка на телефоне ~79 px — «Краснодар» в 10 px
+							   помещается. */
+							$ndCells = array('Москва' => 'Москва', 'Краснодар' => 'Краснодар', 'Белгород' => 'Белгород', 'Воронеж' => 'Воронеж');
 							$ndAmt = array_fill_keys(array_keys($ndCells), 0);
 							foreach ($ndRow['STORES'] as $ndStore) {
 								$ndN = trim((string)$ndStore['NAME']);
 								if (!isset($ndCells[$ndN])) {
-									$ndCells[$ndN] = mb_strtoupper(mb_substr($ndN, 0, 3));
+									$ndCells[$ndN] = $ndN;
 									$ndAmt[$ndN] = 0;
 								}
 								$ndAmt[$ndN] += $ndStore['AMOUNT'];

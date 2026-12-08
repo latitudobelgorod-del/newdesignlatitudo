@@ -842,12 +842,13 @@ window.JCCatalogSection.prototype.ndUpdateListRow = function(offerId)
         if (!data[offerId] && Object.keys(data).length === 0) return;
         var meas = self.htmlspecialchars(stock.getAttribute('data-measure') || 'шт');
         // клетки по складам – как в template.php: четыре склада всегда, «–», если нет
-        var cells = {'Москва': 'МСК', 'Краснодар': 'КРД', 'Белгород': 'БЕЛ', 'Воронеж': 'ВРН'};
+        // названия складов полностью (Ирина, 08.12.2026), как и в шаблоне
+        var cells = {'Москва': 'Москва', 'Краснодар': 'Краснодар', 'Белгород': 'Белгород', 'Воронеж': 'Воронеж'};
         var amt = {'Москва': 0, 'Краснодар': 0, 'Белгород': 0, 'Воронеж': 0};
         (data[offerId] || []).forEach(function (st) {
             var a = Math.floor(parseFloat(st.AMOUNT) + 1e-9);
             var n = String(st.NAME || '').trim();
-            if (!(n in cells)) { cells[n] = n.slice(0, 3).toUpperCase(); amt[n] = 0; }
+            if (!(n in cells)) { cells[n] = n; amt[n] = 0; }
             if (a > 0) amt[n] += a;
         });
         var li = '';

@@ -1210,3 +1210,125 @@ html.nd-sale-host .item-title .nd-cmp-btn { display: none; }
 @media (min-width: 768px) {
     html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-price-row { align-self: end; }
 }
+/* ============================================================================
+   08.12.2026 (Ирина): три правки строки списка.
+   1) эмблема гарантии в списке не нужна — она нарисована для угла плитки,
+      а в строке фото живёт отдельной колонкой и плашка уезжает в правый
+      нижний угол карточки (скриншот: плашка «25 лет» под кнопкой корзины);
+   2) кнопки длин (3000мм/4000мм/6000мм) — тем же переключателем, что и
+      единицы измерения (шт / м² / п.м): белая плашка, тонкая тёмная рамка,
+      радиус 4, 14 px, выбранная — чёрная с белым текстом;
+   3) склады в клетках наличия подписаны полностью (Москва, Краснодар,
+      Белгород, Воронеж) — разметку даёт template.php и script.js, здесь
+      только размер подписи, чтобы «Краснодар» влезал в клетку 79 px;
+   4) на телефоне распродажа показывает наличие так же, как каталог:
+      блок «НАЛИЧИЕ, ШТ» клетками, а не плашками городов.
+   ========================================================================= */
+
+/* --- 1. гарантия в списке ------------------------------------------------- */
+html.nd-view-list .nd-sale-host .catalog_item_wrapp .warranty_5,
+html.nd-view-list .nd-sale-host .catalog_item_wrapp .warranty_10,
+html.nd-view-list .nd-sale-host .catalog_item_wrapp .warranty_15,
+html.nd-view-list .nd-sale-host .catalog_item_wrapp .warranty_25 {
+    display: none !important;
+}
+
+/* --- 2. длины как переключатель единиц (телефон) --------------------------- */
+/* Только телефон: на компьютере длины Ирина смотрела 07.12.2026 и размер там
+   уже согласован, его не трогаем. */
+@media (max-width: 767px) {
+html.nd-view-list .nd-sale-host .sku_props .nd-sku--dlina ul { gap: 2px !important; }
+
+html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li,
+html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li {
+    /* как .measure-unit: обычная плашка с текстом внутри, без flex —
+       иначе псевдоэлемент «мм» уезжает отдельным блоком и обрезается */
+    display: inline-block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 2px 6px !important;
+    background: #fff !important;
+    border: 1px solid #525264 !important;
+    border-radius: 4px !important;
+    font-size: 14px !important;
+    line-height: 20px !important;
+    text-align: center;
+}
+
+html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li .cnt,
+html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li .cnt,
+html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li .cnt::after,
+html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li .cnt::after {
+    display: inline !important;
+    padding: 0 !important;
+    background: transparent !important;
+    color: #101014 !important;
+    font-size: 14px !important;
+    line-height: 20px !important;
+    white-space: nowrap;
+}
+
+html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li.active,
+html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active {
+    background: #101014 !important;
+    border-color: #101014 !important;
+}
+
+html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li.active .cnt,
+html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active .cnt,
+html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .sku_props .nd-sku--dlina li.active .cnt::after,
+html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active .cnt::after {
+    color: #fff !important;
+    font-weight: 400 !important;
+}
+}
+
+/* --- 3. подпись склада полностью ------------------------------------------ */
+@media (max-width: 767px) {
+    html.nd-view-list .nd-sale-host .nd-scell { padding: 6px 1px 5px !important; }
+    html.nd-view-list .nd-sale-host .nd-scell span {
+        font-size: 10px;
+        letter-spacing: 0;
+        white-space: nowrap;
+    }
+}
+
+/* --- 4. распродажа на телефоне: наличие клетками, как в каталоге ---------- */
+@media (max-width: 767px) {
+    html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges { display: none !important; }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .nd-lrow-stock {
+        display: block !important;
+        grid-column: 1 / -1;
+        grid-row: 6;
+        margin-top: 12px;
+    }
+    /* порядок как в каталоге: артикул, под ним название, цена, старая цена,
+       наличие, счётчик. Прод-правило для широкого списка (04.12.2026) ставит
+       название первым — на телефоне возвращаем артикул наверх.
+       Фото при этом выводим из сетки: иначе оно растягивает первую строку до
+       своих 72 px и между артикулом и названием появляется пустая полоса. */
+    html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .thumb {
+        position: absolute !important;
+        /* угол строки: карточка уже с полями 14 px, фото встаёт на их линию,
+           как в каталоге (там фото — первая колонка сетки) */
+        left: 0;
+        top: 0;
+        width: 72px !important;
+        height: 72px !important;
+        /* у темы квадрат фото нарисован padding-bottom:100% — с абсолютным
+           позиционированием процент считается от ширины строки и «фото»
+           растягивалось на всю карточку */
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .thumb img {
+        position: absolute !important;
+        top: 0;
+        left: 0;
+        width: 72px !important;
+        height: 72px !important;
+        object-fit: contain;
+    }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .nd-lrow-art { grid-row: 1; margin: 0 !important; }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .item-title { grid-row: 2; }
+}
