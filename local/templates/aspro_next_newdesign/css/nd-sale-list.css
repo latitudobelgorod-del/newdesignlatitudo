@@ -1453,10 +1453,10 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active
 @media (max-width: 767px) {
     html.nd-view-list .nd-sale-host .catalog_item_wrapp .inner_wrap > .nd-cmp-btn {
         align-self: start !important;
-        /* прод-правило ставит кнопку в row 8, а счётчик — строкой выше: без
-           сдвига она висела на 4 px ниже поля счётчика */
+        /* тема оставляла у кнопки top: 4px от «углового» варианта: с position:
+           static он не работал, а с relative сдвигал кнопку на 4 px вниз */
         position: relative !important;
-        top: -4px;
+        top: 0 !important;
         width: 44px !important;
         height: 44px !important;
         min-height: 44px !important;
