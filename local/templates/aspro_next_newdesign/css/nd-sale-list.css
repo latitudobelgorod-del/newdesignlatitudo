@@ -1332,3 +1332,51 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active
     html.nd-view-list .nd-sale-host.nd-sale-wide .nd-lrow-art { grid-row: 1; margin: 0 !important; }
     html.nd-view-list .nd-sale-host.nd-sale-wide .item-title { grid-row: 2; }
 }
+
+/* --- 5. подпись единицы в счётчике (телефон, вид списком) -----------------
+   У нативного счётчика (товары без переключателя единиц) тема ставит число
+   кверху поля, а «шт» — вторым этажом, как в плитке; в строке списка подпись
+   съезжает под нижнюю рамку (Ирина, 08.12.2026, распродажа). Для строки
+   собираем счётчик заново: кнопки по краям, «число + единица» одной строкой
+   по центру. Ширину поля снимаем с инлайнового style — JS подгоняет её под
+   цифры, и в строке из-за этого «шт» отъезжало в сторону. */
+@media (max-width: 767px) {
+    html.nd-view-list .nd-sale-host.nd-sale-wide .catalog_item_wrapp .counter_wrapp.nd-native-counter .counter_block {
+        align-items: center;
+        /* «−» у левого края, «+» у правого, «число + единица» по центру.
+           Свободное место делим авто-отступами: если центрировать блок целиком,
+           авто-отступы не получают места и поле уезжает вправо. */
+        justify-content: flex-start;
+        gap: 0;
+    }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .catalog_item_wrapp .counter_wrapp.nd-native-counter .counter_block .minus {
+        flex: 0 0 auto;
+    }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .catalog_item_wrapp .counter_wrapp.nd-native-counter .counter_block .plus {
+        flex: 0 0 auto;
+    }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .catalog_item_wrapp .counter_wrapp.nd-native-counter .counter_block input.text {
+        flex: 0 0 auto;
+        align-self: center !important;
+        /* авто-отступ только слева: он и делит свободное место вместе с
+           авто-отступом справа у подписи */
+        margin: 0 0 0 auto !important;
+        width: 38px !important;
+        min-width: 38px;
+        height: 20px !important;
+        line-height: 20px !important;
+        padding: 0 2px 0 0 !important;
+        text-align: right;
+    }
+    html.nd-view-list .nd-sale-host.nd-sale-wide .catalog_item_wrapp .counter_wrapp.nd-native-counter .nd-qty-unit {
+        flex: 0 0 auto;
+        position: static !important;
+        display: inline-block !important;
+        align-self: center !important;
+        margin: 0 auto 0 2px !important;
+        height: 20px !important;
+        line-height: 20px !important;
+        padding: 0 !important;
+        font-size: 14px !important;
+    }
+}
