@@ -1629,14 +1629,9 @@ if (!empty($arResult["PROPERTIES"]["ROTANG_COLOR"]["VALUE"])) {
 				
 				
 						</div>
-						<?/* Товар с ТП без цены: блок выше скрипт не раскрывает (нет цены) —
-						      кнопку «Заказать» печатаем сразу, иначе её не видно вовсе. */?>
-						<?if(empty($arResult['MIN_PRICE']['VALUE'])):?>
-						<div class="button_block wide nd-noprice-order">
-							<span class="btn-lg w_icons to-order btn btn-default white grey transition_bg transparent animate-load" data-event="jqm" data-param-form_id="TOORDER" data-name="toorder" data-autoload-product_name="<?=htmlspecialcharsbx($ndH1)?>" data-autoload-product_id="<?=(int) $arResult['ID']?>"><i></i><span>Заказать</span></span>
-							<div class="more_text">Вам нужен этот товар? Запросите актуальную информацию</div>
-						</div>
-						<?endif;?>
+						<?/* Кнопку «Заказать» у товара с ТП без цены рисует скрипт темы
+						      внутри offer_buy_block (проверено 09.12.2026). Свой дубль
+						      убрали — их выходило две. */?>
 					<?elseif($arResult["OFFERS"] && $arParams['TYPE_SKU'] != 'TYPE_1'):?>
 						<span class="btn btn-default btn-lg slide_offer transition_bg type_block"><i></i><span><?=GetMessage("MORE_TEXT_BOTTOM");?></span></span>
 					
