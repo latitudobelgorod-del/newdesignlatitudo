@@ -54,12 +54,8 @@ $SECTION = [
     // Описание раздела убрали 09.12.2026 по просьбе Ирины — на странице под
     // товарами оно не нужно. Оставляем пустым, чтобы прогон его не вернул.
     'DESCRIPTION' => '',
-    'SEO' => [
-        'SECTION_PAGE_TITLE' => 'Алюминиевая система для заборов',
-        'SECTION_META_TITLE' => 'Алюминиевые стойки и опоры для забора — купить в #REGION_NAME_DECLINE_PP# | Латитудо',
-        'SECTION_META_DESCRIPTION' => 'Алюминиевая система для заборов: стойка 68х68х2700 мм и опора 130х130х100 мм. '
-            . 'Прочный каркас для панелей и штакетника из ДПК — не ржавеет, не требует ухода. Доставка по России.',
-    ],
+    // Свои title/description не задаём: раздел наследует шаблон SEO-блока
+    // инфоблока («{=this.Name} купить в … — цены в интернет-магазине Латитудо»).
     'PHOTO' => 'stoyka-1.jpg',
 ];
 
@@ -235,7 +231,6 @@ if ($section) {
             'SORT' => $SECTION['SORT'],
             'DESCRIPTION' => $SECTION['DESCRIPTION'],
             'DESCRIPTION_TYPE' => 'text',
-            'IPROPERTY_TEMPLATES' => $SECTION['SEO'],
         ]);
         if (!$sectionId) {
             die("Не удалось создать раздел: {$bs->LAST_ERROR}\n");
@@ -245,11 +240,7 @@ if ($section) {
     }
 }
 
-/* SEO раздела (обновляем и у существующего) */
-if ($sectionId && $apply) {
-    (new CIBlockSection)->Update($sectionId, ['IPROPERTY_TEMPLATES' => $SECTION['SEO']]);
-    ndLog('  SEO раздела обновлено');
-}
+/* Свои SEO-значения разделу не пишем — он наследует шаблон инфоблока. */
 
 /* фото раздела */
 if ($sectionId && $apply && $photosDir && !empty($SECTION['PHOTO'])) {
