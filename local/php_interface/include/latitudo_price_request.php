@@ -12,13 +12,14 @@
  * корзины – «Заказать» (форма TOORDER, название товара подставляется). Кнопку
  * собирает CNext::GetAddToBasketArray для всех шаблонов (плитка, список, карточка,
  * акции, поиск), в конце он зовёт событие OnAsproGetBuyBlockElement – здесь
- * ставим над кнопкой «Цена по запросу».
+ * подписываем кнопку.
  *
  * 09.12.2026, алюминиевая система для заборов: у товара С ТОРГОВЫМИ ПРЕДЛОЖЕНИЯМИ
  * и без цены Аспро ставит «Подробнее» (ACTION=MORE) – в плитке получалась карточка
- * без цены и без кнопки. Для такого случая тоже выводим «Цена по запросу» и
- * «Заказать» (как на latitudo.org). У торгового предложения без цены (карточка
- * товара) подпись кнопки тоже «Заказать» – решение Ирины 09.12.2026.
+ * без цены и без кнопки. Для такого случая тоже выводим «Заказать» (как на
+ * latitudo.org). У торгового предложения без цены (карточка товара) подпись кнопки
+ * тоже «Заказать». Надпись «Цена по запросу» над кнопкой убрали 09.12.2026 –
+ * по просьбе Ирины, как на latitudo.org.
  *
  * Шаблоны кешируются – после выкладки снести кеш catalog.section / catalog.element.
  */
@@ -50,8 +51,7 @@ function ndPriceRequestBuyBlock($arItem, $totalCount, $arParams, &$arOptions)
 			return;
 		}
 		$arOptions['TEXT'][0] = $label;
-		$arOptions['HTML'] = '<div class="nd-price-request">Цена по запросу</div>'
-			. str_replace('<span>' . $old . '</span>', '<span>' . $label . '</span>', $arOptions['HTML']);
+		$arOptions['HTML'] = str_replace('<span>' . $old . '</span>', '<span>' . $label . '</span>', $arOptions['HTML']);
 		return;
 	}
 
@@ -59,8 +59,7 @@ function ndPriceRequestBuyBlock($arItem, $totalCount, $arParams, &$arOptions)
 	if ($action === 'MORE' && !empty($arItem['OFFERS'])) {
 		$arOptions['ACTION'] = 'ORDER';
 		$arOptions['TEXT'] = ['Заказать'];
-		$arOptions['HTML'] = '<div class="nd-price-request">Цена по запросу</div>'
-			. '<span class="btn btn-default white grey transition_bg transparent animate-load to-order"'
+		$arOptions['HTML'] = '<span class="btn btn-default white grey transition_bg transparent animate-load to-order"'
 			. ' data-event="jqm" data-param-form_id="TOORDER" data-name="toorder"'
 			. ' data-autoload-product_name="' . $nameJs . '" data-autoload-product_id="' . $id . '">'
 			. '<i></i><span>Заказать</span></span>'

@@ -976,7 +976,7 @@ $APPLICATION->AddHeadScript(SITE_TEMPLATE_PATH.'/bitrix/components/maxyss/measur
                                                    корзину выбранного оффера: пока карточка не готова, её не показываем,
                                                    иначе мелькала белая кнопка «В корзину» (css/newdesign-catalog.css). */
                                                 $buttonHTML ='<span class="small read_more1 to-order nd-buy-ph btn btn-default grey transition_bg transparent animate-load" data-event="jqm" 
-												data-param-form_id="TOORDER" data-name="toorder" data-autoload-product_name="" data-autoload-product_id="'.$arItem["ID"].'"><i></i>
+												data-param-form_id="TOORDER" data-name="toorder" data-autoload-product_name="'.htmlspecialcharsbx($arItem["NAME"]).'" data-autoload-product_id="'.$arItem["ID"].'"><i></i>
 												<span>'.(empty($arItem["PROPERTIES"]['IN_STOCK']['PROPERTY_VALUE_ID'])?'Заказать':'В корзину').'</span>
 												</span>';
 												
@@ -987,7 +987,9 @@ $APPLICATION->AddHeadScript(SITE_TEMPLATE_PATH.'/bitrix/components/maxyss/measur
                                                 ?>
 											<?//данный блок показывается в сохраненке - В корзину / Заказать?>
 										<?//file_put_contents($_SERVER['DOCUMENT_ROOT'].'/xxx2024555.txt', print_r($preopr_price1, 1));?>
+										<?if($preopr_price > 0):?>
 										<div> <?=$buttonHTML1?></div>
+										<?endif;?>
 										<div class="offer_buy_block buys_wrapp woffers">
 											<div class="counter_wrapp">
                                                 <div class="button_block wide">
