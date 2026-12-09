@@ -310,17 +310,22 @@ foreach ($PRODUCTS as $p) {
                 'DETAIL_TEXT' => $p['DETAIL_TEXT'],
                 'PREVIEW_TEXT_TYPE' => 'text',
                 'DETAIL_TEXT_TYPE' => 'html',
-                'PROPERTY_VALUES' => $propValues,
             ];
             $needPhotos = $forcePhotos || empty($element['PREVIEW_PICTURE']);
             if ($needPhotos && $photos) {
                 $upd['PREVIEW_PICTURE'] = $photos[0];
                 $upd['DETAIL_PICTURE'] = $photos[0];
-                $upd['PROPERTY_VALUES']['MORE_PHOTO'] = array_slice($photos, 1);
             }
             (new CIBlockElement)->Update($elementId, $upd);
-            /* Артикул = ID товара: без него плитка не показывает «Артикул». */
-            CIBlockElement::SetPropertyValuesEx($elementId, $iblockId, ['ARTICLE' => (string) $elementId]);
+            /* Свойства — только через SetPropertyValuesEx: Update() с PROPERTY_VALUES
+               затирает все свойства, которых нет в массиве (проверено 09.12.2026 —
+               так пропали бренд, характеристики и фото у товаров раздела). */
+            $propValues['ARTICLE'] = (string) $elementId;
+            $propValues['CML2_ARTICLE'] = (string) $elementId;
+            if ($needPhotos && $photos) {
+                $propValues['MORE_PHOTO'] = array_slice($photos, 1);
+            }
+            CIBlockElement::SetPropertyValuesEx($elementId, $iblockId, $propValues);
             if ($needPhotos && $photos) {
                 ndRememberFiles($iblockId, $elementId, $undo);
             }
@@ -380,8 +385,8 @@ foreach ($PRODUCTS as $p) {
             (new CIBlockElement)->Update((int) $offer['ID'], [
                 'NAME' => $p['NAME'],
                 'ACTIVE' => 'Y',
-                'PROPERTY_VALUES' => $offerProps,
             ]);
+            CIBlockElement::SetPropertyValuesEx((int) $offer['ID'], $skuIblockId, $offerProps);
         }
     } elseif ($apply) {
         $oe = new CIBlockElement;
