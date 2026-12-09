@@ -657,6 +657,12 @@ $APPLICATION->AddHeadScript(SITE_TEMPLATE_PATH.'/bitrix/components/maxyss/measur
 				<?if($arItem["OFFERS"]):?>
 					<?if(!empty($arItem['OFFERS_PROP'])):?>
 					<div class="article_block item-article" ></div>
+					<?else:?>
+					<?/* Товар с ТП без свойств выбора: JS артикул не подставляет, выводим сразу. */?>
+					<?$ndArt = $arItem["PROPERTIES"]["CML2_ARTICLE"]["VALUE"];?>
+					<?if($ndArt):?>
+					<div class="article_block item-article">Артикул: <?=htmlspecialcharsbx($ndArt)?></div>
+					<?endif;?>
 					<?endif;?>
 				<?else:?>
 					<?if ($isArticle): ?>

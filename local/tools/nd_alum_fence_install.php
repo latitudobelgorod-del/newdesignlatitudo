@@ -319,6 +319,8 @@ foreach ($PRODUCTS as $p) {
                 $upd['PROPERTY_VALUES']['MORE_PHOTO'] = array_slice($photos, 1);
             }
             (new CIBlockElement)->Update($elementId, $upd);
+            /* Артикул = ID товара: без него плитка не показывает «Артикул». */
+            CIBlockElement::SetPropertyValuesEx($elementId, $iblockId, ['ARTICLE' => (string) $elementId]);
             if ($needPhotos && $photos) {
                 ndRememberFiles($iblockId, $elementId, $undo);
             }
@@ -365,6 +367,7 @@ foreach ($PRODUCTS as $p) {
     $offerProps = [
         'CML2_LINK' => $elementId,
         'CML2_ARTICLE' => (string) $elementId,
+        'ARTICLE' => (string) $elementId,
     ];
     if (!empty($p['DLINA']) && $dlinaEnumId) {
         $offerProps['DLINA'] = $dlinaEnumId;       // «Длина, мм» — список
