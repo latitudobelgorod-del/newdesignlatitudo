@@ -1519,3 +1519,14 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active
         align-self: center;
     }
 }
+
+/* --- 12. увеличение фото у последней карточки списка — вверх ---------------
+   При наведении фото растёт в 3.4 раза от левого верхнего угла (origin 0 0) —
+   у последней строки низ увеличенного фото уходил за край списка, и он его
+   обрезал (Ирина, 09.12.2026, скриншот). У последней карточки растим вверх:
+   origin по нижнему краю, фото остаётся внутри списка. */
+@media (hover: hover) and (pointer: fine) {
+    html.nd-view-list .nd-sale-host .catalog_block > .item_block:not(:has(~ .item_block)) .image_wrapper_block .thumb img {
+        transform-origin: 0 100%;
+    }
+}
