@@ -136,6 +136,7 @@ else {
       предложения. Выбранное предложение берём так же, как ниже $actualItem.
       $goy не трогаем: он уходит в микроразметку товара. */
 $ndH1 = $goy;
+$ndArt = '';
 if (!empty($arResult['OFFERS'])) {
 	$ndOffer = isset($arResult['OFFERS'][$arResult['OFFERS_SELECTED']])
 		? $arResult['OFFERS'][$arResult['OFFERS_SELECTED']]
@@ -143,9 +144,14 @@ if (!empty($arResult['OFFERS'])) {
 	if (!empty($ndOffer['NAME'])) {
 		$ndH1 = $ndOffer['NAME'];
 	}
+	/* У товара с ТП без цены тема не дорисовывает артикул в заголовке (нет
+	   перерисовки предложения) — печатаем артикул товара сразу, 09.12.2026. */
+	if (empty($arResult['MIN_PRICE']['VALUE'])) {
+		$ndArt = (string) ($arResult['DISPLAY_PROPERTIES']['CML2_ARTICLE']['VALUE'] ?? '');
+	}
 }
 ?>
-<h1 id="pagetitle"><?=$ndH1?></h1>
+<h1 id="pagetitle"><?=$ndH1?><?if($ndArt !== ''):?><span class="nd-pd__article" role="button" tabindex="0" title="Скопировать артикул"><?=htmlspecialcharsbx($ndArt)?></span><?endif;?></h1>
 <div class="basket_props_block" id="bx_basket_div_<?=$arResult["ID"];?>" style="display: none;">
 	<?if (!empty($arResult['PRODUCT_PROPERTIES_FILL'])){
 		foreach ($arResult['PRODUCT_PROPERTIES_FILL'] as $propID => $propInfo){?>
@@ -1623,6 +1629,14 @@ if (!empty($arResult["PROPERTIES"]["ROTANG_COLOR"]["VALUE"])) {
 				
 				
 						</div>
+						<?/* Товар с ТП без цены: блок выше скрипт не раскрывает (нет цены) —
+						      кнопку «Заказать» печатаем сразу, иначе её не видно вовсе. */?>
+						<?if(empty($arResult['MIN_PRICE']['VALUE'])):?>
+						<div class="button_block wide nd-noprice-order">
+							<span class="btn-lg w_icons to-order btn btn-default white grey transition_bg transparent animate-load" data-event="jqm" data-param-form_id="TOORDER" data-name="toorder" data-autoload-product_name="<?=htmlspecialcharsbx($ndH1)?>" data-autoload-product_id="<?=(int) $arResult['ID']?>"><i></i><span>Заказать</span></span>
+							<div class="more_text">Вам нужен этот товар? Запросите актуальную информацию</div>
+						</div>
+						<?endif;?>
 					<?elseif($arResult["OFFERS"] && $arParams['TYPE_SKU'] != 'TYPE_1'):?>
 						<span class="btn btn-default btn-lg slide_offer transition_bg type_block"><i></i><span><?=GetMessage("MORE_TEXT_BOTTOM");?></span></span>
 					
