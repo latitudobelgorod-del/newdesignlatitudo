@@ -1159,7 +1159,11 @@
                         if (card.__ndT) return;
                         card.__ndT = setTimeout(function () {
                             card.__ndT = 0;
-                            if (!card.classList.contains(READY)) arrangeCard(card);
+                            /* РµРґРёРЅРёС†С‹ РјРѕРіСѓС‚ РїРѕСЏРІРёС‚СЊСЃСЏ РїРѕР·Р¶Рµ РіРѕС‚РѕРІРЅРѕСЃС‚Рё РєР°СЂС‚РѕС‡РєРё: РЅР° РґРµСЃРєС‚РѕРїРµ РёС…
+                               РЅР°РґРѕ РїРµСЂРµРЅРµСЃС‚Рё РІ СЃС‚СЂРѕРєСѓ С†РµРЅС‹, РёРЅР°С‡Рµ РѕРЅРё РїР°РґР°СЋС‚ РїРѕРґ С†РµРЅСѓ */
+                            var ndUnits = card.querySelector('.measure-unit-block');
+                            var ndMisplaced = !!ndUnits && !isMobile() && !ndUnits.closest('.nd-price-row');
+                            if (!card.classList.contains(READY) || ndMisplaced) arrangeCard(card);
                             syncState(card);
                         }, 60);
                     }).observe(card, {
@@ -1175,6 +1179,8 @@
     if (document.readyState !== 'loading') run();
     else document.addEventListener('DOMContentLoaded', run);
 
+    setTimeout(run, 150);
+    setTimeout(run, 350);
     setTimeout(run, 600);
     setTimeout(run, 1400);
     setTimeout(run, 2600);
