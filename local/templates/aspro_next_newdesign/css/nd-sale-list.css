@@ -1530,3 +1530,15 @@ html.nd-view-list .nd-sale-host.nd-sale-wide .sku_props .nd-sku--dlina li.active
         transform-origin: 0 100%;
     }
 }
+
+/* --- 13. плашки наличия в десктопном списке — с полями внутри --------------
+   Города подставлялись плашками с padding 0 2px (в широком списке 0 4px):
+   текст касался краёв (Ирина, 09.12.2026). Даём по 5 px по бокам и 1 px сверху/
+   снизу — плашка читается как ярлык, а не как подчёркнутый текст. */
+@media (min-width: 768px) {
+    html.nd-view-list .nd-sale-host.nd-sale-wide .image_wrapper_block .nd-badges .store-badge,
+    html.nd-view-list .nd-sale-host:not(.nd-sale-wide) .nd-badges .store-badge {
+        padding: 1px 5px !important;
+        border-radius: 4px;
+    }
+}
