@@ -256,10 +256,9 @@ var LtdCore = (function () {
     r.extraLines = r.extra.reduce(function (t, e) { return t.indexOf(e.x) < 0 ? t.concat([e.x]) : t; }, []).length;
     r.extraMeters = r.extra.reduce(function (t, e) { return t + e.seg[1] - e.seg[0]; }, 0);
     r.joistMeters += r.extraMeters;
-    if (s.lagLen > 0) {
-      r.lagPieces = lines.reduce(function (t, l) { return t + l.segs.reduce(function (u, q) { return u + ceil((q[1] - q[0]) / s.lagLen); }, 0); }, 0) +
-        r.extra.reduce(function (t, e) { return t + ceil((e.seg[1] - e.seg[0]) / s.lagLen); }, 0);
-    }
+    // Штук лаг - по общему метражу: обрезки одного отрезка идут на соседние линии и двойные лаги,
+    // поэтому ceil по каждому отрезку отдельно завышал количество вдвое на линиях длиннее лаги
+    if (s.lagLen > 0) r.lagPieces = ceil(r.joistMeters / s.lagLen);
 
     // Клипсы: пересечения доска × лага
     var cross = 0;
