@@ -131,7 +131,9 @@
       poly: function (L, W, a, b) { return [[0, 0], [L - a, 0], [L, b], [L, W], [0, W]]; } }
   };
   var plan = { shape: 'rect', on: [] };
-  function planMode() { var r = root.querySelector('input[name="lfcMode"]:checked'); return !!r && r.value === 'plan'; }
+  /* Что считаем: ограждение с перилами или глухой забор из панелей между бетонными столбами (11.12.2026). */
+  function kind() { var r = root.querySelector('input[name="lfcKind"]:checked'); return r && r.value === 'fence' ? 'fence' : 'rail'; }
+  function planMode() { if (kind() === 'fence') return false; var r = root.querySelector('input[name="lfcMode"]:checked'); return !!r && r.value === 'plan'; }
   /** Контур и стороны террасы; ошибка — { err, f } (поле формы). */
   function planGeo() {
     var sh = SHAPES[plan.shape], L = num($('lfcPL').value), W = num($('lfcPW').value), a = num($('lfcPa').value), b = num($('lfcPb').value), need = (sh.cut || []).length;
@@ -207,10 +209,10 @@
   var cur = { s: 0, type: 1, color: '', opt: {}, hSet: false }, excluded = {};
   function series() { return DATA.S[cur.s]; }
   /** Деталь серии нужного типа: сначала в цвет, потом без цвета, потом любая (цвет уточнит менеджер). */
-  function pick(kind, f, brandWide) {
-    var list = (series().p[kind] || []).filter(function (it) { return !f || f(it); });
+  function pick(cat, f, brandWide) {
+    var list = (series().p[cat] || []).filter(function (it) { return !f || f(it); });
     // нет в серии — у соседних серий той же марки (универсальное крепление балясин POLIVAN 24×24×30)
-    if (!list.length && brandWide) DATA.S.forEach(function (S) { if (S.b === series().b && S !== series()) list = list.concat((S.p[kind] || []).filter(function (it) { return !f || f(it); })); });
+    if (!list.length && brandWide) DATA.S.forEach(function (S) { if (S.b === series().b && S !== series()) list = list.concat((S.p[cat] || []).filter(function (it) { return !f || f(it); })); });
     if (!list.length) return null;
     var c = ce(cur.color);
     return list.find(function (it) { return ce(it[4]) === c; }) || list.find(function (it) { return !it[4]; }) || Object.assign([], list[0], { guess: true });
@@ -251,11 +253,11 @@
      убрана 26.10.2026 — юбки теперь всегда):
      столбы ДПК или бетонные блоки/стены: тогда считаются проёмы между блоками,
      перила крепятся к блокам, а в широком проёме — промежуточные столбы ДПК по шагу. */
-  function wallEnds() { return $('lfcEnds').value === 'walls'; }
+  function wallEnds() { return kind() === 'fence' || $('lfcEnds').value === 'walls'; }
   function opt(key) { var v = variants().find(function (x) { return x.key === key; }); return v ? (cur.opt[key] || v.def) : null; }
 
   /* ---------- Форма ---------- */
-  function brands() { var b = []; DATA.S.forEach(function (S) { if (b.indexOf(S.b) < 0) b.push(S.b); }); return b; }
+  function brands() { var b = [], fence = kind() === 'fence'; DATA.S.forEach(function (S) { if ((!fence || (S.p.panel || []).length) && b.indexOf(S.b) < 0) b.push(S.b); }); return b; }
   function fillBrands() { $('lfcBrand').innerHTML = brands().map(function (b) { return '<option' + (b === series().b ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join(''); }
   /* Серии марки — плитками, как подразделы в каталоге: картинка и название раздела из инфоблока (LFC_SECTIONS) */
   function secInfo(S) { return (window.LFC_SECTIONS || {})[S.id] || {}; }
@@ -264,6 +266,7 @@
     var b = series().b, html = '';
     DATA.S.forEach(function (S, i) {
       if (S.b !== b) return;
+      if (kind() === 'fence' && !(S.p.panel || []).length) return;
       var post = (S.p.post || [])[0], src = secInfo(S).img || (post && post[7]);
       html += '<label><input type="radio" name="lfcSeries" value="' + i + '"' + (i === cur.s ? ' checked' : '') + '><span>' +
         (src ? '<img src="' + esc(src) + '" alt="" loading="lazy">' : '<i></i>') + esc(seriesName(S)) + '</span></label>';
@@ -271,7 +274,8 @@
     $('lfcList').innerHTML = html;
   }
   function renderTypes() {
-    $('lfcTypes').innerHTML = TYPES.map(function (t) {
+    // «Глухое из панелей» — это забор: в ограждении его не показываем, в заборе остальные виды не нужны
+    $('lfcTypes').innerHTML = TYPES.filter(function (t) { return kind() === 'fence' ? t.panel : !t.panel; }).map(function (t) {
       return '<label><input type="radio" name="lfcType" value="' + t.id + '"' + (t.id === cur.type ? ' checked' : '') + '><span><img src="' + window.LFC_IMG + 'vid-' + t.id + '.jpg" alt="" loading="lazy">' + esc(t.label || t.name) + '</span></label>';
     }).join('');
   }
@@ -288,13 +292,34 @@
     }).join('');
   }
   function selectSeries(i) {
+    var fence = kind() === 'fence';
+    // забор собирается только из серии с панелями шип-паз
+    if (fence && !(DATA.S[i].p.panel || []).length) { var pi = panelSeries(); if (pi >= 0) i = pi; }
     cur.s = i; cur.opt = {}; excluded = {};
+    if (fence) { cur.type = 11; $('lfcEnds').value = 'walls'; }
     // у серии нет панелей шип-паз — вид «Глухое» недоступен, возвращаемся к вертикальным
-    if (ftype().panel && !(series().p.panel || []).length) { cur.type = 1; renderTypes(); }
+    else if (ftype().panel) cur.type = 1;
+    renderTypes();
     var r = rule(series());
     $('lfcStep').value = r.stepDef || r.step;
     if (!cur.hSet || !(num($('lfcH').value) > 0)) $('lfcH').value = Math.round(r.h * 1000); // свою высоту клиента при смене серии не сбрасываем
     fillBrands(); renderList(); fillColors(); fillOpts(); render();
+  }
+  /* Переключение «Ограждение / Забор»: забор сразу включает глухие панели и бетонные столбы по краям,
+     ограждение возвращает прежние виды и столбы ДПК. */
+  function setKind(v) {
+    var fence = v === 'fence';
+    if (fence) {
+      cur.type = 11;
+      var pi = panelSeries();
+      if (pi >= 0 && !(series().p.panel || []).length) return selectSeries(pi);
+      $('lfcEnds').value = 'walls';
+    } else {
+      if (cur.type === 11) cur.type = 1;
+      $('lfcEnds').value = 'posts';
+    }
+    renderTypes();
+    selectSeries(cur.s);
   }
 
   /* ---------- Расчёт ---------- */
@@ -423,12 +448,12 @@
     // перила, поручни, подбалясенники
     var top = opt('top');
     rails.forEach(function (rl, i) {
-      var kind = rl[0], rows = rl[1], f = null;
+      var rk = rl[0], rows = rl[1], f = null;
       if (rl[2] === 'top') f = function (it) { return top === 'fig' ? has(it, 'fig') : !has(it, 'fig'); };
       if (rl[2] === 'bottom') f = function (it) { return !has(it, 'fig'); };
-      var it = pick(kind, f);
-      var what = kind === 'bottom' ? 'подбалясенник' : rl[2] === 'bottom' ? 'нижние перила' : rl[2] === 'top' ? 'верхние перила' : rows === 2 ? 'верх и низ' : 'верх';
-      row('rail' + i, it, rows * railsFor(it), 'Нужно ' + rows * spans + ' ' + plural(rows * spans, 'отрезок', 'отрезка', 'отрезков') + ' по ' + cTxt + ' мм (' + what + ')' + railNote(it, kind === 'bottom' ? 'подбалясенника' : 'перилины'));
+      var it = pick(rk, f);
+      var what = rk === 'bottom' ? 'подбалясенник' : rl[2] === 'bottom' ? 'нижние перила' : rl[2] === 'top' ? 'верхние перила' : rows === 2 ? 'верх и низ' : 'верх';
+      row('rail' + i, it, rows * railsFor(it), 'Нужно ' + rows * spans + ' ' + plural(rows * spans, 'отрезок', 'отрезка', 'отрезков') + ' по ' + cTxt + ' мм (' + what + ')' + railNote(it, rk === 'bottom' ? 'подбалясенника' : 'перилины'));
     });
     // двойные перила: ещё один ряд прямоугольных перил посередине
     if (T.mid) {
@@ -597,17 +622,22 @@
   var last = null;
   function render() {
     root.querySelectorAll('.ltd-field[data-f]').forEach(function (f) { f.classList.remove('is-bad'); var e = f.querySelector('.ltd-err'); if (e) e.textContent = ''; });
-    var R = rule(series());
+    var R = rule(series()), fence = kind() === 'fence';
+    // забор: глухие панели между бетонными столбами, без схемы террасы и выбора вида
+    $('lfcModeBox').style.display = fence ? 'none' : ''; $('lfcTypesBox').style.display = fence ? 'none' : '';
+    $('lfcStep1Title').textContent = fence ? 'Забор' : 'Ограждение';
+    $('lfcStep2Title').textContent = fence ? 'Серия забора' : 'Серия ограждения';
+    $('lfcHLabel').textContent = fence ? 'Высота забора, мм' : 'Высота ограждения, мм';
     // по схеме террасы: вместо длины и «По краям» — форма, размеры и стороны; по краям всегда столбы ДПК
     var pm = planMode(), P = pm ? planGeo() : null;
     $('lfcPlanBox').hidden = !pm; $('lfcPlanFig').hidden = !pm;
-    $('lfcEndsField').style.display = pm ? 'none' : '';
+    $('lfcEndsField').style.display = (pm || fence) ? 'none' : '';
     root.querySelector('.ltd-field[data-f="L"]').style.display = pm ? 'none' : '';
     if (pm) renderPlanForm(P);
     var np = !pm && wallEnds();
     $('lfcNField').style.display = np ? '' : 'none';
     $('lfcLLabel').textContent = np ? 'Ширина проёма, м' : 'Длина ограждения, пог. м';
-    $('lfcStepHint').textContent = np ? 'Ширина проёма — в свету, между бетонными блоками или стенами. Перила крепятся к блокам; если проём шире шага, внутри ставятся столбы ДПК. Шаг — не больше ' + fmt(R.step) + ' м для этой серии. Высота — от основания до верха перил, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.' : 'Шаг — по осям столбов, не больше ' + fmt(R.step) + ' м для этой серии' + (R.stepDef ? ', рекомендуемый ' + fmt(R.stepDef) + ' м' : '') + '. Калькулятор делит длину на равные секции. Высота — от основания до верха перил, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.';
+    $('lfcStepHint').textContent = np ? 'Ширина проёма — в свету, между бетонными столбами или стенами. Если проём шире шага, внутри ставятся столбы ДПК. Шаг — не больше ' + fmt(R.step) + ' м для этой серии. Высота — от основания до верха, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.' : 'Шаг — по осям столбов, не больше ' + fmt(R.step) + ' м для этой серии' + (R.stepDef ? ', рекомендуемый ' + fmt(R.stepDef) + ' м' : '') + '. Калькулятор делит длину на равные секции. Высота — от основания до верха перил, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.';
     var r = calc(), out = $('lfcOut');
     if (pm && P && !P.err) drawPlan(P, r.bad ? null : r);
     if (r.bad) {
@@ -626,7 +656,7 @@
       : 'Столбов <b>' + r.N + '</b>' + (r.small ? ' (' + r.big + ' больших, ' + r.small + ' малых)' : '') + (r.pm ? ' · ' + r.runs.length + ' ' + plural(r.runs.length, 'сторона', 'стороны', 'сторон') + (r.P.open ? '' : ', контур замкнут') + (r.P.corners.length ? ' · ' + plural(r.P.corners.length, 'угол', 'угла', 'углов').replace(/^/, r.P.corners.length + ' ') + (r.P.corners.some(function (k) { return k.turn; }) ? ', не под 90° — ' + r.P.corners.filter(function (k) { return k.turn; }).length : '') : '') : ' · шаг ' + fmt(Math.round(r.axis * 1000)) + ' мм') + ' · ' + fill + ' на секцию';
     $('lfcRules').innerHTML = '<b>Как считаем ' + esc(seriesName(S)) + '</b>' + esc((r.R.note || '').replace(r.PN ? /;\s*под нижними перилами — подпорка/ : /^$/, '')) +
       (r.pm ? ' По схеме террасы: каждая отмеченная сторона делится на равные секции с шагом не больше заданного; на углах между отмеченными сторонами — один общий столб' + (r.P.open ? ', на свободных концах — свои столбы' : '') + '. На углах 90° перила подходят к соседним граням углового столба — крепёж обычный; на углах не под 90° концы перил — на поворотном крепеже серии (нет в каталоге — подберёт менеджер).' : '') +
-      (r.noPosts ? ' Установка в проём между бетонными блоками или стенами: перила крепятся к блокам — анкеры и уголки подберёт менеджер.' + (r.k > 1 ? ' Проём шире ' + fmt(r.R.step) + ' м, поэтому внутри ' + (r.k - 1) + ' ' + plural(r.k - 1, 'промежуточный столб', 'промежуточных столба', 'промежуточных столбов') + ' ДПК: ' + r.k + ' ' + plural(r.k, 'секция', 'секции', 'секций') + ' по ' + fmt(Math.round(r.c * 1000)) + ' мм, столбы крепятся к основанию, на каждом — юбка.' : ' Столбов ДПК, крышек, юбок и креплений столбов в смете нет.') : '') +
+      (r.noPosts ? ' Установка в проём между бетонными столбами или стенами: крепёж к основанию (анкеры и уголки) подберёт менеджер.' + (r.k > 1 ? ' Проём шире ' + fmt(r.R.step) + ' м, поэтому внутри ' + (r.k - 1) + ' ' + plural(r.k - 1, 'промежуточный столб', 'промежуточных столба', 'промежуточных столбов') + ' ДПК: ' + r.k + ' ' + plural(r.k, 'секция', 'секции', 'секций') + ' по ' + fmt(Math.round(r.c * 1000)) + ' мм, столбы крепятся к основанию, на каждом — юбка.' : ' Столбов ДПК, крышек, юбок и креплений столбов в смете нет.') : '') +
       (Math.abs(r.H - r.R.h) >= 0.001 ? ' Высота задана своя — ' + fmt(Math.round(r.H * 1000)) + ' мм вместо ' + fmt(Math.round(r.R.h * 1000)) + ' мм по правилам серии: длины столбов и балясин пересчитаны под неё, проверьте с менеджером.' : '') +
       (r.R.alt && !r.small && !r.noPosts ? ' Выбраны только большие столбы: малые не ставятся, подпорки под нижний подбалясенник режутся из обрезков.' : '') +
       (r.PN ? ' Вид «' + esc(r.T.name) + '»: заборные панели шип-паз EasyDecking (рабочая ширина ' + fmt(PANEL_W * 1000) + ' мм) кладутся друг на друга между столбами, концами — в алюминиевые П-профили на столбах, сверху — перила. В секции ' + r.PN.n + ' ' + plural(r.PN.n, 'панель', 'панели', 'панелей') + ' в высоту, ' + (r.PN.rip > 0.005 ? 'верхняя подрезается по ширине на ' + fmt(Math.round(r.PN.rip * 1000)) + ' мм' : 'зазор под нижней панелью ≈ ' + fmt(Math.round(r.PN.gap * 1000)) + ' мм') + '. Длину панели (2210 или 3010 мм) калькулятор выбирает ту, что выходит дешевле с учётом распила.' :
@@ -675,7 +705,7 @@
     var url = window.LFC_LEAD_URL;
     if (!url || !last || !window.BX || !BX.bitrix_sessid) return;
     var r = last.r, S = r.S, params = [
-      r.noPosts ? 'Ограждение: ' + r.nOpen + ' ' + plural(r.nOpen, 'проём', 'проёма', 'проёмов') + ' по ' + fmt(r.L) + ' м между бетонными блоками или стенами, ' + (r.k > 1 ? 'промежуточных столбов ДПК ' + (r.k - 1) + ' на проём' : 'без столбов ДПК') + ', высота ' + fmt(Math.round(r.H * 1000)) + ' мм'
+      r.noPosts ? (kind() === 'fence' ? 'Забор' : 'Ограждение') + ': ' + r.nOpen + ' ' + plural(r.nOpen, 'проём', 'проёма', 'проёмов') + ' по ' + fmt(r.L) + ' м между бетонными столбами или стенами, ' + (r.k > 1 ? 'промежуточных столбов ДПК ' + (r.k - 1) + ' на проём' : 'без столбов ДПК') + ', высота ' + fmt(Math.round(r.H * 1000)) + ' мм'
         : r.pm ? 'Ограждение по схеме террасы: ' + SHAPES[plan.shape].n.replace(/­/g, '').toLowerCase() + ' ' + fmt(r.P.L) + '×' + fmt(r.P.W) + ' м, стороны ' +
           r.P.sides.map(function (s, i) { return plan.on[i] ? (i + 1) + ' (' + fmt(s.len, 2) + ' м)' : ''; }).filter(Boolean).join(', ') + ' — всего ' + fmt(r.L, 2) + ' пог. м, высота ' + fmt(Math.round(r.H * 1000)) + ' мм'
         : 'Ограждение: ' + fmt(r.L) + ' пог. м, высота ' + fmt(Math.round(r.H * 1000)) + ' мм, шаг столбов ' + fmt(Math.round(r.axis * 1000)) + ' мм',
@@ -713,6 +743,7 @@
   });
   $('lfcForm').addEventListener('change', function (ev) {
     var t = ev.target;
+    if (t.name === 'lfcKind') { setKind(t.value); return; }
     if (t.name === 'lfcShape') { plan.shape = t.value; plan.on = []; }   // новая форма — все стороны снова с ограждением
     if (t.hasAttribute && t.hasAttribute('data-side')) plan.on[+t.getAttribute('data-side')] = t.checked;
     if (t.id === 'lfcEnds' || t.name === 'lfcMode' || t.name === 'lfcShape' || t.hasAttribute('data-side')) render();
@@ -735,7 +766,11 @@
   var qt = +new URLSearchParams(location.search).get('type');
   if (qt && TYPES.some(function (t) { return t.id === qt; })) {
     cur.type = qt;
-    if (ftype().panel && !(DATA.S[start].p.panel || []).length && panelSeries() >= 0) start = panelSeries();
+    // ссылка из карточки заборной панели (?type=11) открывает калькулятор сразу в режиме «Забор»
+    if (ftype().panel) {
+      var kr = root.querySelector('input[name="lfcKind"][value="fence"]'); if (kr) kr.checked = true;
+      if (panelSeries() >= 0) start = panelSeries();
+    }
   }
   renderTypes();
   renderShapes();

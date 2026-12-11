@@ -35,15 +35,23 @@ foreach (['css/newdesign-terrace-calc.css', 'css/newdesign-fence-calc.css'] as $
 }
 ?>
 <div class="ltd-calc lfc" id="lfcCalc">
-  <p class="ltd-lead">Укажите длину ограждения в погонных метрах — или форму и размеры террасы и отметьте стороны, где нужно ограждение. Выберите высоту, вид ограждения и серию из каталога: калькулятор расставит столбы, посчитает перила, балясины, крепёж, крышки и соберёт смету по ценам сайта.</p>
+  <p class="ltd-lead">Выберите, что считаем: ограждение с перилами или глухой забор из панелей между бетонными столбами. Для ограждения укажите длину в погонных метрах или форму и размеры террасы и отметьте стороны, где оно нужно. Калькулятор расставит столбы, посчитает панели или балясины, перила, крепёж, крышки и соберёт смету по ценам сайта.</p>
 
   <div class="ltd-grid">
     <form class="ltd-form" id="lfcForm" novalidate>
       <section class="ltd-step">
-        <div class="ltd-step-h"><b>1</b>Ограждение</div>
+        <div class="ltd-step-h"><b>1</b><span id="lfcStep1Title">Ограждение</span></div>
+        <?/* 11.12.2026 (Ирина): на входе выбор «Ограждение / Забор». Забор — глухие панели шип-паз
+             между бетонными столбами или стенами; остальные виды и схема террасы — только у ограждения. */?>
+        <div class="ltd-field"><span>Что считаем</span>
+          <div class="ltd-tiles lfc-kind" role="radiogroup" aria-label="Что считаем">
+            <label><input type="radio" name="lfcKind" value="rail" checked><span><svg viewBox="0 0 48 34" aria-hidden="true"><path d="M3 24h42M7 12v18M24 12v18M41 12v18M7 15h34"/></svg>Ограждение</span></label>
+            <label><input type="radio" name="lfcKind" value="fence"><span><svg viewBox="0 0 48 34" aria-hidden="true"><path d="M4 10h40v16H4zM4 15h40M4 20h40M14 10v16M24 10v16M34 10v16"/></svg>Забор</span></label>
+          </div>
+        </div>
         <?/* 23.10.2026 (менеджеры через Ирину): кроме длины в погонных метрах — по схеме террасы: форма как в калькуляторе
              террасы, стороны с ограждением включаются кликом на плане или галочкой. */?>
-        <div class="ltd-field"><span>Как считать</span>
+        <div class="ltd-field" id="lfcModeBox"><span>Как считать</span>
           <div class="ltd-tiles lfc-mode" role="radiogroup" aria-label="Как считать ограждение">
             <label><input type="radio" name="lfcMode" value="len" checked><span><svg viewBox="0 0 48 34" aria-hidden="true"><path d="M3 24h42M7 12v18M24 12v18M41 12v18M7 15h34"/></svg>По длине, пог. м</span></label>
             <label><input type="radio" name="lfcMode" value="plan"><span><svg viewBox="0 0 48 34" aria-hidden="true"><path d="M4 5h26v10h14v14H4z"/></svg>По схеме террасы</span></label>
@@ -66,7 +74,7 @@ foreach (['css/newdesign-terrace-calc.css', 'css/newdesign-fence-calc.css'] as $
         </div>
         <label class="ltd-field" id="lfcEndsField"><span>По краям</span><select class="iks-ignore" id="lfcEnds">
           <option value="posts" selected>столбы ДПК</option>
-          <option value="walls">блоки или стены</option>
+          <option value="walls">бетонные столбы или стены</option>
         </select></label>
         <div class="ltd-row2">
           <label class="ltd-field" data-f="L"><span id="lfcLLabel">Длина ограждения, пог. м</span><input type="number" id="lfcL" inputmode="decimal" min="0.5" max="500" step="0.1" value="6"><em class="ltd-err"></em></label>
@@ -74,16 +82,16 @@ foreach (['css/newdesign-terrace-calc.css', 'css/newdesign-fence-calc.css'] as $
         </div>
         <div class="ltd-row2">
           <label class="ltd-field" data-f="N" id="lfcNField" style="display:none"><span>Количество проёмов</span><input type="number" id="lfcN" inputmode="numeric" min="1" max="100" step="1" value="1"><em class="ltd-err"></em></label>
-          <label class="ltd-field" data-f="H"><span>Высота ограждения, мм</span><input type="number" id="lfcH" inputmode="numeric" min="600" max="1500" step="10" value="1100"><em class="ltd-err"></em></label>
+          <label class="ltd-field" data-f="H"><span id="lfcHLabel">Высота ограждения, мм</span><input type="number" id="lfcH" inputmode="numeric" min="600" max="1500" step="10" value="1100"><em class="ltd-err"></em></label>
         </div>
         <small class="ltd-hint" id="lfcStepHint"></small>
-        <div class="ltd-field"><span>Вид ограждения</span>
+        <div class="ltd-field" id="lfcTypesBox"><span>Вид ограждения</span>
           <div class="ltd-tiles lfc-types" role="radiogroup" aria-label="Вид ограждения" id="lfcTypes"></div>
         </div>
       </section>
 
       <section class="ltd-step">
-        <div class="ltd-step-h"><b>2</b>Серия ограждения</div>
+        <div class="ltd-step-h"><b>2</b><span id="lfcStep2Title">Серия ограждения</span></div>
         <label class="ltd-field"><span>Производитель</span><select class="iks-ignore" id="lfcBrand"></select></label>
         <div class="ltd-tiles lfc-series" role="radiogroup" aria-label="Серии ограждений" id="lfcList"></div>
         <label class="ltd-field"><span>Цвет</span><select class="iks-ignore" id="lfcColor"></select></label>
