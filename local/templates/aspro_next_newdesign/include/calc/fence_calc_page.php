@@ -82,6 +82,8 @@ foreach (['css/newdesign-terrace-calc.css', 'css/newdesign-fence-calc.css'] as $
           <option value="edges" selected>только по краям</option>
           <option value="all">на каждом стыке секций</option>
         </select></label>
+        <?/* Ширина бетонного столба нужна, чтобы посчитать просвет секции между столбами (11.12.2026). */?>
+        <label class="ltd-field" data-f="IW" id="lfcConcreteWBox" style="display:none"><span>Ширина бетонного столба, мм</span><input type="number" id="lfcConcreteW" inputmode="numeric" min="50" max="400" step="10" value="100"><em class="ltd-err"></em></label>
         <div class="ltd-row2">
           <label class="ltd-field" data-f="L"><span id="lfcLLabel">Длина ограждения, пог. м</span><input type="number" id="lfcL" inputmode="decimal" min="0.5" max="500" step="0.1" value="6"><em class="ltd-err"></em></label>
           <label class="ltd-field" data-f="step"><span>Шаг столбов, м</span><input type="number" id="lfcStep" inputmode="decimal" min="0.5" step="0.05" value="1.5"><em class="ltd-err"></em></label>

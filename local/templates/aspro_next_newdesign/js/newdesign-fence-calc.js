@@ -331,6 +331,8 @@
     var pm = planMode(), P = pm ? planGeo() : null;
     // юбки на столбы ставим всегда (Ирина, 26.10.2026: галочку «Юбки на столбы» убрали)
     var skirtOn = true, noPosts = !pm && wallEnds(), nOpen = Math.round(num($('lfcN').value));
+    // бетонные столбы на каждом стыке: их ширина задаёт просвет секции
+    var concAll = noPosts && concreteAll(), iw = concAll ? num($('lfcConcreteW').value) / 1000 : 0;
     var bad = {};
     if (pm) {
       // по схеме террасы: длина — сумма отмеченных сторон, по краям всегда столбы ДПК
@@ -344,6 +346,13 @@
     } else if (!(L >= 0.5 && L <= 500)) bad.L = 'От 0,5 до 500 м';
     if (!(step >= 0.5)) bad.step = 'Не меньше 0,5 м';
     else if (step > R.step + EPS) bad.step = 'Не больше ' + fmt(R.step) + ' м для этой серии';
+    if (concAll && !bad.L && !bad.step) {
+      if (!(iw >= 0.05 && iw <= 0.4)) bad.IW = 'От 50 до 400 мм';
+      else {
+        var kCheck = Math.max(1, ceil(L / step));
+        if ((L - (kCheck - 1) * iw) / kCheck < 0.1) bad.IW = 'Слишком широкий для такого проёма';
+      }
+    }
     var size = opt('post') || postSizes()[0];
     var post = pick('post', function (it) { return !has(it, 'small') && (!size || it[3] === size); });
     var postW = (post && post[2] || 3000) / 1000;
@@ -356,13 +365,13 @@
 
     // секции: каждый прямой участок делим поровну с шагом не больше заданного; участок один (длина в пог. м)
     // или по стороне на каждую отмеченную сторону террасы. runs — участки: len, spans, axis, c (просвет секции)
-    var runs = [], k = 1, spans, N, nSmall = 0, concAll = noPosts && concreteAll();
+    var runs = [], k = 1, spans, N, nSmall = 0;
     if (noPosts) {
       // проём между блоками: узкий — одна секция во всю ширину без столбов ДПК; шире шага серии —
       // внутри промежуточные столбы ДПК, k секций по ≤ шага (Ирина, 22.10.2026: на 6 м без столба нельзя)
       k = Math.max(1, ceil(L / step)); spans = nOpen * k;
-      var cw = (L - (k - 1) * pw) / k;
-      runs.push({ len: L, spans: spans, c: cw, axis: cw + pw });
+      var iwS = concAll ? iw : pw, cw = (L - (k - 1) * iwS) / k;
+      runs.push({ len: L, spans: spans, c: cw, axis: cw + iwS });
       // бетонные столбы на каждом стыке (11.12.2026): промежуточные уже не ДПК, в смету их не берём
       N = concAll ? 0 : nOpen * (k - 1);
     } else {
@@ -420,7 +429,7 @@
     var cTxt = rng(function (u) { return Math.round(u.c * 1000); }, 0);
     // все отрезки (секции) с их просветами — для раскроя перил
     var cuts = []; runs.forEach(function (u) { for (var s = 0; s < u.spans; s++) cuts.push(u.c); });
-    var r = { S: S, R: R, T: T, L: L, H: H, skirtOn: skirtOn, k: k, nOpen: nOpen, noPosts: noPosts, concreteAll: concAll, step: step, spans: spans, axis: axis, c: c, N: N, big: big, small: nSmall, pw: pw,
+    var r = { S: S, R: R, T: T, L: L, H: H, skirtOn: skirtOn, k: k, nOpen: nOpen, noPosts: noPosts, concreteAll: concAll, step: step, spans: spans, axis: axis, c: c, N: N, big: big, small: nSmall, pw: pw, pillarW: concAll ? iw : pw,
       nb: nb, nsup: nsup, alu: alu, bw: bw, size: size, railH: railH, botY: botY, topY: topY, y0: y0, y1: y1, segs: segs, rows: [], PN: PN, rails: rails,
       pm: pm, P: P, runs: runs, main: main, cTxt: cTxt, nbTxt: rng(function (u) { return u.nb; }), segTxt: rng(function (u) { return u.segs.length; }) };
 
@@ -566,7 +575,7 @@
   function draw(r) {
     // по схеме террасы показываем секции самой длинной из отмеченных сторон
     var VW = 640, VH = 300, show = r.noPosts ? Math.min(r.k, 6) : Math.min(r.main.spans, 4), H = r.H, padL = 30, padR = 20, padT = 46, padB = 52;
-    var widthM = show * r.axis + r.pw, sc = Math.min((VW - padL - padR) / widthM, (VH - padT - padB) / H);
+    var widthM = show * r.axis + r.pillarW, sc = Math.min((VW - padL - padR) / widthM, (VH - padT - padB) / H);
     var x0 = padL + (VW - padL - padR - widthM * sc) / 2, yB = VH - padB, X = function (m) { return x0 + m * sc; }, Y = function (m) { return yB - m * sc; };
     var o = '<rect x="0" y="0" width="' + VW + '" height="' + VH + '" fill="var(--ltd-panel)"/>';
     o += '<line x1="' + (x0 - 12) + '" y1="' + yB + '" x2="' + (X(widthM) + 12) + '" y2="' + yB + '" stroke="var(--ltd-muted)" stroke-width="1.5"/>';
@@ -601,7 +610,7 @@
     // столбы (у Террапола Классик через один малые — ниже, под перила)
     for (var p = 0; p <= show; p++) {
       // проём без стоек ДПК: по краям бетонные блоки или стены; при «бетонных на каждом стыке» — все столбы бетонные
-      if (r.noPosts && (r.concreteAll || p === 0 || p === r.k)) { o += '<rect x="' + X(p * r.axis) + '" y="' + Y(H + 0.1) + '" width="' + (r.pw * sc) + '" height="' + ((H + 0.1) * sc) + '" fill="var(--ltd-muted)" opacity=".45"/>'; continue; }
+      if (r.noPosts && (r.concreteAll || p === 0 || p === r.k)) { o += '<rect x="' + X(p * r.axis) + '" y="' + Y(H + 0.1) + '" width="' + (r.pillarW * sc) + '" height="' + ((H + 0.1) * sc) + '" fill="var(--ltd-muted)" opacity=".45"/>'; continue; }
       var isSmall = r.R.alt && r.small && p % 2 === 1, px = p * r.axis, w = isSmall ? 0.07 : r.pw, ph = isSmall ? topY - railH : H;
       o += '<rect x="' + X(px + (r.pw - w) / 2) + '" y="' + Y(ph) + '" width="' + (w * sc) + '" height="' + (ph * sc) + '" fill="var(--ltd-joist)"/>';
       if (!isSmall) o += '<rect x="' + (X(px) - 3) + '" y="' + (Y(H) - 5) + '" width="' + (r.pw * sc + 6) + '" height="6" rx="1.5" fill="var(--ltd-joist)"/>';
@@ -640,8 +649,9 @@
     if (pm) renderPlanForm(P);
     var np = !pm && wallEnds(), ca = concreteAll();
     $('lfcNField').style.display = np ? '' : 'none';
+    $('lfcConcreteWBox').style.display = ca ? '' : 'none';
     $('lfcLLabel').textContent = np ? 'Ширина проёма, м' : 'Длина ограждения, пог. м';
-    $('lfcStepHint').textContent = np ? (ca ? 'Ширина проёма — в свету, между бетонными столбами или стенами. Бетонные столбы стоят на каждом стыке секций: проём делится на секции с шагом не больше ' + fmt(R.step) + ' м, стоек ДПК нет. Высота — от основания до верха, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.' : 'Ширина проёма — в свету, между бетонными столбами или стенами. Если проём шире шага, внутри ставятся столбы ДПК. Шаг — не больше ' + fmt(R.step) + ' м для этой серии. Высота — от основания до верха, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.') : 'Шаг — по осям столбов, не больше ' + fmt(R.step) + ' м для этой серии' + (R.stepDef ? ', рекомендуемый ' + fmt(R.stepDef) + ' м' : '') + '. Калькулятор делит длину на равные секции. Высота — от основания до верха перил, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.';
+    $('lfcStepHint').textContent = np ? (ca ? 'Ширина проёма — в свету, между бетонными столбами или стенами. Бетонные столбы стоят на каждом стыке секций, их ширина — из поля выше: от неё зависит просвет секции. Шаг — не больше ' + fmt(R.step) + ' м, стоек ДПК нет. Высота — от основания до верха, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.' : 'Ширина проёма — в свету, между бетонными столбами или стенами. Если проём шире шага, внутри ставятся столбы ДПК. Шаг — не больше ' + fmt(R.step) + ' м для этой серии. Высота — от основания до верха, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.') : 'Шаг — по осям столбов, не больше ' + fmt(R.step) + ' м для этой серии' + (R.stepDef ? ', рекомендуемый ' + fmt(R.stepDef) + ' м' : '') + '. Калькулятор делит длину на равные секции. Высота — от основания до верха перил, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.';
     var r = calc(), out = $('lfcOut');
     if (pm && P && !P.err) drawPlan(P, r.bad ? null : r);
     if (r.bad) {
@@ -662,7 +672,7 @@
       (r.pm ? ' По схеме террасы: каждая отмеченная сторона делится на равные секции с шагом не больше заданного; на углах между отмеченными сторонами — один общий столб' + (r.P.open ? ', на свободных концах — свои столбы' : '') + '. На углах 90° перила подходят к соседним граням углового столба — крепёж обычный; на углах не под 90° концы перил — на поворотном крепеже серии (нет в каталоге — подберёт менеджер).' : '') +
       (r.noPosts ? ' Установка между бетонными столбами или стенами: крепёж к основанию (анкеры и уголки) подберёт менеджер.' +
         (r.concreteAll
-          ? (r.k > 1 ? ' Бетонные столбы на каждом стыке секций: ' + (r.k - 1) + ' ' + plural(r.k - 1, 'промежуточный столб', 'промежуточных столба', 'промежуточных столбов') + ' на проём, ' + r.k + ' ' + plural(r.k, 'секция', 'секции', 'секций') + ' по ' + fmt(Math.round(r.c * 1000)) + ' мм.' : '') + ' Бетонные столбы ставит клиент, в смету они не входят; стоек ДПК, крышек, юбок и креплений столбов в смете нет.'
+          ? (r.k > 1 ? ' Бетонные столбы на каждом стыке секций: ' + (r.k - 1) + ' ' + plural(r.k - 1, 'промежуточный столб', 'промежуточных столба', 'промежуточных столбов') + ' на проём, ' + r.k + ' ' + plural(r.k, 'секция', 'секции', 'секций') + ' по ' + fmt(Math.round(r.c * 1000)) + ' мм. Просвет секции — проём минус ширина бетонных столбов, поровну на секции.' : '') + ' Бетонные столбы шириной ' + fmt(Math.round(r.pillarW * 1000)) + ' мм ставит клиент, в смету они не входят; стоек ДПК, крышек, юбок и креплений столбов в смете нет.'
           : (r.k > 1 ? ' Проём шире ' + fmt(r.R.step) + ' м, поэтому внутри ' + (r.k - 1) + ' ' + plural(r.k - 1, 'промежуточный столб', 'промежуточных столба', 'промежуточных столбов') + ' ДПК: ' + r.k + ' ' + plural(r.k, 'секция', 'секции', 'секций') + ' по ' + fmt(Math.round(r.c * 1000)) + ' мм, столбы крепятся к основанию, на каждом — юбка.' : ' Столбов ДПК, крышек, юбок и креплений столбов в смете нет.')) : '') +
       (Math.abs(r.H - r.R.h) >= 0.001 ? ' Высота задана своя — ' + fmt(Math.round(r.H * 1000)) + ' мм вместо ' + fmt(Math.round(r.R.h * 1000)) + ' мм по правилам серии: длины столбов и балясин пересчитаны под неё, проверьте с менеджером.' : '') +
       (r.R.alt && !r.small && !r.noPosts ? ' Выбраны только большие столбы: малые не ставятся, подпорки под нижний подбалясенник режутся из обрезков.' : '') +
@@ -712,7 +722,7 @@
     var url = window.LFC_LEAD_URL;
     if (!url || !last || !window.BX || !BX.bitrix_sessid) return;
     var r = last.r, S = r.S, params = [
-      r.noPosts ? (kind() === 'fence' ? 'Забор' : 'Ограждение') + ': ' + r.nOpen + ' ' + plural(r.nOpen, 'проём', 'проёма', 'проёмов') + ' по ' + fmt(r.L) + ' м между бетонными столбами или стенами, ' + (r.k > 1 ? (r.concreteAll ? 'бетонные столбы на каждом стыке (' + (r.k - 1) + ' промежуточных на проём)' : 'промежуточных столбов ДПК ' + (r.k - 1) + ' на проём') : (r.concreteAll ? 'без промежуточных столбов, бетонные по краям' : 'без столбов ДПК')) + ', высота ' + fmt(Math.round(r.H * 1000)) + ' мм'
+      r.noPosts ? (kind() === 'fence' ? 'Забор' : 'Ограждение') + ': ' + r.nOpen + ' ' + plural(r.nOpen, 'проём', 'проёма', 'проёмов') + ' по ' + fmt(r.L) + ' м между бетонными столбами или стенами, ' + (r.k > 1 ? (r.concreteAll ? 'бетонные столбы на каждом стыке (' + (r.k - 1) + ' промежуточных на проём, ширина ' + Math.round(r.pillarW * 1000) + ' мм)' : 'промежуточных столбов ДПК ' + (r.k - 1) + ' на проём') : (r.concreteAll ? 'без промежуточных столбов, бетонные по краям' : 'без столбов ДПК')) + ', высота ' + fmt(Math.round(r.H * 1000)) + ' мм'
         : r.pm ? 'Ограждение по схеме террасы: ' + SHAPES[plan.shape].n.replace(/­/g, '').toLowerCase() + ' ' + fmt(r.P.L) + '×' + fmt(r.P.W) + ' м, стороны ' +
           r.P.sides.map(function (s, i) { return plan.on[i] ? (i + 1) + ' (' + fmt(s.len, 2) + ' м)' : ''; }).filter(Boolean).join(', ') + ' — всего ' + fmt(r.L, 2) + ' пог. м, высота ' + fmt(Math.round(r.H * 1000)) + ' мм'
         : 'Ограждение: ' + fmt(r.L) + ' пог. м, высота ' + fmt(Math.round(r.H * 1000)) + ' мм, шаг столбов ' + fmt(Math.round(r.axis * 1000)) + ' мм',
