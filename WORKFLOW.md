@@ -88,6 +88,9 @@ rm -rf bitrix/cache bitrix/managed_cache bitrix/stack_cache bitrix/html_pages
 
 Порядок развёртывания с нуля — раздел 5.
 
+**Новый сотрудник и новая машина с нуля:** выдача доступов (GitHub, SSH, админка),
+полный порядок развёртывания и готовый текст для Клода - в `docs/ONBOARDING.md`.
+
 ## 5. Развернуть локалку с нуля
 
 1. `git clone` репозитория в `<OSPanel>/home/latitudo-newdesign.loc`.
