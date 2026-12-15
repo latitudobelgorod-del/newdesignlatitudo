@@ -2,7 +2,6 @@
    здесь только своё: варианты серии, подпись над схемой, строка серии в списке. */
   .ltd-calc.lfc .lfc-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
   .ltd-calc.lfc .lfc-opts:empty { display: none; }
-  .ltd-calc.lfc .lfc-cap { font-size: 13.6px; font-weight: 600; align-self: center; margin-right: 4px; }
   .ltd-calc.lfc .ltd-opt b { font-weight: 600; font-size: 12.8px; }
   .ltd-calc.lfc .ltd-prod a { color: var(--ltd-ink); }
   .ltd-calc.lfc #lfcSvg { cursor: pointer; }
@@ -28,7 +27,10 @@
   .ltd-calc.lfc .lfc-sides { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; }
   .ltd-calc.lfc .lfc-sides .ltd-toggle { margin: 0; font-size: 13.6px; }
   .ltd-calc.lfc .lfc-sides .ltd-toggle.is-on { font-weight: 600; }
-  .ltd-calc.lfc .lfc-planfig { margin-bottom: 14px; }
+  /* Вкладки планов: в одну строку; если не помещаются — прокрутка, а не перенос */
+  .ltd-calc.lfc .lfc-tablist { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .ltd-calc.lfc .lfc-tablist::-webkit-scrollbar { display: none; }
+  .ltd-calc.lfc .lfc-tablist button { flex: none; }
   .ltd-calc.lfc #lfcPlan .lfc-side { cursor: pointer; }
   /* под курсором — только толще; выключенная сторона остаётся пунктиром (не красной), иначе после клика
      до ухода мыши она выглядела включённой */

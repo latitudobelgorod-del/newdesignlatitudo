@@ -204,7 +204,20 @@
       var v = P.pts[k.at], dx = v[0] - cx, dy = v[1] - cy, dl = Math.hypot(dx, dy) || 1;
       o += '<text x="' + (X(v[0]) + dx / dl * 16) + '" y="' + (Y(v[1]) + dy / dl * 16 + 4) + '" font-size="11" text-anchor="middle" fill="' + (k.turn ? 'var(--ltd-accent)' : 'var(--ltd-muted)') + '"' + (k.turn ? ' font-weight="700"' : '') + ' style="pointer-events:none">' + k.deg + '°</text>';
     });
+    // точки перетаскивания: угол L×W и точка выреза — как в калькуляторе террасы (15.12.2026)
+    o += '<circle class="ltd-handle" data-h="LW" cx="' + X(P.L) + '" cy="' + Y(P.W) + '" r="8" fill="var(--ltd-accent)" stroke="var(--ltd-bg)" stroke-width="2"><title>Потяните, чтобы изменить длину и ширину</title></circle>';
+    var ch = cutHandle(P);
+    if (ch) o += '<circle class="ltd-handle" data-h="ab" cx="' + X(ch[0]) + '" cy="' + Y(ch[1]) + '" r="7" fill="var(--ltd-bg)" stroke="var(--ltd-accent)" stroke-width="3"><title>Потяните, чтобы изменить вырез</title></circle>';
     $('lfcPlan').innerHTML = o;
+    $('lfcPlan').__f = { sc: sc, x0: ox, y0: oy };
+  }
+  /** Точка выреза, которую тянут на плане (координаты террасы, м). */
+  function cutHandle(P) {
+    var a = num($('lfcPa').value), b = num($('lfcPb').value);
+    if (plan.shape === 'lshape' || plan.shape === 'bevel') return [P.L - a, b];
+    if (plan.shape === 'ushape' || plan.shape === 'tshape') return [(P.L + a) / 2, b];
+    if (plan.shape === 'trap') return [(P.L + a) / 2, 0];
+    return null;
   }
 
   /* ---------- Выбор деталей ---------- */
@@ -625,10 +638,40 @@
       '<text x="' + X(r.axis / 2 + r.pw / 2) + '" y="' + (ay + 14) + '" fill="var(--ltd-accent)" font-size="11" text-anchor="middle">шаг столбов ' + fmt(Math.round(r.axis * 1000)) + ' мм</text>';
     o += '<text x="' + (x0 - 8) + '" y="' + Y(H / 2) + '" fill="var(--ltd-muted)" font-size="11" text-anchor="middle" transform="rotate(-90 ' + (x0 - 8) + ' ' + Y(H / 2) + ')">≈ ' + fmt(Math.round(H * 1000)) + ' мм</text>';
     $('lfcSvg').innerHTML = o;
-    $('lfcCap').textContent = r.noPosts ? (show < r.k ? 'показаны ' + show + ' из ' + r.k + ' секций проёма' : r.nOpen > 1 ? 'показан 1 из ' + r.nOpen + ' проёмов' : '') : r.pm ? 'сторона ' + (r.P.sides.indexOf(r.P.sides.filter(function (s, i) { return plan.on[i]; })[r.runs.indexOf(r.main)]) + 1) + ': ' + (show < r.main.spans ? 'показаны ' + show + ' из ' + r.main.spans + ' секций' : r.main.spans + ' ' + plural(r.main.spans, 'секция', 'секции', 'секций'))
+    planCapSections = r.noPosts ? (show < r.k ? 'показаны ' + show + ' из ' + r.k + ' секций проёма' : r.nOpen > 1 ? 'показан 1 из ' + r.nOpen + ' проёмов' : '') : r.pm ? 'сторона ' + (r.P.sides.indexOf(r.P.sides.filter(function (s, i) { return plan.on[i]; })[r.runs.indexOf(r.main)]) + 1) + ': ' + (show < r.main.spans ? 'показаны ' + show + ' из ' + r.main.spans + ' секций' : r.main.spans + ' ' + plural(r.main.spans, 'секция', 'секции', 'секций'))
       : show < r.spans ? 'показаны ' + show + ' из ' + r.spans + ' секций' : '';
+    if (planTab === 'sections') $('lfcCap').textContent = planCapSections;
     $('lfcLegendNote').textContent = (r.PN ? 'панели шип-паз: ' + r.PN.n + ' на секцию, по краям — П-профиль' : r.nsup ? 'подпорки: ' + r.nsup + ' ' + (r.noPosts ? 'на проём' : 'на секцию') : '') + (r.concreteAll ? ' · бетонные столбы на каждом стыке' : '');
   }
+
+  /* ---------- Вкладки планов (15.12.2026): «План террасы» и «Схема секций», как в калькуляторе террасы ---------- */
+  var planTab = 'sections', planCapSections = '', planWasPm = false;
+  var PLAN_TAB_CAP = 'нажмите на сторону - ограждение, тяните за точки - размеры';
+  function showPlanTab(t) {
+    planTab = t;
+    root.querySelectorAll('#lfcPlanFig .lfc-tablist [role=tab]').forEach(function (b) {
+      var on = b.getAttribute('data-tab') === t;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on && !b.hidden ? 0 : -1;
+    });
+    root.querySelectorAll('#lfcPlanFig [data-pane]').forEach(function (p) {
+      p.hidden = p.getAttribute('data-pane') !== t;
+      p.tabIndex = p.hidden ? -1 : 0;
+    });
+    $('lfcCap').textContent = t === 'plan' ? PLAN_TAB_CAP : planCapSections;
+  }
+  var lfcTablist = root.querySelector('#lfcPlanFig .lfc-tablist');
+  lfcTablist.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[role=tab]'); if (b && !b.hidden) showPlanTab(b.getAttribute('data-tab'));
+  });
+  // стрелки, Home и End переключают вкладки, как в нативном радиосписке
+  lfcTablist.addEventListener('keydown', function (ev) {
+    var tabs = Array.prototype.slice.call(lfcTablist.querySelectorAll('[role=tab]')).filter(function (b) { return !b.hidden; });
+    var i = tabs.indexOf(ev.target.closest('[role=tab]')); if (i < 0) return;
+    var n = ev.key === 'ArrowRight' ? tabs[(i + 1) % tabs.length] : ev.key === 'ArrowLeft' ? tabs[(i + tabs.length - 1) % tabs.length] : ev.key === 'Home' ? tabs[0] : ev.key === 'End' ? tabs[tabs.length - 1] : null;
+    if (!n) return;
+    ev.preventDefault(); showPlanTab(n.getAttribute('data-tab')); n.focus();
+  });
 
   /* ---------- Вывод ---------- */
   var last = null;
@@ -642,7 +685,11 @@
     $('lfcHLabel').textContent = fence ? 'Высота забора, мм' : 'Высота ограждения, мм';
     // по схеме террасы: вместо длины и «По краям» — форма, размеры и стороны; по краям всегда столбы ДПК
     var pm = planMode(), P = pm ? planGeo() : null;
-    $('lfcPlanBox').hidden = !pm; $('lfcPlanFig').hidden = !pm;
+    $('lfcPlanBox').hidden = !pm;
+    $('lfcTabPlan').hidden = !pm;
+    if (pm && !planWasPm) showPlanTab('plan');
+    if (!pm && planTab === 'plan') showPlanTab('sections');
+    planWasPm = pm;
     $('lfcEndsField').style.display = (pm || fence) ? 'none' : '';
     $('lfcConcreteBox').style.display = fence ? '' : 'none';
     root.querySelector('.ltd-field[data-f="L"]').style.display = pm ? 'none' : '';
@@ -710,8 +757,9 @@
     });
   }
   function zoom() {
-    planImage(2400, 'image/png').then(function (src) {
-      if (src && window.jQuery && jQuery.fancybox) jQuery.fancybox.open({ src: src, type: 'image', opts: { caption: 'Схема секций ограждения' } });
+    var svgId = planTab === 'plan' ? 'lfcPlan' : 'lfcSvg';
+    planImage(2400, 'image/png', undefined, svgId).then(function (src) {
+      if (src && window.jQuery && jQuery.fancybox) jQuery.fancybox.open({ src: src, type: 'image', opts: { caption: svgId === 'lfcPlan' ? 'План террасы' : 'Схема секций ограждения' } });
     });
   }
   $('lfcZoom').addEventListener('click', zoom);
@@ -770,6 +818,40 @@
     var g = ev.target.closest && ev.target.closest('[data-side]'); if (!g) return;
     var i = +g.getAttribute('data-side'); plan.on[i] = !plan.on[i]; render();
   });
+  /* Перетаскивание размеров на плане террасы (15.12.2026, как в калькуляторе террасы):
+     угол L×W меняет длину и ширину, точка выреза — a и b. */
+  function planPt(ev) {
+    var svg = $('lfcPlan'), p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
+    return p.matrixTransform(svg.getScreenCTM().inverse());
+  }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function round1(v) { return Math.round(v * 10) / 10; }
+  var planDrag = null;
+  $('lfcPlan').addEventListener('pointerdown', function (ev) {
+    var h = ev.target.getAttribute && ev.target.getAttribute('data-h'), svg = $('lfcPlan');
+    if (!h || !svg.__f) return;
+    planDrag = { h: h }; svg.setPointerCapture(ev.pointerId); ev.preventDefault();
+  });
+  $('lfcPlan').addEventListener('pointermove', function (ev) {
+    if (!planDrag) return;
+    var f = $('lfcPlan').__f; if (!f) return;
+    var pt = planPt(ev), x = (pt.x - f.x0) / f.sc, y = (pt.y - f.y0) / f.sc;
+    if (planDrag.h === 'LW') {
+      $('lfcPL').value = clamp(round1(x), 0.5, 100);
+      $('lfcPW').value = clamp(round1(y), 0.5, 100);
+    } else {
+      var L = num($('lfcPL').value);
+      if (plan.shape === 'trap') $('lfcPa').value = Math.max(0.1, round1(2 * x - L));
+      else {
+        $('lfcPa').value = Math.max(0.1, round1(plan.shape === 'lshape' || plan.shape === 'bevel' ? L - x : 2 * x - L));
+        $('lfcPb').value = Math.max(0.1, round1(y));
+      }
+    }
+    render();
+  });
+  function endPlanDrag() { if (!planDrag) return; planDrag = null; render(); }
+  $('lfcPlan').addEventListener('pointerup', endPlanDrag);
+  $('lfcPlan').addEventListener('pointercancel', endPlanDrag);
   $('lfcColor').addEventListener('change', function () { cur.color = this.value; render(); });
   $('lfcOpts').addEventListener('change', function (ev) { var k = ev.target.getAttribute('data-opt'); if (k) { cur.opt[k] = ev.target.value; render(); } });
   $('lfcForm').addEventListener('input', function (ev) { if (ev.target.id === 'lfcH') cur.hSet = true; if (ev.target.type === 'number') render(); });

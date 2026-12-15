@@ -25,6 +25,11 @@ if (!defined('ND_TERRACE_CALC_ASSETS')) {
 }
 ?>
 <div class="ltd-calc" id="ltdCalc">
+  <?/* 15.12.2026 (Ирина): переход между калькуляторами — под заголовком страницы, на обоих калькуляторах. */?>
+  <nav class="ltd-calc-nav" aria-label="Калькуляторы">
+    <a href="/info/kalkulyator-terrasy/" aria-current="page">Калькулятор террасы</a>
+    <a href="/info/kalkulyator-ograzhdeniy/">Калькулятор ограждений</a>
+  </nav>
   <p class="ltd-lead">Выберите форму и доску из каталога: калькулятор посчитает доски по рядам, лаги, кляммеры и опоры и соберёт смету по ценам сайта. Размеры можно менять прямо на плане.</p>
 
   <div class="ltd-grid">

@@ -27,6 +27,12 @@
   }
   .ltd-calc *, .ltd-calc *::before, .ltd-calc *::after { box-sizing: border-box; }
   .ltd-calc h2 { font-size: 25.6px; line-height: 1.15; margin: 0 0 5.6px; text-wrap: balance; font-weight: 700; }
+  /* Переход между калькуляторами (15.12.2026): под заголовком страницы на обоих калькуляторах */
+  .ltd-calc .ltd-calc-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+  .ltd-calc .ltd-calc-nav a { display: inline-block; padding: 8px 14px; border: 1px solid var(--ltd-line); border-radius: var(--ltd-radius);
+    background: var(--ltd-bg); color: var(--ltd-muted); font-size: 13.6px; font-weight: 600; line-height: 1.2; text-decoration: none; }
+  .ltd-calc .ltd-calc-nav a:hover { border-color: var(--ltd-muted); color: var(--ltd-ink); }
+  .ltd-calc .ltd-calc-nav a[aria-current=page] { color: var(--ltd-ink); border-color: var(--ltd-accent); box-shadow: inset 0 0 0 1px var(--ltd-accent); }
   .ltd-calc .ltd-lead { color: var(--ltd-muted); margin: 0 0 20px; max-width: 64ch; }
   .ltd-calc .ltd-grid { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 24px; align-items: start; }
   @media (max-width: 900px) { .ltd-calc .ltd-grid { grid-template-columns: minmax(0, 1fr); } }

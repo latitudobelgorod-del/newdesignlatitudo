@@ -35,6 +35,11 @@ foreach (['css/newdesign-terrace-calc.css', 'css/newdesign-fence-calc.css'] as $
 }
 ?>
 <div class="ltd-calc lfc" id="lfcCalc">
+  <?/* 15.12.2026 (Ирина): переход между калькуляторами — под заголовком страницы, на обоих калькуляторах. */?>
+  <nav class="ltd-calc-nav" aria-label="Калькуляторы">
+    <a href="/info/kalkulyator-terrasy/">Калькулятор террасы</a>
+    <a href="/info/kalkulyator-ograzhdeniy/" aria-current="page">Калькулятор ограждений</a>
+  </nav>
   <p class="ltd-lead">Выберите, что считаем: ограждение с перилами или глухой забор из панелей между бетонными столбами. Для ограждения укажите длину в погонных метрах или форму и размеры террасы и отметьте стороны, где оно нужно. Калькулятор расставит столбы, посчитает панели или балясины, перила, крепёж, крышки и соберёт смету по ценам сайта.</p>
 
   <div class="ltd-grid">
@@ -117,20 +122,27 @@ foreach (['css/newdesign-terrace-calc.css', 'css/newdesign-fence-calc.css'] as $
 
       <div class="ltd-note bad" id="lfcInvalid" hidden></div>
 
+      <?/* 15.12.2026 (Ирина): «План террасы» и «Схема секций» - вкладки в одной карточке, как планы в калькуляторе
+           террасы: переключение, лупа «Увеличить» у активной вкладки. Вкладка «План террасы» - только в режиме
+           «По схеме террасы». На плане террасы стороны включаются кликом, размеры - перетаскиванием точек. */?>
       <div class="ltd-plans ltd-dim">
-        <figure class="ltd-main lfc-planfig" id="lfcPlanFig" hidden>
-          <div class="ltd-tabs"><span class="lfc-cap">План террасы</span><em>нажмите на сторону, чтобы поставить или убрать ограждение</em></div>
-          <svg id="lfcPlan" viewBox="0 0 640 360" role="img" aria-label="План террасы со сторонами ограждения"></svg>
-          <div class="ltd-legend"><span><i style="background:var(--ltd-accent);height:5px"></i>ограждение</span><span><i style="background:var(--ltd-muted);height:2px;opacity:.6"></i>без ограждения</span><span><i style="background:var(--ltd-joist);width:8px;height:8px;border-radius:2px"></i>столб</span></div>
-        </figure>
-        <figure class="ltd-main">
+        <figure class="ltd-main lfc-planfig" id="lfcPlanFig">
           <div class="ltd-tabs">
-            <span class="lfc-cap">Схема секций</span>
-            <button type="button" class="ltd-zoom" id="lfcZoom" title="Увеличить" aria-label="Увеличить схему"></button>
+            <div class="lfc-tablist" role="tablist" aria-label="Планы">
+              <button type="button" role="tab" data-tab="plan" id="lfcTabPlan" aria-selected="false" tabindex="-1" hidden>План террасы</button>
+              <button type="button" role="tab" data-tab="sections" id="lfcTabSections" aria-selected="true" tabindex="0">Схема секций</button>
+            </div>
+            <button type="button" class="ltd-zoom" id="lfcZoom" title="Увеличить" aria-label="Увеличить план"></button>
             <em id="lfcCap"></em>
           </div>
-          <svg id="lfcSvg" viewBox="0 0 640 300" role="img" aria-label="Схема секций ограждения"></svg>
-          <div class="ltd-legend"><span><i style="background:var(--ltd-joist);height:8px"></i>столб</span><span><i style="background:var(--ltd-joist);opacity:.55;width:12px;height:6px;border-radius:1px"></i>юбка столба</span><span><i style="background:var(--ltd-board);height:4px"></i>перила, поручень</span><span><i style="background:var(--ltd-board-2);width:4px;height:12px"></i>балясина</span><span id="lfcLegendNote"></span></div>
+          <div data-pane="plan" role="tabpanel" aria-labelledby="lfcTabPlan" tabindex="-1" hidden>
+            <svg id="lfcPlan" viewBox="0 0 640 360" role="img" aria-label="План террасы со сторонами ограждения"></svg>
+            <div class="ltd-legend"><span><i style="background:var(--ltd-accent);height:5px"></i>ограждение</span><span><i style="background:var(--ltd-muted);height:2px;opacity:.6"></i>без ограждения</span><span><i style="background:var(--ltd-joist);width:8px;height:8px;border-radius:2px"></i>столб</span><span><i style="background:var(--ltd-accent);border-radius:50%;width:8px"></i>изменить размер</span></div>
+          </div>
+          <div data-pane="sections" role="tabpanel" aria-labelledby="lfcTabSections" tabindex="0">
+            <svg id="lfcSvg" viewBox="0 0 640 300" role="img" aria-label="Схема секций ограждения"></svg>
+            <div class="ltd-legend"><span><i style="background:var(--ltd-joist);height:8px"></i>столб</span><span><i style="background:var(--ltd-joist);opacity:.55;width:12px;height:6px;border-radius:1px"></i>юбка столба</span><span><i style="background:var(--ltd-board);height:4px"></i>перила, поручень</span><span><i style="background:var(--ltd-board-2);width:4px;height:12px"></i>балясина</span><span id="lfcLegendNote"></span></div>
+          </div>
         </figure>
       </div>
 
