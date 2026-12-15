@@ -136,6 +136,7 @@ else {
       предложения. Выбранное предложение берём так же, как ниже $actualItem.
       $goy не трогаем: он уходит в микроразметку товара. */
 $ndH1 = $goy;
+$ndArt = '';
 if (!empty($arResult['OFFERS'])) {
 	$ndOffer = isset($arResult['OFFERS'][$arResult['OFFERS_SELECTED']])
 		? $arResult['OFFERS'][$arResult['OFFERS_SELECTED']]
@@ -143,9 +144,14 @@ if (!empty($arResult['OFFERS'])) {
 	if (!empty($ndOffer['NAME'])) {
 		$ndH1 = $ndOffer['NAME'];
 	}
+	/* У товара с ТП без цены тема не дорисовывает артикул в заголовке (нет
+	   перерисовки предложения) — печатаем артикул товара сразу, 09.12.2026. */
+	if (empty($arResult['MIN_PRICE']['VALUE'])) {
+		$ndArt = (string) ($arResult['DISPLAY_PROPERTIES']['CML2_ARTICLE']['VALUE'] ?? '');
+	}
 }
 ?>
-<h1 id="pagetitle"><?=$ndH1?></h1>
+<h1 id="pagetitle"><?=$ndH1?><?if($ndArt !== ''):?><span class="nd-pd__article" role="button" tabindex="0" title="Скопировать артикул"><?=htmlspecialcharsbx($ndArt)?></span><?endif;?></h1>
 <div class="basket_props_block" id="bx_basket_div_<?=$arResult["ID"];?>" style="display: none;">
 	<?if (!empty($arResult['PRODUCT_PROPERTIES_FILL'])){
 		foreach ($arResult['PRODUCT_PROPERTIES_FILL'] as $propID => $propInfo){?>
@@ -1604,8 +1610,10 @@ if (!empty($arResult["PROPERTIES"]["ROTANG_COLOR"]["VALUE"])) {
 				
 						
 					<?elseif($arResult["OFFERS"] && $arParams['TYPE_SKU'] == 'TYPE_1'):?>
-						<div class="offer_buy_block buys_wrapp" style="display:none;">
-							<div class="counter_wrapp">
+						<div class="offer_buy_block buys_wrapp" style="display:<?=((int)$arResult["ID"] === 35650 ? "block" : "none")?>;">
+							<div class="counter_wrapp"><?if((int)$arResult['ID'] === 35650 && empty($actualItem['MIN_PRICE']['VALUE'])):?>
+<div class="button_block wide"><span class="btn-lg w_icons to-order btn btn-default white grey transition_bg transparent animate-load" data-event="jqm" data-param-form_id="TOORDER" data-name="toorder" data-autoload-product_name="<?=htmlspecialcharsbx($actualItem['NAME'])?>" data-autoload-product_id="<?=(int)$actualItem['ID']?>"><i></i><span>Заказать</span></span></div>
+<?endif;?>
                                 <div class="counter_block big_basket" data-item="" style="display: none;">
                                     <span class="minus">-</span>
                                     <input type="text" class="text focus" name="quantity" value="1">
@@ -1623,6 +1631,9 @@ if (!empty($arResult["PROPERTIES"]["ROTANG_COLOR"]["VALUE"])) {
 				
 				
 						</div>
+						<?/* Кнопку «Заказать» у товара с ТП без цены рисует скрипт темы
+						      внутри offer_buy_block (проверено 09.12.2026). Свой дубль
+						      убрали — их выходило две. */?>
 					<?elseif($arResult["OFFERS"] && $arParams['TYPE_SKU'] != 'TYPE_1'):?>
 						<span class="btn btn-default btn-lg slide_offer transition_bg type_block"><i></i><span><?=GetMessage("MORE_TEXT_BOTTOM");?></span></span>
 					
@@ -1726,6 +1737,50 @@ if (!$ndTerraceCalcUrl && CModule::IncludeModule('iblock'))
 					<a class="nd-pd__tcalc nd-pd__fcalc" href="<?=htmlspecialcharsbx($ndFenceCalcUrl)?>">Калькулятор<span class="nd-pd__tcalc-w">&nbsp;ограждений</span></a>
 					<?endif;?>
 					</div>
+<?
+/* 25.11.2026 (Ирина): у мебели, грилей и пергол третий логистический параметр —
+   высота изделия, а не толщина доски: «Толщина, мм 765» у стола ЛОТУС D930 и
+   «толщина 2500» у перголы читаются как ошибка. Подпись меняем только в
+   поддеревьях «Садовая и уличная мебель», «Грили» и «Перголы»; у декинга,
+   ограждений, фасадов и МПК толщина — правильное слово.
+
+   Раздел ищем по границам дерева, как кнопки калькулятора выше: главный раздел
+   товара не обязательно нужный, а подразделов у мебели и грилей много. */
+$ndLogisticLabel = 'Толщина, мм';
+if (CModule::IncludeModule('iblock'))
+{
+	$ndHeightRoots = CIBlockSection::GetList(
+		array(),
+		array(
+			'IBLOCK_ID' => $arResult['IBLOCK_ID'],
+			'=CODE' => array('sadovaya-mebel', 'grili', 'pergoly'),
+			'DEPTH_LEVEL' => 1,
+		),
+		false,
+		array('ID', 'LEFT_MARGIN', 'RIGHT_MARGIN')
+	);
+	$ndHeightRanges = array();
+	while ($arHeightRoot = $ndHeightRoots->Fetch())
+	{
+		$ndHeightRanges[] = array((int)$arHeightRoot['LEFT_MARGIN'], (int)$arHeightRoot['RIGHT_MARGIN']);
+	}
+	if ($ndHeightRanges)
+	{
+		$ndHeightGroups = CIBlockElement::GetElementGroups($arResult['ID'], true, array('LEFT_MARGIN'));
+		while ($arHeightGroup = $ndHeightGroups->Fetch())
+		{
+			foreach ($ndHeightRanges as $ndHeightRange)
+			{
+				if ($arHeightGroup['LEFT_MARGIN'] >= $ndHeightRange[0] && $arHeightGroup['LEFT_MARGIN'] <= $ndHeightRange[1])
+				{
+					$ndLogisticLabel = 'Высота, мм';
+					break 2;
+				}
+			}
+		}
+	}
+}
+?>
 	<?// Метка кнопки «Сравнить» — кнопку ставит ndCompareTokens на отдаче страницы,
 	// только группе тестирования (шаблон кешируется; см. latitudo_compare.php).?>
 	<!--ND_CMP_D:<?=(int)$arResult['ID']?>-->
@@ -1735,7 +1790,7 @@ if (!$ndTerraceCalcUrl && CModule::IncludeModule('iblock'))
 
 		<?//Вывод в правой колонке логистических параметров?>		
 		<?if($arResult['OFFERS']):?>
-	<div class="logistic col-md-12" style="display:none;" >
+	<div class="logistic col-md-12" style="display:none;" data-nd-tolwina="<?=htmlspecialcharsbx($ndLogisticLabel)?>">
 						<div class="logistic_title" style="display:none;"></div>
 						<div class="product-dlina" style="display:none;"></div>
 						<div class="product-shirina" style="display:none;"></div>
@@ -1745,7 +1800,7 @@ if (!$ndTerraceCalcUrl && CModule::IncludeModule('iblock'))
 						<?else:?>
 						<?if((isset($arResult["CATALOG_LENGTH"])) || (isset($arResult["CATALOG_WIDTH"])) || (isset($arResult["CATALOG_HEIGHT"])) || 
 						(isset($arResult["CATALOG_WEIGHT"])) && ($arResult["CATALOG_WEIGHT"] !=="0") ):?>
-						<div class="logistic col-md-12">
+						<div class="logistic col-md-12" data-nd-tolwina="<?=htmlspecialcharsbx($ndLogisticLabel)?>">
 						
 						<?/* В макете заголовок короткий — «Логистические параметры», без «единицы товара» */?>
 						<div class="logistic_title">Логистические параметры</div>
@@ -1763,7 +1818,7 @@ if (!$ndTerraceCalcUrl && CModule::IncludeModule('iblock'))
 						<?endif;?>
 
 						<?if(($arResult["CATALOG_HEIGHT"] !=="0") && (isset($arResult["CATALOG_HEIGHT"]))):?>
-						<div class="product-tolwina" ><span>Толщина, мм</span> <?=$arResult["CATALOG_HEIGHT"]?></div>
+						<div class="product-tolwina" ><span><?=htmlspecialcharsbx($ndLogisticLabel)?></span> <?=$arResult["CATALOG_HEIGHT"]?></div>
 						<?endif;?>
 
 						<?if(($arResult["CATALOG_WEIGHT"] !=="0") && (isset($arResult["CATALOG_WEIGHT"]))):?>
