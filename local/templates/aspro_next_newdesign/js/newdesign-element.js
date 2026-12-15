@@ -267,8 +267,20 @@
 	   после загрузки, и на DOMContentLoaded артикула в разметке ещё нет. */
 	function syncArticle() {
 		var h1 = $('.catalog_detail.element_newdesign > h1');
-		var article = $('.info_item > .product-article');
-		if (!h1 || !article) return;
+		if (!h1) return;
+		/* У товаров с предложениями тема кладёт в .product-article голый номер,
+		   у товаров без них шаблон печатает «арт. <span class="value">N</span>».
+		   В разметке бывает два .product-article: пустой span темы и div с числом
+		   (у товара с ТП без цены тема его не заполняет). Берём первый непустой,
+		   иначе пустой span затирал артикул в заголовке. */
+		var nodes = document.querySelectorAll('.info_item > .product-article');
+		var text = '';
+		for (var i = 0; i < nodes.length; i++) {
+			var value = $('.value', nodes[i]) || nodes[i];
+			text = (value.textContent || '').trim();
+			if (text) break;
+		}
+		if (!text) return;
 		var span = $('.nd-pd__article', h1);
 		if (!span) {
 			span = document.createElement('span');
@@ -276,11 +288,7 @@
 			markCopy(span);
 			h1.appendChild(span);
 		}
-		/* У товаров с предложениями тема кладёт в .product-article голый номер,
-		   у товаров без них шаблон печатает «арт. <span class="value">N</span>».
-		   В заголовке по макету стоит одно число — берём .value, если он есть. */
-		var value = $('.value', article) || article;
-		span.textContent = value.textContent.trim();
+		span.textContent = text;
 	}
 
 	/* Название выбранного торгового предложения в заголовке.
