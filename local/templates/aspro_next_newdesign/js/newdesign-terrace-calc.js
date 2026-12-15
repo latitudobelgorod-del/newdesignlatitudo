@@ -536,7 +536,7 @@ var LtdCore = (function () {
       return { ba: it && it[8] || '', bn: it ? it[0] : '', name: it ? link(it) : fallback, text: it ? it[0] : fallback, qty: qty, unit: 'шт', price: it ? it[1] : null, sub: sub };
     }
     var x1 = clipRow(cl, r.clips, 'Клипсы (кляммеры)', fmt(r.cross) + ' пересечений + 10%'); x1.key = 'clip'; rows.push(x1);
-    var x2 = clipRow(st, r.startClips, 'Стартовые клипсы', '2 на каждую лагу'); x2.key = 'start'; rows.push(x2);
+    var x2 = clipRow(st, r.startClips, 'Стартовые клипсы', 'по 2 на каждый отрезок линии лаги: ' + (r.joistSegs + r.extra.length) + ' × 2'); x2.key = 'start'; rows.push(x2);
     var cor = pickIdx('corner');
     if (cor != null && I[cor][3]) {
       var Lc = I[cor][3] / 1000, n = ceil(r.perimeter / Lc);
