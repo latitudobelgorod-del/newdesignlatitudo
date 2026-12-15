@@ -137,6 +137,11 @@ else {
       $goy не трогаем: он уходит в микроразметку товара. */
 $ndH1 = $goy;
 $ndArt = '';
+/* Кнопка «Заказать» у товаров раздела «Алюминиевая система для заборов» без
+   цены: стойка 68х68х2700 (35644) и нейлоновая заглушка (35650). Тема не
+   показывает offer_buy_block у товара с ТП без цены, поэтому блок открываем и
+   кнопку печатаем сами; JS обновляет тот же button_block (15.12.2026). */
+$ndShowOrderBtn = in_array((int) $arResult['ID'], array(35644, 35650), true);
 if (!empty($arResult['OFFERS'])) {
 	$ndOffer = isset($arResult['OFFERS'][$arResult['OFFERS_SELECTED']])
 		? $arResult['OFFERS'][$arResult['OFFERS_SELECTED']]
@@ -1610,8 +1615,8 @@ if (!empty($arResult["PROPERTIES"]["ROTANG_COLOR"]["VALUE"])) {
 				
 						
 					<?elseif($arResult["OFFERS"] && $arParams['TYPE_SKU'] == 'TYPE_1'):?>
-						<div class="offer_buy_block buys_wrapp" style="display:<?=((int)$arResult["ID"] === 35650 ? "block" : "none")?>;">
-							<div class="counter_wrapp"><?if((int)$arResult['ID'] === 35650 && empty($actualItem['MIN_PRICE']['VALUE'])):?>
+						<div class="offer_buy_block buys_wrapp" style="display:<?=($ndShowOrderBtn ? "block" : "none")?>;">
+							<div class="counter_wrapp"><?if($ndShowOrderBtn && empty($actualItem['MIN_PRICE']['VALUE'])):?>
 <div class="button_block wide"><span class="btn-lg w_icons to-order btn btn-default white grey transition_bg transparent animate-load" data-event="jqm" data-param-form_id="TOORDER" data-name="toorder" data-autoload-product_name="<?=htmlspecialcharsbx($actualItem['NAME'])?>" data-autoload-product_id="<?=(int)$actualItem['ID']?>"><i></i><span>Заказать</span></span></div>
 <?endif;?>
                                 <div class="counter_block big_basket" data-item="" style="display: none;">
