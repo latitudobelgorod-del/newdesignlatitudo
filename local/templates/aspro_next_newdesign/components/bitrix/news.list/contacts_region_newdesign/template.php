@@ -67,6 +67,7 @@ $ndFormParams = array(
 	$ndCityLower = mb_strtolower(trim($city));
 	$ndIsMoscow = ($ndCityLower === 'москва');
 	$ndIsBelgorod = ($ndCityLower === 'белгород');
+	$ndIsRostov = in_array($ndCityLower, ['ростов-на-дону', 'ростов'], true);
 	$hasStore = !empty($props['ADDRESS_SKLAD']) || !empty($props['SCHEDULE_SKLAD']);
 	$maps = $arItem['ND_MAPS'] ?? [];
 	$gallery = $arItem['ND_GALLERY'] ?? [];
@@ -151,8 +152,17 @@ $ndFormParams = array(
 				['name' => 'Татьяна Ткачук', 'role' => 'Менеджер по продажам', 'img' => 'tatyana-tkachuk.jpg'],
 			],
 		],
+		'rostov' => [
+			'label' => 'Ростов',
+			'people' => [
+				['name' => 'Марина Кучерова', 'role' => 'Менеджер по продажам', 'img' => 'marina-kucherova.jpg'],
+				['name' => 'Михаил Бобенко', 'role' => 'Менеджер по продажам', 'img' => 'mikhail-bobenko.jpg'],
+				['name' => 'Эльвира Палютина', 'role' => 'Менеджер по продажам', 'img' => 'elvira-palyutina.jpg'],
+				['name' => 'Микаэла Лялина', 'role' => 'Менеджер по продажам', 'img' => 'mikaela-lyalina.jpg'],
+			],
+		],
 	];
-	$ndStaffDefault = $ndIsBelgorod ? 'bel' : 'krd';
+	$ndStaffDefault = $ndIsRostov ? 'rostov' : ($ndIsBelgorod ? 'bel' : 'krd');
 
 	$ndAdvantages = [
 		['icon' => 'Shield_1.svg', 'title' => 'Гарантия лучшей цены', 'text' => 'Гарантия лучшей цены на продукцию из ДПК.'],
