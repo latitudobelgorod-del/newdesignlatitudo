@@ -27,7 +27,7 @@
     font-weight: 700;
     letter-spacing: .08em;
     text-transform: uppercase;
-    color: #c60000;
+    color: #5a5a66;
 }
 .nd-region__h1 {
     margin: 0;
@@ -229,12 +229,12 @@
     font-size: 17px;
     line-height: 24px;
     font-weight: 700;
-    color: #c60000;
+    color: #101014;
     text-decoration: none;
 }
 .nd-region__place-links a:hover,
 .nd-region__place-mail:hover {
-    color: #a30000;
+    color: #5a5a66;
     text-decoration: underline;
 }
 .nd-region__place-actions {
@@ -451,19 +451,19 @@
     line-height: 22px;
     color: #5a5a66;
 }
-.nd-region__link-red {
+.nd-region__link {
     border: 0;
     padding: 0;
     background: none;
     font: inherit;
     font-weight: 700;
-    color: #c60000;
+    color: #101014;
     text-decoration: none;
     cursor: pointer;
 }
-.nd-region__link-red:hover,
-.nd-region__link-red:focus-visible {
-    color: #a30000;
+.nd-region__link:hover,
+.nd-region__link:focus-visible {
+    color: #5a5a66;
     text-decoration: underline;
 }
 
@@ -478,12 +478,60 @@
     min-width: 0;
 }
 .nd-region__formcard .form-container.nd-inlineform > div {
+    width: 100%;
     border: 1px solid rgba(82, 82, 100, .15);
     border-radius: 6px;
+    background: #f6f6f7;
+    box-shadow: none;
+}
+.nd-region__formcard .form-container.nd-inlineform .form .form_head {
+    padding: 32px 32px 20px !important;
 }
 .nd-region__formcard .form-container.nd-inlineform .form .form_head .formnameru {
     font-size: 28px !important;
     line-height: 34px;
+}
+.nd-region__formcard .form-container.nd-inlineform .nd-inlineform__subtitle {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 22px;
+    color: #5a5a66;
+}
+.nd-region__formcard .form-container.nd-inlineform .form .form_body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 0 32px 24px !important;
+}
+.nd-region__formcard .form-container.nd-inlineform .form_body > .captcha-row {
+    grid-column: auto;
+    max-width: none;
+    min-height: 0;
+}
+.nd-region__formcard .form-container.nd-inlineform .smart-captcha {
+    min-height: 0;
+}
+.nd-region__formcard .form-container.nd-inlineform .form .form_footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 0 32px 32px !important;
+}
+.nd-region__formcard .form-container.nd-inlineform .form_footer .licence_block {
+    flex: 0 0 auto;
+}
+.nd-region__formcard .form-container.nd-inlineform .form_footer input[type="submit"],
+.nd-region__formcard .form-container.nd-inlineform .form_footer .btn {
+    flex: 0 0 auto;
+    width: 100%;
+}
+.nd-region__formcard .form-container.nd-inlineform .licence_block a,
+.nd-region__formcard .form-container.nd-inlineform .licence_block label a {
+    color: #101014 !important;
+    text-decoration: underline;
+}
+.nd-region__formcard .form-container.nd-inlineform .licence_block a:hover {
+    text-decoration: none;
 }
 .nd-region__faq-col {
     min-width: 0;
@@ -518,7 +566,7 @@
     font-size: 26px;
     line-height: 1;
     font-weight: 500;
-    color: #c60000;
+    color: #101014;
     transition: transform .2s ease;
 }
 .nd-region__faq details[open] summary::after {
@@ -804,9 +852,18 @@
         font-size: 12px;
         line-height: 16px;
     }
+    .nd-region__formcard .form-container.nd-inlineform .form .form_head {
+        padding: 22px 22px 16px !important;
+    }
     .nd-region__formcard .form-container.nd-inlineform .form .form_head .formnameru {
         font-size: 20px !important;
         line-height: 26px;
+    }
+    .nd-region__formcard .form-container.nd-inlineform .form .form_body {
+        padding: 0 22px 20px !important;
+    }
+    .nd-region__formcard .form-container.nd-inlineform .form .form_footer {
+        padding: 0 22px 22px !important;
     }
     .nd-region__faq summary {
         font-size: 16px;
