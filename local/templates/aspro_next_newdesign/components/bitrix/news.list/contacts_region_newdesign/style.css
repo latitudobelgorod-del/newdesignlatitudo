@@ -1,31 +1,94 @@
-/* Контакты региона в новом дизайне. Размеры из макета Figma («Чистовик»,
-   фрейм «Контакты» 20493:77152): галерея 3×441 с зазором 6 и радиусом 4,
-   плашки с полями 24 и заливкой rgba(82,82,100,.05). */
+/* Контакты региона в новом дизайне – вариант 1Б.
+   Все классы с префиксом .nd-region, чтобы не задеть другие страницы. */
 .nd-region {
     width: 100%;
     max-width: 1336px;
     margin: 0 auto;
     font-family: 'Nunito Sans', 'Nunito Fallback', Arial, sans-serif;
+    color: #101014;
 }
-/* Заголовок региона — 52/57, как на остальных внутренних страницах */
+.nd-region *,
+.nd-region *::before,
+.nd-region *::after {
+    box-sizing: border-box;
+}
+.nd-region__geo {
+    display: none;
+}
+.nd-region__head {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+.nd-region__eyebrow {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #c60000;
+}
 .nd-region__h1 {
-    margin: 0 0 24px;
+    margin: 0;
     padding: 0;
     font-size: 52px;
     line-height: 57px;
     font-weight: 800;
     color: #101014;
 }
-/* галерея */
+.nd-region__h2 {
+    margin: 0;
+    font-size: 40px;
+    line-height: 44px;
+    font-weight: 800;
+    color: #101014;
+}
+.nd-region__lead {
+    margin: 0;
+    max-width: 760px;
+    font-size: 18px;
+    line-height: 28px;
+    font-weight: 500;
+    color: #5a5a66;
+}
+.nd-region__section {
+    padding: 64px 0 0;
+}
+.nd-region__section--last {
+    padding-bottom: 72px;
+}
+.nd-region__section-head {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 32px;
+    max-width: 760px;
+}
+
+/* ---- обложка и листалка ------------------------------------------------ */
+.nd-region__hero {
+    margin: 0 0 12px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #f6f6f7;
+}
+.nd-region__hero-link {
+    display: block;
+}
+.nd-region__hero-img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1324 / 560;
+    object-fit: cover;
+    object-position: center;
+}
 .nd-region__gallery {
     position: relative;
-    margin-bottom: 16px;
 }
 .nd-region__shots {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: calc((100% - 12px) / 3);
-    gap: 6px;
+    display: flex;
+    gap: 12px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scroll-behavior: smooth;
@@ -36,170 +99,566 @@
 }
 .nd-region__shot {
     display: block;
-    aspect-ratio: 441 / 294;
+    flex: 0 0 calc((100% - 24px) / 3);
+    aspect-ratio: 3 / 2;
     border: 1px solid rgba(14, 17, 23, .12);
-    border-radius: 4px;
-    scroll-snap-align: start;
+    border-radius: 6px;
     overflow: hidden;
+    scroll-snap-align: start;
+    background: #f6f6f7;
 }
 .nd-region__shot img {
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 .nd-region__gnav {
     position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    display: inline-flex;
+    top: 0;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 76px;
     padding: 0;
     border: 0;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, .9);
-    color: #101014;
+    color: #fff;
     cursor: pointer;
+    transition: opacity .2s ease;
 }
-.nd-region__gnav--prev { left: 12px; }
-.nd-region__gnav--next { right: 12px; }
-.nd-region__gnav:hover { background: #fff; }
-.nd-region__gnav[disabled] { display: none; }
+.nd-region__gnav svg {
+    width: 48px;
+    height: 48px;
+    transition: transform .2s ease;
+}
+.nd-region__gnav:hover svg,
+.nd-region__gnav:focus-visible svg {
+    transform: scale(1.25);
+}
+.nd-region__gnav:active svg {
+    transform: scale(1.1);
+}
+.nd-region__gnav:focus-visible {
+    outline: 2px solid #c60000;
+    outline-offset: -2px;
+}
+.nd-region__gnav--prev {
+    left: 0;
+    border-radius: 6px 0 0 6px;
+    background: linear-gradient(to left, rgba(16, 16, 20, 0) 0%, rgba(16, 16, 20, .62) 100%);
+}
+.nd-region__gnav--next {
+    right: 0;
+    border-radius: 0 6px 6px 0;
+    background: linear-gradient(to right, rgba(16, 16, 20, 0) 0%, rgba(16, 16, 20, .62) 100%);
+}
+.nd-region__gnav[disabled] {
+    display: none;
+}
 
-/* плашки */
-.nd-region__row {
+/* ---- карточки адреса, связи и режима работы ---------------------------- */
+.nd-region__place-grid {
     display: grid;
-    gap: 6px;
-    margin-bottom: 6px;
-}
-.nd-region__row--three {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
 }
-/* адрес склада шире, режим работы уже — как в макете (883 и 429) */
-.nd-region__row--store {
+.nd-region__place-grid--second {
+    margin-top: 16px;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
 }
-.nd-region__card {
+.nd-region__place-card {
     display: flex;
     flex-direction: column;
+    gap: 14px;
     min-width: 0;
     padding: 24px;
-    border-radius: 4px;
-    background: rgba(82, 82, 100, .05);
+    border: 1px solid rgba(82, 82, 100, .15);
+    border-radius: 6px;
+    background: #f6f6f7;
 }
-.nd-region__label {
+.nd-region__place-head {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-bottom: 12px;
+    gap: 10px;
+}
+.nd-region__place-head--sub {
+    margin-top: 4px;
+}
+.nd-region__place-ico {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgba(82, 82, 100, .15);
+    border-radius: 50%;
+    background: #fff;
+}
+.nd-region__place-ico img {
+    width: 18px;
+    height: 18px;
+}
+.nd-region__place-label {
+    margin: 0;
     font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: #5a5a66;
+}
+.nd-region__place-value {
+    margin: 0;
+    font-size: 16px;
     line-height: 24px;
-    font-weight: 400;
-    color: #8f8f9a;
-}
-.nd-region__label--second {
-    margin-top: 32px;
-}
-.nd-region__label img {
-    flex: 0 0 20px;
-}
-.nd-region__text {
-    font-size: 18px;
-    line-height: 25px;
-    color: #101014;
+    font-weight: 500;
     overflow-wrap: anywhere;
 }
-.nd-region__text p {
+.nd-region__place-value p {
     margin: 0;
 }
-.nd-region__links {
+.nd-region__place-links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.nd-region__place-links a,
+.nd-region__place-mail {
+    align-self: flex-start;
+    font-size: 17px;
+    line-height: 24px;
+    font-weight: 700;
+    color: #c60000;
+    text-decoration: none;
+}
+.nd-region__place-links a:hover,
+.nd-region__place-mail:hover {
+    color: #a30000;
+    text-decoration: underline;
+}
+.nd-region__place-actions {
     display: flex;
     flex-direction: column;
     gap: 8px;
-}
-.nd-region__links a {
-    font-size: 18px;
-    line-height: 25px;
-    color: #c60000;
-    text-decoration: underline;
-}
-.nd-region__links a:hover {
-    color: #a80000;
-}
-/* кнопка «Заказать пропуск» — тёмная во всю ширину плашки */
-.nd-region__btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 40px;
     margin-top: auto;
-    border-radius: 4px;
-    background: #101014;
-    font-size: 16px;
-    line-height: 24px;
-    font-weight: 600;
-    color: #fff;
-    text-decoration: none;
-    cursor: pointer;
 }
-.nd-region__btn:hover,
-.nd-region__btn:focus {
-    background: #31313c;
-    color: #fff;
-    text-decoration: none;
-}
-.nd-region__note {
-    margin-top: 8px;
-    font-size: 12px;
+.nd-region__place-note {
+    margin: 0;
+    font-size: 13px;
     line-height: 18px;
-    color: #8f8f9a;
+    color: #5a5a66;
 }
 
-/* карта и кнопки-переключатели */
+/* ---- карты ------------------------------------------------------------- */
 .nd-region__maps {
-    margin-top: 6px;
+    position: relative;
+    margin-top: 24px;
+    border: 1px solid rgba(82, 82, 100, .15);
+    border-radius: 6px;
+    overflow: hidden;
+    background: #e8ecef;
 }
 .nd-region__map {
     display: none;
-    border-radius: 4px;
-    overflow: hidden;
 }
 .nd-region__map.is-active {
     display: block;
 }
 .nd-region__map iframe {
     display: block;
-    width: 100%;
-    height: 449px;
+    width: 100% !important;
+    height: 560px !important;
     border: 0;
 }
 .nd-region__mapnav {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: 6px;
-    margin-top: 6px;
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 4;
+    display: flex;
+    gap: 4px;
+    max-width: calc(100% - 40px);
+    padding: 4px;
+    border: 1px solid rgba(82, 82, 100, .15);
+    border-radius: 8px;
+    background: #fff;
 }
 .nd-region__mapbtn {
-    height: 48px;
-    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 14px;
     border: 0;
-    border-radius: 4px;
-    background: rgba(82, 82, 100, .05);
-    font-family: inherit;
-    font-size: 16px;
-    line-height: 24px;
+    border-radius: 5px;
+    background: transparent;
     color: #101014;
+    font: inherit;
+    text-align: left;
     cursor: pointer;
+    transition: background-color .2s ease, color .2s ease;
+}
+.nd-region__mapbtn-small {
+    font-size: 11px;
+    line-height: 13px;
+    font-weight: 600;
+    color: #5a5a66;
+}
+.nd-region__mapbtn-title {
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 700;
+    white-space: nowrap;
 }
 .nd-region__mapbtn:hover {
-    background: rgba(82, 82, 100, .1);
+    background: #f6f6f7;
 }
 .nd-region__mapbtn.is-active {
-    background: rgba(82, 82, 100, .15);
-    font-weight: 600;
+    background: #c60000;
+    color: #fff;
+}
+.nd-region__mapbtn.is-active .nd-region__mapbtn-small {
+    color: rgba(255, 255, 255, .82);
+}
+
+/* ---- менеджеры филиалов ------------------------------------------------ */
+.nd-region__staff-tabs {
+    display: flex;
+    gap: 4px;
+    width: fit-content;
+    max-width: 100%;
+    margin-bottom: 24px;
+    padding: 4px;
+    border: 1px solid rgba(82, 82, 100, .15);
+    border-radius: 8px;
+    background: #f6f6f7;
+    overflow-x: auto;
+    scroll-snap-type: inline proximity;
+    scrollbar-width: none;
+}
+.nd-region__staff-tabs::-webkit-scrollbar {
+    display: none;
+}
+.nd-region__staff-tab {
+    position: relative;
+    flex: 0 0 auto;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #101014;
+    font: inherit;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    scroll-snap-align: start;
+    transition: background-color .2s ease, color .2s ease;
+}
+.nd-region__staff-tab:hover {
+    background: #fff;
+}
+.nd-region__staff-tab[aria-selected="true"] {
+    background: #c60000;
+    color: #fff;
+}
+.nd-region__staff-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    right: 12px;
+    bottom: 4px;
+    left: 12px;
+    border-bottom: 2px solid rgba(255, 255, 255, .9);
+}
+.nd-region__staff-panel[hidden] {
+    display: none;
+}
+.nd-region__staff-panel:focus-visible {
+    outline: 2px solid #c60000;
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+.nd-region__staff-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 28px 16px;
+}
+.nd-region__person {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+.nd-region__person-photo {
+    aspect-ratio: 1;
+    margin-bottom: 10px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #f6f6f7;
+}
+.nd-region__person-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.nd-region__person-name {
+    margin: 0;
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 700;
+}
+.nd-region__person-role {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: #5a5a66;
+}
+
+/* ---- способы связи ----------------------------------------------------- */
+.nd-region__grid {
+    display: grid;
+    gap: 16px;
+}
+.nd-region__grid--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.nd-region__waycard {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid rgba(82, 82, 100, .15);
+    border-radius: 6px;
+    background: #f6f6f7;
+}
+.nd-region__waycard-ico {
+    width: 56px;
+    height: 56px;
+    flex: 0 0 auto;
+}
+.nd-region__waycard-title {
+    margin: 0;
+    font-size: 19px;
+    line-height: 24px;
+    font-weight: 700;
+}
+.nd-region__waycard-text {
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
+    color: #5a5a66;
+}
+.nd-region__link-red {
+    border: 0;
+    padding: 0;
+    background: none;
+    font: inherit;
+    font-weight: 700;
+    color: #c60000;
+    text-decoration: none;
+    cursor: pointer;
+}
+.nd-region__link-red:hover,
+.nd-region__link-red:focus-visible {
+    color: #a30000;
+    text-decoration: underline;
+}
+
+/* ---- форма и частые вопросы -------------------------------------------- */
+.nd-region__split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+.nd-region__formcard {
+    min-width: 0;
+}
+.nd-region__formcard .form-container.nd-inlineform > div {
+    border: 1px solid rgba(82, 82, 100, .15);
+    border-radius: 6px;
+}
+.nd-region__formcard .form-container.nd-inlineform .form .form_head .formnameru {
+    font-size: 28px !important;
+    line-height: 34px;
+}
+.nd-region__faq-col {
+    min-width: 0;
+}
+.nd-region__faq-title {
+    margin-bottom: 24px;
+}
+.nd-region__faq {
+    border-top: 1px solid rgba(82, 82, 100, .15);
+}
+.nd-region__faq details {
+    border-bottom: 1px solid rgba(82, 82, 100, .15);
+}
+.nd-region__faq summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 0;
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+.nd-region__faq summary::-webkit-details-marker {
+    display: none;
+}
+.nd-region__faq summary::after {
+    content: '+';
+    flex: 0 0 auto;
+    font-size: 26px;
+    line-height: 1;
+    font-weight: 500;
+    color: #c60000;
+    transition: transform .2s ease;
+}
+.nd-region__faq details[open] summary::after {
+    transform: rotate(45deg);
+}
+.nd-region__faq details p {
+    margin: 0;
+    padding: 0 32px 20px 0;
+    font-size: 15px;
+    line-height: 24px;
+    color: #5a5a66;
+}
+
+/* ---- преимущества ------------------------------------------------------ */
+.nd-region__advantage {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid rgba(82, 82, 100, .15);
+    border-radius: 6px;
+    background: #f6f6f7;
+}
+.nd-region__advantage-ico {
+    width: 64px;
+    height: 64px;
+    flex: 0 0 auto;
+}
+.nd-region__advantage-title {
+    margin: 0;
+    font-size: 18px;
+    line-height: 23px;
+    font-weight: 700;
+}
+.nd-region__advantage-text {
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
+    color: #5a5a66;
+}
+
+/* ---- нижний баннер ----------------------------------------------------- */
+.nd-region__cta {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: 420px;
+    padding: 48px;
+    border-radius: 6px;
+    overflow: hidden;
+    color: #fff;
+}
+.nd-region__cta-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.nd-region__cta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(to right, rgba(16, 16, 20, .92) 0%, rgba(16, 16, 20, .74) 42%, rgba(16, 16, 20, .12) 82%, rgba(16, 16, 20, 0) 100%),
+        rgba(16, 16, 20, .12);
+}
+.nd-region__cta-body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 640px;
+}
+.nd-region__cta-title {
+    margin: 0;
+    font-size: 40px;
+    line-height: 44px;
+    font-weight: 800;
+    color: #fff;
+}
+.nd-region__cta-text {
+    margin: 0;
+    font-size: 17px;
+    line-height: 26px;
+    color: rgba(255, 255, 255, .9);
+}
+.nd-region__cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 28px;
+}
+.nd-region__cta-phone {
+    font-size: 30px;
+    line-height: 36px;
+    font-weight: 700;
+    color: #fff;
+    text-decoration: none;
+}
+.nd-region__cta-phone:hover {
+    opacity: .85;
+}
+.nd-region__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 10px 24px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    font: inherit;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+.nd-region__btn--sm {
+    min-height: 44px;
+    padding: 8px 18px;
+    font-size: 15px;
+}
+.nd-region__btn--full {
+    width: 100%;
+}
+.nd-region__btn--red {
+    background: #c60000;
+    color: #fff;
+}
+.nd-region__btn--red:hover,
+.nd-region__btn--red:focus {
+    background: #a30000;
+    color: #fff;
+    text-decoration: none;
 }
 
 @media (max-width: 1199px) {
@@ -207,35 +666,162 @@
         font-size: 40px;
         line-height: 46px;
     }
+    .nd-region__h2 {
+        font-size: 34px;
+        line-height: 38px;
+    }
+    .nd-region__cta {
+        min-height: 380px;
+        padding: 36px;
+    }
+    .nd-region__cta-title {
+        font-size: 34px;
+        line-height: 38px;
+    }
 }
 
 @media (max-width: 991px) {
-    .nd-region__shots {
-        grid-auto-columns: calc((100% - 6px) / 2);
+    .nd-region__place-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .nd-region__row--three,
-    .nd-region__row--store {
+    .nd-region__place-grid .nd-region__place-card:last-child {
+        grid-column: 1 / -1;
+    }
+    .nd-region__place-grid--second {
         grid-template-columns: minmax(0, 1fr);
     }
+    .nd-region__place-grid--second .nd-region__place-card--wide {
+        grid-column: auto;
+    }
     .nd-region__map iframe {
-        height: 320px;
+        height: 400px !important;
+    }
+    .nd-region__shot {
+        flex-basis: calc((100% - 12px) / 2);
+    }
+    .nd-region__staff-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px 12px;
+    }
+    .nd-region__grid--4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .nd-region__split {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
-@media (max-width: 575px) {
+@media (max-width: 640px) {
+    .nd-region__section {
+        padding-top: 44px;
+    }
+    .nd-region__section--last {
+        padding-bottom: 44px;
+    }
     .nd-region__h1 {
-        font-size: 30px;
+        font-size: 30px !important;
+        line-height: 33px !important;
+    }
+    .nd-region__h2 {
+        font-size: 28px;
         line-height: 33px;
     }
-    .nd-region__shots {
-        grid-auto-columns: 100%;
+    .nd-region__lead {
+        font-size: 16px;
+        line-height: 24px;
     }
-    .nd-region__text,
-    .nd-region__links a {
+    .nd-region__section-head {
+        margin-bottom: 22px;
+    }
+    .nd-region__hero-img {
+        aspect-ratio: 4 / 3;
+    }
+    .nd-region__shot {
+        flex-basis: 86%;
+    }
+    .nd-region__gnav {
+        width: 56px;
+    }
+    .nd-region__gnav svg {
+        width: 40px;
+        height: 40px;
+    }
+    .nd-region__place-grid,
+    .nd-region__place-grid--second,
+    .nd-region__grid--4 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .nd-region__place-grid .nd-region__place-card:last-child {
+        grid-column: auto;
+    }
+    .nd-region__place-card,
+    .nd-region__waycard,
+    .nd-region__advantage {
+        padding: 20px;
+    }
+    .nd-region__mapnav {
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        max-width: none;
+    }
+    .nd-region__mapbtn {
+        flex: 1;
+        justify-content: center;
+        padding: 8px 10px;
+    }
+    .nd-region__mapbtn-small {
+        display: none;
+    }
+    .nd-region__mapbtn-title {
+        font-size: 13px;
+        white-space: normal;
+    }
+    .nd-region__map iframe {
+        height: 460px !important;
+    }
+    .nd-region__staff-tabs {
+        width: 100%;
+        margin-bottom: 18px;
+    }
+    .nd-region__staff-tab {
+        flex: 1;
+        padding: 8px 12px;
+        font-size: 13px;
+        text-align: center;
+    }
+    .nd-region__staff-grid {
+        gap: 20px 10px;
+    }
+    .nd-region__person-photo {
+        margin-bottom: 6px;
+    }
+    .nd-region__person-name {
+        font-size: 15px;
+        line-height: 20px;
+    }
+    .nd-region__person-role {
+        font-size: 12px;
+        line-height: 16px;
+    }
+    .nd-region__formcard .form-container.nd-inlineform .form .form_head .formnameru {
+        font-size: 20px !important;
+        line-height: 26px;
+    }
+    .nd-region__faq summary {
         font-size: 16px;
         line-height: 22px;
     }
-    .nd-region__mapnav {
-        grid-auto-flow: row;
+    .nd-region__cta {
+        min-height: 400px;
+        padding: 28px 20px;
+    }
+    .nd-region__cta-title {
+        font-size: 28px;
+        line-height: 33px;
+    }
+    .nd-region__cta-phone {
+        font-size: 24px;
+        line-height: 30px;
     }
 }

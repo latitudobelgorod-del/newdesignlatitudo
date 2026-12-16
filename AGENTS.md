@@ -79,6 +79,7 @@
 | `docs/HOME.md` | главная страница нового дизайна |
 | `docs/CATALOG.md` | каталог, разделы и карточка товара |
 | `docs/SEARCH.md` | поиск: подсказки, `/catalog/?q=`, `/search/` |
+| `docs/CONTACTS.md` | контакты регионов: лендинг 1Б на `/contacts/` |
 | `docs/FORM_CRM_WEBHOOKS.md` | формы сайта, почта и лиды Битрикс24 |
 | `docs/ORDER_CRM_WEBHOOKS.md` | корзина и быстрый заказ, очередь заказов |
 | `docs/CRM_OPERATIONS.md` | ежедневная работа с заявками и лидами |
@@ -98,6 +99,7 @@
 | Каталог и карточка товара | `/catalog/...` | `docs/CATALOG.md` |
 | Корзина и оформление заказа | `/basket/` | `docs/BASKET.md` |
 | Поиск по сайту | `/search/`, `/catalog/?q=` | `docs/SEARCH.md` |
+| Контакты | `/contacts/` и региональные домены | `docs/CONTACTS.md` |
 | Веб-формы и CRM | формы 1, 19, 21, 22, 23, 26, 27; 24 и 25 - только почта | `docs/FORM_CRM_WEBHOOKS.md` |
 | Заказы и CRM | корзина, быстрый заказ | `docs/ORDER_CRM_WEBHOOKS.md` |
 | Ежедневная работа с заявками | админка Битрикса | `docs/CRM_OPERATIONS.md` |

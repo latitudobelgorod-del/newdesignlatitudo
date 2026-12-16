@@ -1,6 +1,18 @@
 <? if (!defined('B_PROLOG_INCLUDED') || B_PROLOG_INCLUDED !== true) die(); ?>
 <?
-
+/**
+ * Контакты региона (Москва, Воронеж, Белгород, Краснодар, Ростов) в новом дизайне.
+ * Вариант 1Б: обложка с H1, галерея со стрелками, «Как нас найти», менеджеры
+ * филиалов, способы связи, форма и частые вопросы, преимущества и нижний баннер.
+ *
+ * Данные, микроразметка и формы – из текущего инфоблока контактов. Подмена
+ * телефона и почты по utm в шаблоне отключена (решение 24.11.2026), поэтому
+ * выводим свойства PHONE / EMAIL как есть.
+ *
+ * Кнопка «Заказать пропуск» – только у московского офиса.
+ * Карты 2ГИС (TWO_GIS_CONSTR_OFFICE / TWO_GIS_CONSTR_SKLAD) приходят готовыми
+ * iframe из result_modifier; переключатель работает через script.js.
+ */
 $this->setFrameMode(true);
 
 if (!$arResult['ITEMS']) {
@@ -8,195 +20,426 @@ if (!$arResult['ITEMS']) {
 }
 
 $ndIco = SITE_TEMPLATE_PATH.'/images/newdesign/contacts/';
-
-
-
+$ndIcoAdv = $ndIco.'icons/';
 $ndTel = static function ($phone) {
 	return 'tel:'.preg_replace('/[^0-9+]/', '', $phone);
 };
 
-
 global $arRegion;
 
+$ndFormParams = array(
+	'WEB_FORM_ID' => '19',
+	'ND_TITLE' => 'Остались вопросы?',
+	'ND_SUBTITLE' => 'Оставьте телефон и короткий вопрос. Менеджер свяжется с вами в рабочее время.',
+	'AJAX_MODE' => 'Y',
+	'AJAX_OPTION_JUMP' => 'N',
+	'AJAX_OPTION_STYLE' => 'Y',
+	'AJAX_OPTION_HISTORY' => 'N',
+	'SEF_MODE' => 'N',
+	'SUCCESS_URL' => '',
+	'LIST_URL' => '',
+	'EDIT_URL' => '',
+	'CHAIN_ITEM_TEXT' => '',
+	'CHAIN_ITEM_LINK' => '',
+	'IGNORE_CUSTOM_TEMPLATE' => 'N',
+	'USE_EXTENDED_ERRORS' => 'Y',
+	'CACHE_TYPE' => 'A',
+	'CACHE_TIME' => '3600000',
+	'SHOW_LICENCE' => \CNext::GetFrontParametrValue('SHOW_LICENCE'),
+	'HIDDEN_CAPTCHA' => \CNext::GetFrontParametrValue('HIDDEN_CAPTCHA'),
+	'VARIABLE_ALIASES' => array('WEB_FORM_ID' => '', 'RESULT_ID' => ''),
+);
 ?>
 <? foreach ($arResult['ITEMS'] as $arItem): ?>
 	<?
 	$this->AddEditAction($arItem['ID'], $arItem['EDIT_LINK'], CIBlock::GetArrayByID($arItem['IBLOCK_ID'], 'ELEMENT_EDIT'));
 
 	$props = $arItem['DISPLAY_PROPERTIES'];
+	$ndId = (int) $arItem['ID'];
 
 	$phones = [];
 	if (!empty($props['PHONE']['VALUE'])) {
 		$phones = (array) $props['PHONE']['VALUE'];
 	}
 
-	$city = $arItem['ND_CITY'];
-	$ndIsMoscow = (mb_strtolower(trim((string) $city)) === 'москва');
+	$ndMail = $props['EMAIL']['DISPLAY_VALUE'] ?? '';
+	$city = (string) ($arItem['ND_CITY'] ?? '');
+	$ndCityLower = mb_strtolower(trim($city));
+	$ndIsMoscow = ($ndCityLower === 'москва');
+	$ndIsKrd = ($ndCityLower === 'краснодар');
 	$hasStore = !empty($props['ADDRESS_SKLAD']) || !empty($props['SCHEDULE_SKLAD']);
-	$maps = $arItem['ND_MAPS'];
+	$maps = $arItem['ND_MAPS'] ?? [];
+	$gallery = $arItem['ND_GALLERY'] ?? [];
+	$galleryFull = $arItem['ND_GALLERY_FULL'] ?? [];
+	$heroSrc = $galleryFull[0] ?? ($gallery[0] ?? '');
+	$stripGallery = array_slice($gallery, 1, null, true);
+	$stripGalleryFull = array_slice($galleryFull, 1, null, true);
 
-	/* Данные для микроразметки: абсолютный адрес сайта, первое фото офиса
-	   и координаты из свойства MAP («широта,долгота»). */
+	/* Микроразметка: абсолютный адрес сайта, первое фото офиса и координаты. */
 	$ndHost = 'https://'.$_SERVER['HTTP_HOST'];
-	$ndOrgImage = !empty($arItem['ND_GALLERY_FULL']) ? $ndHost.reset($arItem['ND_GALLERY_FULL'])
-		: (!empty($arItem['ND_GALLERY']) ? $ndHost.reset($arItem['ND_GALLERY']) : '');
+	$ndOrgImage = !empty($galleryFull) ? $ndHost.reset($galleryFull)
+		: (!empty($gallery) ? $ndHost.reset($gallery) : '');
 	$ndGeo = [];
 	$ndMapValue = trim((string) ($arItem['PROPERTIES']['MAP']['VALUE'] ?? ''));
 	if (preg_match('/^(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)$/', $ndMapValue, $m)) {
 		$ndGeo = [$m[1], $m[2]];
 	}
+
+	$ndTitle = $arItem['IPROPERTY_VALUES']['ELEMENT_PAGE_TITLE'] ?: $arItem['NAME'];
+	$ndHeadEyebrow = $ndIsMoscow ? 'Москва · Бизнес-парк Румянцево' : ($city ?: 'Контакты');
+	$ndOfficeLead = $ndIsMoscow
+		? 'Офис и шоурум находятся в бизнес-парке Румянцево, склад – в Домодедово. Переключите точку на карте, чтобы посмотреть схему проезда.'
+		: 'Офис и склад компании в г. '.$city.'. Переключите точку на карте, чтобы посмотреть схему проезда.';
+
+	$ndMapLabels = [];
+	foreach ($maps as $map) {
+		$ndIsStoreMap = (($map['TYPE'] ?? '') === 'store');
+		if ($ndIsMoscow) {
+			$ndMapLabels[] = $ndIsStoreMap ? 'Склад в Домодедово' : 'Офис в Румянцево';
+		} else {
+			$ndMapLabels[] = ($ndIsStoreMap ? 'Склад' : 'Офис').($city ? ' в г. '.$city : '');
+		}
+	}
+
+	$ndStoreAddress = trim(strip_tags(html_entity_decode((string) ($props['ADDRESS_SKLAD']['DISPLAY_VALUE'] ?? ''))));
+	$ndOfficeAddress = trim(strip_tags(html_entity_decode((string) ($arItem['PROPERTIES']['ADDRESS']['VALUE'] ?? ''))));
+
+	$ndFaq = [];
+	if ($ndIsMoscow) {
+		$ndFaq[] = [
+			'q' => 'Как добраться до офиса?',
+			'a' => 'Офис находится в бизнес-парке Румянцево на Киевском шоссе, 22-й км, корпус Г, этаж 6, офис 635Г. Удобнее всего ехать от станций метро Румянцево, Солнцево, Саларьево или Говорово.',
+		];
+		$ndFaq[] = [
+			'q' => 'Нужен ли пропуск для въезда?',
+			'a' => 'Да, для въезда в бизнес-парк нужен пропуск. Закажите его на этой странице заранее, а с собой возьмите паспорт или водительские права.',
+		];
+	} else {
+		$ndFaq[] = [
+			'q' => 'Как добраться до офиса?',
+			'a' => 'Адрес офиса: '.($ndOfficeAddress ?: $city).'. Схема проезда есть на карте выше.',
+		];
+	}
+	$ndFaq[] = [
+		'q' => 'Можно ли приехать без записи?',
+		'a' => 'В рабочее время офис открыт для посетителей. Чтобы вас встретил свободный менеджер, лучше позвонить заранее и договориться о визите.',
+	];
+	$ndFaq[] = [
+		'q' => 'Как получить образцы материалов?',
+		'a' => 'Образцы можно посмотреть в шоуруме или обсудить отправку с менеджером по телефону. Подскажем, какие образцы подойдут под вашу задачу.',
+	];
+	if ($hasStore) {
+		$ndFaq[] = [
+			'q' => 'Можно ли забрать заказ со склада?',
+			'a' => 'Склад находится по адресу: '.($ndStoreAddress ?: 'адрес склада уточняйте у менеджера').'. Самовывоз согласуйте с менеджером заранее, чтобы заказ подготовили к вашему приезду.',
+		];
+	}
+
+	$ndStaff = [
+		'msk' => [
+			'label' => 'Москва',
+			'people' => [
+				['name' => 'Сергей Коваленко', 'role' => 'Менеджер по продажам', 'img' => 'sergey-kovalenko.jpg'],
+			],
+		],
+		'krd' => [
+			'label' => 'Краснодар',
+			'people' => [
+				['name' => 'Евгений Корнилов', 'role' => 'Менеджер по продажам', 'img' => 'evgeniy-kornilov.jpg'],
+				['name' => 'Валентина Гаврикова', 'role' => 'Менеджер по продажам', 'img' => 'valentina-gavrikova.jpg'],
+				['name' => 'Евгений Епишкин', 'role' => 'Менеджер по продажам', 'img' => 'evgeniy-epishkin.jpg'],
+			],
+		],
+	];
+	$ndStaffDefault = $ndIsKrd ? 'krd' : 'msk';
+	$ndShowStaff = ($ndIsMoscow || $ndIsKrd);
+
+	$ndAdvantages = [
+		['icon' => 'Shield_1.svg', 'title' => 'Гарантия лучшей цены', 'text' => 'Гарантия лучшей цены на продукцию из ДПК.'],
+		['icon' => 'Shield_2.svg', 'title' => 'Качественные материалы', 'text' => 'Проверенные временем, качественные материалы.'],
+		['icon' => 'Shield_3.svg', 'title' => 'Опытные специалисты', 'text' => 'Опытные технические специалисты и монтажники.'],
+		['icon' => 'Shield_4.svg', 'title' => 'Сервис полного цикла', 'text' => 'Замер, расчет, доставка и монтаж в одной компании.'],
+	];
 	?>
-	<?/* Заголовок ставит шаблон, а не страница: /contacts/index.php делает
-	     SetTitle(''), потому что имя зависит от региона. Берём SEO-заголовок
-	     элемента, если он заполнен, иначе название — как в старом шаблоне. */?>
-	<? $ndTitle = $arItem['IPROPERTY_VALUES']['ELEMENT_PAGE_TITLE'] ?: $arItem['NAME']; ?>
-	<?/* Обёртка maxwidth-theme обязательна: у /contacts/ в .section.php стоит
-	     WIDE_PAGE=Y, и при нём тема не выводит контейнер .wrapper_inner —
-	     без неё на мобильном контент уезжает за край экрана. */?>
+	<?/* Обёртка maxwidth-theme обязательна: у /contacts/ в .section.php стоит WIDE_PAGE=Y. */?>
 	<div class="maxwidth-theme">
-	<?/* Микроразметка организации. Имя — «Латитудо», а не заголовок страницы:
-	     раньше в name уходило «Контакты Латитудо в Москве», и поисковик считал
-	     это названием компании. Адрес разложен на PostalAddress, координаты и
-	     режим работы отданы отдельно — так требуют Google и Яндекс от карточки
-	     организации (проверка микроразметки, 4 сентября 2026). */?>
-	<div class="nd-region" id="<?= $this->GetEditAreaId($arItem['ID']) ?>" itemscope itemtype="https://schema.org/LocalBusiness">
-		<h1 id="pagetitle" class="nd-region__h1"><?= $ndTitle ?></h1>
-		<meta itemprop="name" content="Латитудо">
-		<meta itemprop="description" content="<?= htmlspecialcharsbx($ndTitle) ?>">
-		<link itemprop="url" href="<?= $ndHost.$APPLICATION->GetCurPage(false) ?>">
-		<link itemprop="logo" href="<?= $ndHost ?>/images/company/logo.svg">
-		<? if ($ndOrgImage): ?><link itemprop="image" href="<?= $ndOrgImage ?>"><? endif; ?>
-		<? if ($ndGeo): ?>
-			<span itemprop="geo" itemscope itemtype="https://schema.org/GeoCoordinates">
-				<meta itemprop="latitude" content="<?= $ndGeo[0] ?>">
-				<meta itemprop="longitude" content="<?= $ndGeo[1] ?>">
-			</span>
-		<? endif; ?>
+		<div class="nd-region" id="<?= $this->GetEditAreaId($arItem['ID']) ?>" itemscope itemtype="https://schema.org/LocalBusiness">
+			<meta itemprop="name" content="Латитудо">
+			<meta itemprop="description" content="<?= htmlspecialcharsbx($ndTitle) ?>">
+			<link itemprop="url" href="<?= $ndHost.$APPLICATION->GetCurPage(false) ?>">
+			<link itemprop="logo" href="<?= $ndHost ?>/images/company/logo.svg">
+			<? if ($ndOrgImage): ?><link itemprop="image" href="<?= $ndOrgImage ?>"><? endif; ?>
+			<? if ($ndGeo): ?>
+				<span itemprop="geo" itemscope itemtype="https://schema.org/GeoCoordinates" class="nd-region__geo">
+					<meta itemprop="latitude" content="<?= $ndGeo[0] ?>">
+					<meta itemprop="longitude" content="<?= $ndGeo[1] ?>">
+				</span>
+			<? endif; ?>
 
-		<? if ($arItem['ND_GALLERY']): ?>
-			<div class="nd-region__gallery" data-nd-gallery>
-				<div class="nd-region__shots" data-nd-gallery-track>
-					<? foreach ($arItem['ND_GALLERY'] as $ndShotIdx => $src): ?>
-						<a class="nd-region__shot popup_video various" href="<?= $arItem['ND_GALLERY_FULL'][$ndShotIdx] ?? $src ?>" data-fancybox="office-<?= $arItem['ID'] ?>">
-							<img src="<?= $src ?>" alt="<?= $arItem['NAME'] ?>" loading="lazy">
-						</a>
-					<? endforeach; ?>
-				</div>
-				<button type="button" class="nd-region__gnav nd-region__gnav--prev" data-nd-gallery-prev aria-label="Предыдущие фото">
-					<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-				</button>
-				<button type="button" class="nd-region__gnav nd-region__gnav--next" data-nd-gallery-next aria-label="Следующие фото">
-					<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-				</button>
-			</div>
-		<? endif; ?>
-
-		<div class="nd-region__row nd-region__row--three">
-			<div class="nd-region__card">
-				<div class="nd-region__label">
-					<img src="<?= $ndIco ?>pin.svg" alt="" width="20" height="20">Адрес офиса
-				</div>
-				<div class="nd-region__text" itemprop="address" itemscope itemtype="https://schema.org/PostalAddress">
-					<meta itemprop="addressCountry" content="RU">
-					<? if ($city): ?><meta itemprop="addressLocality" content="<?= htmlspecialcharsbx($city) ?>"><? endif; ?>
-					<span itemprop="streetAddress"><?= html_entity_decode($arItem['PROPERTIES']['ADDRESS']['VALUE'] ?? '') ?></span>
-				</div>
+			<div class="nd-region__head">
+				<span class="nd-region__eyebrow"><?= htmlspecialcharsbx($ndHeadEyebrow) ?></span>
+				<h1 id="pagetitle" class="nd-region__h1"><?= $ndTitle ?></h1>
 			</div>
 
-			<div class="nd-region__card">
-				<? if ($phones): ?>
-					<div class="nd-region__label">
-						<img src="<?= $ndIco ?>phone.svg" alt="" width="20" height="20">Телефоны для связи
+			<? if ($heroSrc): ?>
+				<figure class="nd-region__hero">
+					<a class="nd-region__hero-link popup_video various" href="<?= $galleryFull[0] ?? $heroSrc ?>" data-fancybox="office-<?= $ndId ?>">
+						<img class="nd-region__hero-img" src="<?= $heroSrc ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото офиса" fetchpriority="high">
+					</a>
+				</figure>
+			<? endif; ?>
+
+			<? if ($stripGallery): ?>
+				<div class="nd-region__gallery" data-nd-gallery>
+					<div class="nd-region__shots" data-nd-gallery-track>
+						<? foreach ($stripGallery as $ndShotIdx => $src): ?>
+							<a class="nd-region__shot popup_video various" href="<?= $stripGalleryFull[$ndShotIdx] ?? $src ?>" data-fancybox="office-<?= $ndId ?>">
+								<img src="<?= $src ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?>" loading="lazy">
+							</a>
+						<? endforeach; ?>
 					</div>
-					<div class="nd-region__links">
-						<? foreach ($phones as $phone): ?>
-							<a itemprop="telephone" rel="nofollow" href="<?= $ndTel($phone) ?>"><?= $phone ?></a>
+					<button type="button" class="nd-region__gnav nd-region__gnav--prev" data-nd-gallery-prev aria-label="Предыдущие фото" disabled>
+						<svg width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					</button>
+					<button type="button" class="nd-region__gnav nd-region__gnav--next" data-nd-gallery-next aria-label="Следующие фото">
+						<svg width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					</button>
+				</div>
+			<? endif; ?>
+
+			<section class="nd-region__section" aria-labelledby="nd-office-title-<?= $ndId ?>">
+				<div class="nd-region__section-head">
+					<span class="nd-region__eyebrow">Офис и склад</span>
+					<h2 class="nd-region__h2" id="nd-office-title-<?= $ndId ?>">Как нас найти</h2>
+					<p class="nd-region__lead"><?= htmlspecialcharsbx($ndOfficeLead) ?></p>
+				</div>
+
+				<div class="nd-region__place-grid">
+					<article class="nd-region__place-card">
+						<div class="nd-region__place-head">
+							<span class="nd-region__place-ico"><img src="<?= $ndIco ?>pin.svg" alt="" width="18" height="18" loading="lazy"></span>
+							<h3 class="nd-region__place-label">Адрес офиса</h3>
+						</div>
+						<div class="nd-region__place-value" itemprop="address" itemscope itemtype="https://schema.org/PostalAddress">
+							<meta itemprop="addressCountry" content="RU">
+							<? if ($city): ?><meta itemprop="addressLocality" content="<?= htmlspecialcharsbx($city) ?>"><? endif; ?>
+							<span itemprop="streetAddress"><?= html_entity_decode($arItem['PROPERTIES']['ADDRESS']['VALUE'] ?? '') ?></span>
+						</div>
+					</article>
+
+					<article class="nd-region__place-card">
+						<? if ($phones): ?>
+							<div class="nd-region__place-head">
+								<span class="nd-region__place-ico"><img src="<?= $ndIco ?>phone.svg" alt="" width="18" height="18" loading="lazy"></span>
+								<h3 class="nd-region__place-label">Телефоны для связи</h3>
+							</div>
+							<div class="nd-region__place-links">
+								<? foreach ($phones as $phone): ?>
+									<a itemprop="telephone" rel="nofollow" href="<?= $ndTel($phone) ?>"><?= htmlspecialcharsbx($phone) ?></a>
+								<? endforeach; ?>
+							</div>
+						<? endif; ?>
+						<? if ($ndMail): ?>
+							<div class="nd-region__place-head nd-region__place-head--sub">
+								<span class="nd-region__place-ico"><img src="<?= $ndIco ?>mail.svg" alt="" width="18" height="18" loading="lazy"></span>
+								<h4 class="nd-region__place-label">Электронная почта</h4>
+							</div>
+							<a class="nd-region__place-mail" itemprop="email" href="mailto:<?= $ndMail ?>"><?= $ndMail ?></a>
+						<? endif; ?>
+					</article>
+
+					<article class="nd-region__place-card">
+						<? if (!empty($props['SCHEDULE'])): ?>
+							<div class="nd-region__place-head">
+								<span class="nd-region__place-ico"><img src="<?= $ndIco ?>clock.svg" alt="" width="18" height="18" loading="lazy"></span>
+								<h3 class="nd-region__place-label">Режим работы офиса</h3>
+							</div>
+							<? $ndHours = ndSchemaOpeningHours($props['SCHEDULE']['VALUE']['TEXT']); ?>
+							<? if ($ndHours): ?><meta itemprop="openingHours" content="<?= $ndHours ?>"><? endif; ?>
+							<div class="nd-region__place-value"><?= htmlspecialcharsBack($props['SCHEDULE']['VALUE']['TEXT']) ?></div>
+						<? endif; ?>
+						<? if ($ndIsMoscow): ?>
+							<div class="nd-region__place-actions">
+								<a class="nd-region__btn nd-region__btn--red nd-region__btn--sm nd-region__btn--full animate-load"
+								   data-event="jqm" data-param-form_id="PROPUSK"
+								   data-name="spbuttonPROPUSKcontact<?= $ndId ?>" data-nd-form-title="Заказать пропуск">Заказать пропуск</a>
+								<p class="nd-region__place-note">Для пропуска нужен паспорт или права</p>
+							</div>
+						<? endif; ?>
+					</article>
+				</div>
+
+				<? if ($hasStore): ?>
+					<div class="nd-region__place-grid nd-region__place-grid--second">
+						<article class="nd-region__place-card nd-region__place-card--wide">
+							<div class="nd-region__place-head">
+								<span class="nd-region__place-ico"><img src="<?= $ndIco ?>store.svg" alt="" width="18" height="18" loading="lazy"></span>
+								<h3 class="nd-region__place-label">Адрес склада</h3>
+							</div>
+							<p class="nd-region__place-value"><?= $props['ADDRESS_SKLAD']['DISPLAY_VALUE'] ?? '' ?></p>
+						</article>
+						<? if (!empty($props['SCHEDULE_SKLAD'])): ?>
+							<article class="nd-region__place-card">
+								<div class="nd-region__place-head">
+									<span class="nd-region__place-ico"><img src="<?= $ndIco ?>clock.svg" alt="" width="18" height="18" loading="lazy"></span>
+									<h3 class="nd-region__place-label">Режим работы склада</h3>
+								</div>
+								<div class="nd-region__place-value"><?= htmlspecialcharsBack($props['SCHEDULE_SKLAD']['VALUE']['TEXT']) ?></div>
+							</article>
+						<? endif; ?>
+					</div>
+				<? endif; ?>
+
+				<? if ($maps): ?>
+					<div class="nd-region__maps" data-nd-maps>
+						<? if (count($maps) > 1): ?>
+							<div class="nd-region__mapnav" role="group" aria-label="Выбор точки на карте">
+								<? foreach ($ndMapLabels as $i => $label): ?>
+									<button type="button" class="nd-region__mapbtn<?= $i ? '' : ' is-active' ?>" data-nd-map-btn="<?= $i ?>" aria-pressed="<?= $i ? 'false' : 'true' ?>">
+										<span class="nd-region__mapbtn-small">Схема проезда</span>
+										<span class="nd-region__mapbtn-title"><?= htmlspecialcharsbx($label) ?></span>
+									</button>
+								<? endforeach; ?>
+							</div>
+						<? endif; ?>
+						<? foreach ($maps as $i => $map): ?>
+							<div class="nd-region__map<?= $i ? '' : ' is-active' ?>" data-nd-map="<?= $i ?>">
+								<?= str_replace(['width=', 'height='], ['data-width=', 'data-height='], $map['HTML']) ?>
+							</div>
 						<? endforeach; ?>
 					</div>
 				<? endif; ?>
-				<? if (!empty($props['EMAIL'])): ?>
-					<div class="nd-region__label nd-region__label--second">
-						<img src="<?= $ndIco ?>mail.svg" alt="" width="20" height="20">Электронная почта
-					</div>
-					<div class="nd-region__links">
-						<? $ndMail = $props['EMAIL']['DISPLAY_VALUE']; ?>
-						<a itemprop="email" href="mailto:<?= $ndMail ?>"><?= $ndMail ?></a>
-					</div>
-				<? endif; ?>
-			</div>
+			</section>
 
-			<div class="nd-region__card">
-				<? if (!empty($props['SCHEDULE'])): ?>
-					<div class="nd-region__label">
-						<img src="<?= $ndIco ?>clock.svg" alt="" width="20" height="20">Режим работы офиса
+			<? if ($ndShowStaff): ?>
+				<section class="nd-region__section" aria-labelledby="nd-staff-title-<?= $ndId ?>">
+					<div class="nd-region__section-head">
+						<span class="nd-region__eyebrow">Менеджеры филиалов</span>
+						<h2 class="nd-region__h2" id="nd-staff-title-<?= $ndId ?>">На связи с вами</h2>
+						<p class="nd-region__lead">Выберите город – покажем менеджеров филиала. Они помогут подобрать материал, рассчитать заказ и оформить доставку.</p>
 					</div>
-					<? $ndHours = ndSchemaOpeningHours($props['SCHEDULE']['VALUE']['TEXT']); ?>
-					<? if ($ndHours): ?><meta itemprop="openingHours" content="<?= $ndHours ?>"><? endif; ?>
-					<div class="nd-region__text"><?= htmlspecialcharsBack($props['SCHEDULE']['VALUE']['TEXT']) ?></div>
-				<? endif; ?>
-				<?/* Пропуск нужен только в московский офис (бизнес-парк «Румянцево»),
-				     в остальных регионах кнопки быть не должно.
-
-				     Регион берём по названию города из связанного элемента ИБ 7
-				     (result_modifier, ND_CITY): символьных кодов у регионов нет,
-				     сравнивать больше не по чему. */?>
-				<? if ($ndIsMoscow): ?>
-					<?/* Кнопка вызывает ту же форму PROPUSK, что и в старом шаблоне.
-					     data-nd-form-title — чтобы тема подставила верный заголовок (см. newdesign-header.js) */?>
-					<a class="nd-region__btn animate-load" data-event="jqm" data-param-form_id="PROPUSK"
-					   data-name="spbuttonPROPUSKcontact<?= $arItem['ID'] ?>" data-nd-form-title="Заказать пропуск">Заказать пропуск</a>
-					<div class="nd-region__note">Для пропуска нужен паспорт или права</div>
-				<? endif; ?>
-			</div>
-		</div>
-
-		<? if ($hasStore): ?>
-			<div class="nd-region__row nd-region__row--store">
-				<div class="nd-region__card">
-					<div class="nd-region__label">
-						<img src="<?= $ndIco ?>pin.svg" alt="" width="20" height="20">Адрес склада
-					</div>
-					<div class="nd-region__text"><?= $props['ADDRESS_SKLAD']['DISPLAY_VALUE'] ?? '' ?></div>
-				</div>
-				<? if (!empty($props['SCHEDULE_SKLAD'])): ?>
-					<div class="nd-region__card">
-						<div class="nd-region__label">
-							<img src="<?= $ndIco ?>clock.svg" alt="" width="20" height="20">Режим работы склада
+					<div class="nd-region__staff" data-nd-staff>
+						<div class="nd-region__staff-tabs" role="tablist" aria-label="Филиалы Латитудо" data-nd-staff-tabs>
+							<? foreach ($ndStaff as $key => $group): ?>
+								<? $isSelected = ($key === $ndStaffDefault); ?>
+								<button class="nd-region__staff-tab" type="button"
+										id="nd-staff-tab-<?= $key ?>-<?= $ndId ?>"
+										role="tab"
+										aria-selected="<?= $isSelected ? 'true' : 'false' ?>"
+										tabindex="<?= $isSelected ? '0' : '-1' ?>"
+										data-nd-staff-tab="<?= $key ?>"><?= htmlspecialcharsbx($group['label']) ?></button>
+							<? endforeach; ?>
 						</div>
-						<div class="nd-region__text"><?= htmlspecialcharsBack($props['SCHEDULE_SKLAD']['VALUE']['TEXT']) ?></div>
+						<? foreach ($ndStaff as $key => $group): ?>
+							<? $isSelected = ($key === $ndStaffDefault); ?>
+							<div class="nd-region__staff-panel"
+								 id="nd-staff-panel-<?= $key ?>-<?= $ndId ?>"
+								 role="tabpanel"
+								 aria-labelledby="nd-staff-tab-<?= $key ?>-<?= $ndId ?>"
+								 tabindex="0"
+								 data-nd-staff-panel="<?= $key ?>"
+								 <?= $isSelected ? '' : 'hidden="until-found"' ?>>
+								<div class="nd-region__staff-grid">
+									<? foreach ($group['people'] as $person): ?>
+										<article class="nd-region__person">
+											<div class="nd-region__person-photo">
+												<img src="<?= $ndIco ?>staff/<?= $person['img'] ?>" alt="<?= htmlspecialcharsbx($person['name'].', '.mb_strtolower($person['role'])) ?>" width="200" height="200" loading="lazy" decoding="async">
+											</div>
+											<h3 class="nd-region__person-name"><?= htmlspecialcharsbx($person['name']) ?></h3>
+											<p class="nd-region__person-role"><?= htmlspecialcharsbx($person['role']) ?></p>
+										</article>
+									<? endforeach; ?>
+								</div>
+							</div>
+						<? endforeach; ?>
 					</div>
-				<? endif; ?>
-			</div>
-		<? endif; ?>
+				</section>
+			<? endif; ?>
 
-		<? if ($maps): ?>
-			<?
-			// Подписи кнопок: тип карты приходит из result_modifier — офис
-			// и склад лежат в своих свойствах, а не берутся по порядку.
-			$mapTitles = [];
-			foreach ($maps as $map) {
-				$what = (($map['TYPE'] ?? '') === 'store') ? 'складу' : 'офису';
-				$mapTitles[] = 'Схема проезда к '.$what.($city ? ' г. '.$city : '');
-			}
-			?>
-			<div class="nd-region__maps" data-nd-maps>
-				<? foreach ($maps as $i => $map): ?>
-					<div class="nd-region__map<?= $i ? '' : ' is-active' ?>" data-nd-map="<?= $i ?>">
-						<?= str_replace(['width=', 'height='], ['data-width=', 'data-height='], $map['HTML']) ?>
+			<section class="nd-region__section" aria-labelledby="nd-ways-title-<?= $ndId ?>">
+				<div class="nd-region__section-head">
+					<span class="nd-region__eyebrow">На связи каждый день</span>
+					<h2 class="nd-region__h2" id="nd-ways-title-<?= $ndId ?>">Свяжитесь удобным способом</h2>
+					<p class="nd-region__lead">Позвоните, напишите в мессенджер или оставьте заявку. Ответим в рабочее время офиса.</p>
+				</div>
+				<div class="nd-region__grid nd-region__grid--4">
+					<article class="nd-region__waycard">
+						<img class="nd-region__waycard-ico" src="<?= $ndIco ?>phone.svg" alt="" width="56" height="56" loading="lazy">
+						<h3 class="nd-region__waycard-title">Позвонить</h3>
+						<p class="nd-region__waycard-text">Подскажем по наличию, ценам и доставке.<? if ($phones): ?> <a class="nd-region__link-red" href="<?= $ndTel($phones[0]) ?>"><?= htmlspecialcharsbx($phones[0]) ?></a><? endif; ?></p>
+					</article>
+					<article class="nd-region__waycard">
+						<img class="nd-region__waycard-ico" src="<?= $ndIco ?>users.svg" alt="" width="56" height="56" loading="lazy">
+						<h3 class="nd-region__waycard-title">Написать в мессенджер</h3>
+						<p class="nd-region__waycard-text">Telegram, WhatsApp или MAX.
+							<button class="nd-region__link-red animate-load" type="button" data-event="jqm" data-param-form_id="TELEGRAM" data-name="ndContactsTelegram" data-nd-form-title="Написать в Telegram">Telegram</button>,
+							<button class="nd-region__link-red animate-load" type="button" data-event="jqm" data-param-form_id="WHATSAPP" data-name="ndContactsWhatsapp" data-nd-form-title="Написать в WhatsApp">WhatsApp</button>,
+							<button class="nd-region__link-red animate-load" type="button" data-event="jqm" data-param-form_id="MAX" data-name="ndContactsMax" data-nd-form-title="Написать в MAX">MAX</button>
+						</p>
+					</article>
+					<article class="nd-region__waycard">
+						<img class="nd-region__waycard-ico" src="<?= $ndIco ?>mail.svg" alt="" width="56" height="56" loading="lazy">
+						<h3 class="nd-region__waycard-title">Отправить письмо</h3>
+						<p class="nd-region__waycard-text">Для вопросов по заказам и документам.<? if ($ndMail): ?> <a class="nd-region__link-red" href="mailto:<?= $ndMail ?>"><?= $ndMail ?></a><? endif; ?></p>
+					</article>
+					<article class="nd-region__waycard">
+						<img class="nd-region__waycard-ico" src="<?= $ndIco ?>clock.svg" alt="" width="56" height="56" loading="lazy">
+						<h3 class="nd-region__waycard-title">Обратный звонок</h3>
+						<p class="nd-region__waycard-text">Оставьте номер, и менеджер перезвонит в рабочее время.
+							<button class="nd-region__link-red animate-load" type="button" data-event="jqm" data-param-form_id="MAINFORM" data-name="ndContactsCallback" data-nd-form-title="Заказать звонок">Заказать звонок</button>
+						</p>
+					</article>
+				</div>
+			</section>
+
+			<section class="nd-region__section" aria-label="Остались вопросы и частые вопросы">
+				<div class="nd-region__split">
+					<div class="nd-region__formcard">
+						<? $APPLICATION->IncludeComponent('bitrix:form.result.new', 'inline_newdesign', $ndFormParams, false); ?>
 					</div>
-				<? endforeach; ?>
+					<div class="nd-region__faq-col">
+						<h2 class="nd-region__h2 nd-region__faq-title">Частые вопросы</h2>
+						<div class="nd-region__faq">
+							<? foreach ($ndFaq as $faq): ?>
+								<details>
+									<summary><?= htmlspecialcharsbx($faq['q']) ?></summary>
+									<p><?= htmlspecialcharsbx($faq['a']) ?></p>
+								</details>
+							<? endforeach; ?>
+						</div>
+					</div>
+				</div>
+			</section>
 
-				<div class="nd-region__mapnav">
-					<? foreach ($mapTitles as $i => $title): ?>
-						<button type="button" class="nd-region__mapbtn<?= $i ? '' : ' is-active' ?>" data-nd-map-btn="<?= $i ?>"><?= htmlspecialcharsbx($title) ?></button>
+			<section class="nd-region__section" aria-labelledby="nd-advantages-title-<?= $ndId ?>">
+				<div class="nd-region__section-head">
+					<span class="nd-region__eyebrow">Почему Латитудо</span>
+					<h2 class="nd-region__h2" id="nd-advantages-title-<?= $ndId ?>">Причина работы с нами</h2>
+				</div>
+				<div class="nd-region__grid nd-region__grid--4">
+					<? foreach ($ndAdvantages as $adv): ?>
+						<article class="nd-region__advantage">
+							<img class="nd-region__advantage-ico" src="<?= $ndIcoAdv ?><?= $adv['icon'] ?>" alt="" width="64" height="64" loading="lazy">
+							<h3 class="nd-region__advantage-title"><?= htmlspecialcharsbx($adv['title']) ?></h3>
+							<p class="nd-region__advantage-text"><?= htmlspecialcharsbx($adv['text']) ?></p>
+						</article>
 					<? endforeach; ?>
 				</div>
-			</div>
-		<? endif; ?>
-	</div>
+			</section>
+
+			<section class="nd-region__section nd-region__section--last" aria-labelledby="nd-cta-title-<?= $ndId ?>">
+				<div class="nd-region__cta">
+					<img class="nd-region__cta-img" src="<?= $ndIco ?>cta-team.jpg" alt="Команда Латитудо в шоуруме" width="882" height="588" loading="lazy">
+					<div class="nd-region__cta-body">
+						<h2 class="nd-region__cta-title" id="nd-cta-title-<?= $ndId ?>"><?= $ndIsMoscow ? 'Приезжайте в шоурум или позвоните нам' : 'Приезжайте в офис или позвоните нам' ?></h2>
+						<p class="nd-region__cta-text">Покажем материалы вживую, ответим на вопросы и поможем с расчётом.</p>
+						<div class="nd-region__cta-actions">
+							<button class="nd-region__btn nd-region__btn--red animate-load" type="button" data-event="jqm" data-param-form_id="MAINFORM" data-name="ndContactsCtaCall" data-nd-form-title="Заказать звонок">Заказать звонок</button>
+							<? if ($phones): ?><a class="nd-region__cta-phone" href="<?= $ndTel($phones[0]) ?>"><?= htmlspecialcharsbx($phones[0]) ?></a><? endif; ?>
+						</div>
+					</div>
+				</div>
+			</section>
+		</div>
 	</div>
 <? endforeach; ?>
-
-<?/* Тизеры-преимущества под контактами (макет 20560:104625 / 20560:104712).
-   Блок общий с общей страницей контактов — лежит в page_blocks шаблона. */?>
-<?include $_SERVER['DOCUMENT_ROOT'].SITE_TEMPLATE_PATH.'/page_blocks/contacts_teasers_newdesign.php';?>
