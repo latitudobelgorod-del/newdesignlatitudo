@@ -1,4 +1,4 @@
-// Контакты региона: листалка галереи, переключатель карт и вкладки менеджеров.
+// Контакты региона: листалка галереи и переключатель карт.
 (function () {
 	'use strict';
 
@@ -41,77 +41,11 @@
 		}
 	}
 
-	function initStaff(root) {
-		var tabs = [];
-		var panels = [];
-		var i;
-
-		for (i = 0; i < root.querySelectorAll('[data-nd-staff-tab]').length; i++) {
-			tabs.push(root.querySelectorAll('[data-nd-staff-tab]')[i]);
-		}
-		for (i = 0; i < root.querySelectorAll('[data-nd-staff-panel]').length; i++) {
-			panels.push(root.querySelectorAll('[data-nd-staff-panel]')[i]);
-		}
-		if (!tabs.length || !panels.length) return;
-
-		function activate(value, focusTab) {
-			for (var a = 0; a < tabs.length; a++) {
-				var isActive = tabs[a].getAttribute('data-nd-staff-tab') === value;
-				tabs[a].setAttribute('aria-selected', isActive ? 'true' : 'false');
-				tabs[a].tabIndex = isActive ? 0 : -1;
-				if (isActive && focusTab) {
-					tabs[a].focus();
-					var list = tabs[a].parentNode;
-					if (list && list.scrollWidth > list.clientWidth) {
-						tabs[a].scrollIntoView({ block: 'nearest', inline: 'nearest' });
-					}
-				}
-			}
-			for (var p = 0; p < panels.length; p++) {
-				var activePanel = panels[p].getAttribute('data-nd-staff-panel') === value;
-				panels[p].hidden = activePanel ? false : 'until-found';
-			}
-		}
-
-		for (var t = 0; t < tabs.length; t++) {
-			(function (tab, index) {
-				tab.addEventListener('click', function () {
-					activate(tab.getAttribute('data-nd-staff-tab'), false);
-				});
-				tab.addEventListener('keydown', function (event) {
-					var next = null;
-					if (event.key === 'ArrowRight') {
-						next = tabs[(index + 1) % tabs.length];
-					} else if (event.key === 'ArrowLeft') {
-						next = tabs[(index - 1 + tabs.length) % tabs.length];
-					} else if (event.key === 'Home') {
-						next = tabs[0];
-					} else if (event.key === 'End') {
-						next = tabs[tabs.length - 1];
-					}
-					if (!next) return;
-					event.preventDefault();
-					activate(next.getAttribute('data-nd-staff-tab'), true);
-				});
-			})(tabs[t], t);
-		}
-
-		for (var p = 0; p < panels.length; p++) {
-			(function (panel) {
-				panel.addEventListener('beforematch', function () {
-					activate(panel.getAttribute('data-nd-staff-panel'), false);
-				});
-			})(panels[p]);
-		}
-	}
-
 	function initAll() {
 		var galleries = document.querySelectorAll('[data-nd-gallery]');
 		for (var i = 0; i < galleries.length; i++) initGallery(galleries[i]);
 		var maps = document.querySelectorAll('[data-nd-maps]');
 		for (var j = 0; j < maps.length; j++) initMaps(maps[j]);
-		var staffs = document.querySelectorAll('[data-nd-staff]');
-		for (var k = 0; k < staffs.length; k++) initStaff(staffs[k]);
 	}
 
 	if (document.readyState === 'loading') {

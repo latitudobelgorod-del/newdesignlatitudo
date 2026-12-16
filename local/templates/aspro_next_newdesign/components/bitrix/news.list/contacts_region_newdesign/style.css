@@ -322,63 +322,6 @@
 }
 
 /* ---- менеджеры филиалов ------------------------------------------------ */
-.nd-region__staff-tabs {
-    display: flex;
-    gap: 4px;
-    width: fit-content;
-    max-width: 100%;
-    margin-bottom: 24px;
-    padding: 4px;
-    border: 1px solid rgba(82, 82, 100, .15);
-    border-radius: 8px;
-    background: #f6f6f7;
-    overflow-x: auto;
-    scroll-snap-type: inline proximity;
-    scrollbar-width: none;
-}
-.nd-region__staff-tabs::-webkit-scrollbar {
-    display: none;
-}
-.nd-region__staff-tab {
-    position: relative;
-    flex: 0 0 auto;
-    padding: 9px 16px;
-    border: 0;
-    border-radius: 5px;
-    background: transparent;
-    color: #101014;
-    font: inherit;
-    font-size: 14px;
-    line-height: 18px;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-    scroll-snap-align: start;
-    transition: background-color .2s ease, color .2s ease;
-}
-.nd-region__staff-tab:hover {
-    background: #fff;
-}
-.nd-region__staff-tab[aria-selected="true"] {
-    background: #c60000;
-    color: #fff;
-}
-.nd-region__staff-tab[aria-selected="true"]::after {
-    content: "";
-    position: absolute;
-    right: 12px;
-    bottom: 4px;
-    left: 12px;
-    border-bottom: 2px solid rgba(255, 255, 255, .9);
-}
-.nd-region__staff-panel[hidden] {
-    display: none;
-}
-.nd-region__staff-panel:focus-visible {
-    outline: 2px solid #c60000;
-    outline-offset: 4px;
-    border-radius: 4px;
-}
 .nd-region__staff-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -467,71 +410,24 @@
     text-decoration: underline;
 }
 
-/* ---- форма и частые вопросы -------------------------------------------- */
-.nd-region__split {
+/* ---- способы связи и частые вопросы ------------------------------------ */
+.nd-region__contact-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 24px;
     align-items: start;
 }
-.nd-region__formcard {
-    min-width: 0;
+.nd-region__grid--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.nd-region__formcard .form-container.nd-inlineform > div {
-    width: 100%;
-    border: 1px solid rgba(82, 82, 100, .15);
-    border-radius: 6px;
-    background: #f6f6f7;
-    box-shadow: none;
-}
-.nd-region__formcard .form-container.nd-inlineform .form .form_head {
-    padding: 32px 32px 20px !important;
-}
-.nd-region__formcard .form-container.nd-inlineform .form .form_head .formnameru {
-    font-size: 28px !important;
-    line-height: 34px;
-}
-.nd-region__formcard .form-container.nd-inlineform .nd-inlineform__subtitle {
-    margin-top: 8px;
-    font-size: 15px;
-    line-height: 22px;
-    color: #5a5a66;
-}
-.nd-region__formcard .form-container.nd-inlineform .form .form_body {
+.nd-region__contact-cta {
     display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 0 32px 24px !important;
+    justify-content: center;
+    margin-top: 32px;
 }
-.nd-region__formcard .form-container.nd-inlineform .form_body > .captcha-row {
-    grid-column: auto;
-    max-width: none;
-    min-height: 0;
-}
-.nd-region__formcard .form-container.nd-inlineform .smart-captcha {
-    min-height: 0;
-}
-.nd-region__formcard .form-container.nd-inlineform .form .form_footer {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 16px;
-    padding: 0 32px 32px !important;
-}
-.nd-region__formcard .form-container.nd-inlineform .form_footer .licence_block {
-    flex: 0 0 auto;
-}
-.nd-region__formcard .form-container.nd-inlineform .form_footer input[type="submit"],
-.nd-region__formcard .form-container.nd-inlineform .form_footer .btn {
-    flex: 0 0 auto;
+.nd-region__btn--wide {
     width: 100%;
-}
-.nd-region__formcard .form-container.nd-inlineform .licence_block a,
-.nd-region__formcard .form-container.nd-inlineform .licence_block label a {
-    color: #101014 !important;
-    text-decoration: underline;
-}
-.nd-region__formcard .form-container.nd-inlineform .licence_block a:hover {
-    text-decoration: none;
+    max-width: 420px;
 }
 .nd-region__faq-col {
     min-width: 0;
@@ -754,7 +650,7 @@
     .nd-region__grid--4 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .nd-region__split {
+    .nd-region__contact-layout {
         grid-template-columns: minmax(0, 1fr);
     }
 }
@@ -796,6 +692,7 @@
     }
     .nd-region__place-grid,
     .nd-region__place-grid--second,
+    .nd-region__grid--2,
     .nd-region__grid--4 {
         grid-template-columns: minmax(0, 1fr);
     }
@@ -828,16 +725,6 @@
     .nd-region__map iframe {
         height: 460px !important;
     }
-    .nd-region__staff-tabs {
-        width: 100%;
-        margin-bottom: 18px;
-    }
-    .nd-region__staff-tab {
-        flex: 1;
-        padding: 8px 12px;
-        font-size: 13px;
-        text-align: center;
-    }
     .nd-region__staff-grid {
         gap: 20px 10px;
     }
@@ -851,19 +738,6 @@
     .nd-region__person-role {
         font-size: 12px;
         line-height: 16px;
-    }
-    .nd-region__formcard .form-container.nd-inlineform .form .form_head {
-        padding: 22px 22px 16px !important;
-    }
-    .nd-region__formcard .form-container.nd-inlineform .form .form_head .formnameru {
-        font-size: 20px !important;
-        line-height: 26px;
-    }
-    .nd-region__formcard .form-container.nd-inlineform .form .form_body {
-        padding: 0 22px 20px !important;
-    }
-    .nd-region__formcard .form-container.nd-inlineform .form .form_footer {
-        padding: 0 22px 22px !important;
     }
     .nd-region__faq summary {
         font-size: 16px;

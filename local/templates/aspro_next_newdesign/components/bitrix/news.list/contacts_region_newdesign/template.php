@@ -26,29 +26,6 @@ $ndTel = static function ($phone) {
 };
 
 global $arRegion;
-
-$ndFormParams = array(
-	'WEB_FORM_ID' => '19',
-	'ND_TITLE' => 'Остались вопросы?',
-	'ND_SUBTITLE' => 'Оставьте телефон и короткий вопрос. Менеджер свяжется с вами в рабочее время.',
-	'AJAX_MODE' => 'Y',
-	'AJAX_OPTION_JUMP' => 'N',
-	'AJAX_OPTION_STYLE' => 'Y',
-	'AJAX_OPTION_HISTORY' => 'N',
-	'SEF_MODE' => 'N',
-	'SUCCESS_URL' => '',
-	'LIST_URL' => '',
-	'EDIT_URL' => '',
-	'CHAIN_ITEM_TEXT' => '',
-	'CHAIN_ITEM_LINK' => '',
-	'IGNORE_CUSTOM_TEMPLATE' => 'N',
-	'USE_EXTENDED_ERRORS' => 'Y',
-	'CACHE_TYPE' => 'A',
-	'CACHE_TIME' => '3600000',
-	'SHOW_LICENCE' => \CNext::GetFrontParametrValue('SHOW_LICENCE'),
-	'HIDDEN_CAPTCHA' => \CNext::GetFrontParametrValue('HIDDEN_CAPTCHA'),
-	'VARIABLE_ALIASES' => array('WEB_FORM_ID' => '', 'RESULT_ID' => ''),
-);
 ?>
 <? foreach ($arResult['ITEMS'] as $arItem): ?>
 	<?
@@ -66,8 +43,6 @@ $ndFormParams = array(
 	$city = (string) ($arItem['ND_CITY'] ?? '');
 	$ndCityLower = mb_strtolower(trim($city));
 	$ndIsMoscow = ($ndCityLower === 'москва');
-	$ndIsBelgorod = ($ndCityLower === 'белгород');
-	$ndIsRostov = in_array($ndCityLower, ['ростов-на-дону', 'ростов'], true);
 	$hasStore = !empty($props['ADDRESS_SKLAD']) || !empty($props['SCHEDULE_SKLAD']);
 	$maps = $arItem['ND_MAPS'] ?? [];
 	$gallery = $arItem['ND_GALLERY'] ?? [];
@@ -137,32 +112,16 @@ $ndFormParams = array(
 	}
 
 	$ndStaff = [
-		'krd' => [
-			'label' => 'Краснодар',
-			'people' => [
-				['name' => 'Валентина Гаврикова', 'role' => 'Менеджер по продажам', 'img' => 'valentina-gavrikova.jpg'],
-				['name' => 'Евгений Корнилов', 'role' => 'Менеджер по продажам', 'img' => 'evgeniy-kornilov.jpg'],
-				['name' => 'Надежда Иванова', 'role' => 'Менеджер по продажам', 'img' => 'nadezhda-ivanova.jpg'],
-			],
-		],
-		'bel' => [
-			'label' => 'Белгород',
-			'people' => [
-				['name' => 'Роман Полищук', 'role' => 'Менеджер по продажам', 'img' => 'roman-polishchuk.jpg'],
-				['name' => 'Татьяна Ткачук', 'role' => 'Менеджер по продажам', 'img' => 'tatyana-tkachuk.jpg'],
-			],
-		],
-		'rostov' => [
-			'label' => 'Ростов',
-			'people' => [
-				['name' => 'Марина Кучерова', 'role' => 'Менеджер по продажам', 'img' => 'marina-kucherova.jpg'],
-				['name' => 'Михаил Бобенко', 'role' => 'Менеджер по продажам', 'img' => 'mikhail-bobenko.jpg'],
-				['name' => 'Эльвира Палютина', 'role' => 'Менеджер по продажам', 'img' => 'elvira-palyutina.jpg'],
-				['name' => 'Микаэла Лялина', 'role' => 'Менеджер по продажам', 'img' => 'mikaela-lyalina.jpg'],
-			],
-		],
+		['name' => 'Валентина Гаврикова', 'role' => 'Менеджер по продажам', 'img' => 'valentina-gavrikova.jpg'],
+		['name' => 'Евгений Корнилов', 'role' => 'Менеджер по продажам', 'img' => 'evgeniy-kornilov.jpg'],
+		['name' => 'Надежда Иванова', 'role' => 'Менеджер по продажам', 'img' => 'nadezhda-ivanova.jpg'],
+		['name' => 'Роман Полищук', 'role' => 'Менеджер по продажам', 'img' => 'roman-polishchuk.jpg'],
+		['name' => 'Татьяна Ткачук', 'role' => 'Менеджер по продажам', 'img' => 'tatyana-tkachuk.jpg'],
+		['name' => 'Марина Кучерова', 'role' => 'Менеджер по продажам', 'img' => 'marina-kucherova.jpg'],
+		['name' => 'Михаил Бобенко', 'role' => 'Менеджер по продажам', 'img' => 'mikhail-bobenko.jpg'],
+		['name' => 'Эльвира Палютина', 'role' => 'Менеджер по продажам', 'img' => 'elvira-palyutina.jpg'],
+		['name' => 'Микаэла Лялина', 'role' => 'Менеджер по продажам', 'img' => 'mikaela-lyalina.jpg'],
 	];
-	$ndStaffDefault = $ndIsRostov ? 'rostov' : ($ndIsBelgorod ? 'bel' : 'krd');
 
 	$ndAdvantages = [
 		['icon' => 'Shield_1.svg', 'title' => 'Гарантия лучшей цены', 'text' => 'Гарантия лучшей цены на продукцию из ДПК.'],
@@ -322,47 +281,23 @@ $ndFormParams = array(
 			</section>
 
 			<section class="nd-region__section" aria-labelledby="nd-staff-title-<?= $ndId ?>">
-					<div class="nd-region__section-head">
-						<span class="nd-region__eyebrow">Менеджеры филиалов</span>
-						<h2 class="nd-region__h2" id="nd-staff-title-<?= $ndId ?>">На связи с вами</h2>
-						<p class="nd-region__lead">Выберите город – покажем менеджеров филиала. Они помогут подобрать материал, рассчитать заказ и оформить доставку.</p>
-					</div>
-					<div class="nd-region__staff" data-nd-staff>
-						<div class="nd-region__staff-tabs" role="tablist" aria-label="Филиалы Латитудо" data-nd-staff-tabs>
-							<? foreach ($ndStaff as $key => $group): ?>
-								<? $isSelected = ($key === $ndStaffDefault); ?>
-								<button class="nd-region__staff-tab" type="button"
-										id="nd-staff-tab-<?= $key ?>-<?= $ndId ?>"
-										role="tab"
-										aria-selected="<?= $isSelected ? 'true' : 'false' ?>"
-										tabindex="<?= $isSelected ? '0' : '-1' ?>"
-										data-nd-staff-tab="<?= $key ?>"><?= htmlspecialcharsbx($group['label']) ?></button>
-							<? endforeach; ?>
-						</div>
-						<? foreach ($ndStaff as $key => $group): ?>
-							<? $isSelected = ($key === $ndStaffDefault); ?>
-							<div class="nd-region__staff-panel"
-								 id="nd-staff-panel-<?= $key ?>-<?= $ndId ?>"
-								 role="tabpanel"
-								 aria-labelledby="nd-staff-tab-<?= $key ?>-<?= $ndId ?>"
-								 tabindex="0"
-								 data-nd-staff-panel="<?= $key ?>"
-								 <?= $isSelected ? '' : 'hidden="until-found"' ?>>
-								<div class="nd-region__staff-grid">
-									<? foreach ($group['people'] as $person): ?>
-										<article class="nd-region__person">
-											<div class="nd-region__person-photo">
-												<img src="<?= $ndIco ?>staff/<?= $person['img'] ?>" alt="<?= htmlspecialcharsbx($person['name'].', '.mb_strtolower($person['role'])) ?>" width="400" height="400" loading="lazy" decoding="async">
-											</div>
-											<h3 class="nd-region__person-name"><?= htmlspecialcharsbx($person['name']) ?></h3>
-											<p class="nd-region__person-role"><?= htmlspecialcharsbx($person['role']) ?></p>
-										</article>
-									<? endforeach; ?>
-								</div>
+				<div class="nd-region__section-head">
+					<span class="nd-region__eyebrow">Менеджеры филиалов</span>
+					<h2 class="nd-region__h2" id="nd-staff-title-<?= $ndId ?>">На связи с вами</h2>
+					<p class="nd-region__lead">Наши менеджеры помогут подобрать материал, рассчитать заказ и оформить доставку.</p>
+				</div>
+				<div class="nd-region__staff-grid">
+					<? foreach ($ndStaff as $person): ?>
+						<article class="nd-region__person">
+							<div class="nd-region__person-photo">
+								<img src="<?= $ndIco ?>staff/<?= $person['img'] ?>" alt="<?= htmlspecialcharsbx($person['name'].', '.mb_strtolower($person['role'])) ?>" width="400" height="400" loading="lazy" decoding="async">
 							</div>
-						<? endforeach; ?>
-					</div>
-				</section>
+							<h3 class="nd-region__person-name"><?= htmlspecialcharsbx($person['name']) ?></h3>
+							<p class="nd-region__person-role"><?= htmlspecialcharsbx($person['role']) ?></p>
+						</article>
+					<? endforeach; ?>
+				</div>
+			</section>
 
 			<section class="nd-region__section" aria-labelledby="nd-ways-title-<?= $ndId ?>">
 				<div class="nd-region__section-head">
@@ -370,40 +305,34 @@ $ndFormParams = array(
 					<h2 class="nd-region__h2" id="nd-ways-title-<?= $ndId ?>">Свяжитесь удобным способом</h2>
 					<p class="nd-region__lead">Позвоните, напишите в мессенджер или оставьте заявку. Ответим в рабочее время офиса.</p>
 				</div>
-				<div class="nd-region__grid nd-region__grid--4">
-					<article class="nd-region__waycard">
-						<img class="nd-region__waycard-ico" src="<?= $ndIco ?>phone.svg" alt="" width="56" height="56" loading="lazy">
-						<h3 class="nd-region__waycard-title">Позвонить</h3>
-						<p class="nd-region__waycard-text">Подскажем по наличию, ценам и доставке.<? if ($phones): ?> <a class="nd-region__link" href="<?= $ndTel($phones[0]) ?>"><?= htmlspecialcharsbx($phones[0]) ?></a><? endif; ?></p>
-					</article>
-					<article class="nd-region__waycard">
-						<img class="nd-region__waycard-ico" src="<?= $ndIco ?>users.svg" alt="" width="56" height="56" loading="lazy">
-						<h3 class="nd-region__waycard-title">Написать в мессенджер</h3>
-						<p class="nd-region__waycard-text">Telegram, WhatsApp или MAX.
-							<button class="nd-region__link animate-load" type="button" data-event="jqm" data-param-form_id="TELEGRAM" data-name="ndContactsTelegram" data-nd-form-title="Написать в Telegram">Telegram</button>,
-							<button class="nd-region__link animate-load" type="button" data-event="jqm" data-param-form_id="WHATSAPP" data-name="ndContactsWhatsapp" data-nd-form-title="Написать в WhatsApp">WhatsApp</button>,
-							<button class="nd-region__link animate-load" type="button" data-event="jqm" data-param-form_id="MAX" data-name="ndContactsMax" data-nd-form-title="Написать в MAX">MAX</button>
-						</p>
-					</article>
-					<article class="nd-region__waycard">
-						<img class="nd-region__waycard-ico" src="<?= $ndIco ?>mail.svg" alt="" width="56" height="56" loading="lazy">
-						<h3 class="nd-region__waycard-title">Отправить письмо</h3>
-						<p class="nd-region__waycard-text">Для вопросов по заказам и документам.<? if ($ndMail): ?> <a class="nd-region__link" href="mailto:<?= $ndMail ?>"><?= $ndMail ?></a><? endif; ?></p>
-					</article>
-					<article class="nd-region__waycard">
-						<img class="nd-region__waycard-ico" src="<?= $ndIco ?>clock.svg" alt="" width="56" height="56" loading="lazy">
-						<h3 class="nd-region__waycard-title">Обратный звонок</h3>
-						<p class="nd-region__waycard-text">Оставьте номер, и менеджер перезвонит в рабочее время.
-							<button class="nd-region__link animate-load" type="button" data-event="jqm" data-param-form_id="MAINFORM" data-name="ndContactsCallback" data-nd-form-title="Заказать звонок">Заказать звонок</button>
-						</p>
-					</article>
-				</div>
-			</section>
-
-			<section class="nd-region__section" aria-label="Остались вопросы и частые вопросы">
-				<div class="nd-region__split">
-					<div class="nd-region__formcard">
-						<? $APPLICATION->IncludeComponent('bitrix:form.result.new', 'inline_newdesign', $ndFormParams, false); ?>
+				<div class="nd-region__contact-layout">
+					<div class="nd-region__grid nd-region__grid--2">
+						<article class="nd-region__waycard">
+							<img class="nd-region__waycard-ico" src="<?= $ndIco ?>phone.svg" alt="" width="56" height="56" loading="lazy">
+							<h3 class="nd-region__waycard-title">Позвонить</h3>
+							<p class="nd-region__waycard-text">Подскажем по наличию, ценам и доставке.<? if ($phones): ?> <a class="nd-region__link" href="<?= $ndTel($phones[0]) ?>"><?= htmlspecialcharsbx($phones[0]) ?></a><? endif; ?></p>
+						</article>
+						<article class="nd-region__waycard">
+							<img class="nd-region__waycard-ico" src="<?= $ndIco ?>users.svg" alt="" width="56" height="56" loading="lazy">
+							<h3 class="nd-region__waycard-title">Написать в мессенджер</h3>
+							<p class="nd-region__waycard-text">Telegram, WhatsApp или MAX.
+								<button class="nd-region__link animate-load" type="button" data-event="jqm" data-param-form_id="TELEGRAM" data-name="ndContactsTelegram" data-nd-form-title="Написать в Telegram">Telegram</button>,
+								<button class="nd-region__link animate-load" type="button" data-event="jqm" data-param-form_id="WHATSAPP" data-name="ndContactsWhatsapp" data-nd-form-title="Написать в WhatsApp">WhatsApp</button>,
+								<button class="nd-region__link animate-load" type="button" data-event="jqm" data-param-form_id="MAX" data-name="ndContactsMax" data-nd-form-title="Написать в MAX">MAX</button>
+							</p>
+						</article>
+						<article class="nd-region__waycard">
+							<img class="nd-region__waycard-ico" src="<?= $ndIco ?>mail.svg" alt="" width="56" height="56" loading="lazy">
+							<h3 class="nd-region__waycard-title">Отправить письмо</h3>
+							<p class="nd-region__waycard-text">Для вопросов по заказам и документам.<? if ($ndMail): ?> <a class="nd-region__link" href="mailto:<?= $ndMail ?>"><?= $ndMail ?></a><? endif; ?></p>
+						</article>
+						<article class="nd-region__waycard">
+							<img class="nd-region__waycard-ico" src="<?= $ndIco ?>clock.svg" alt="" width="56" height="56" loading="lazy">
+							<h3 class="nd-region__waycard-title">Обратный звонок</h3>
+							<p class="nd-region__waycard-text">Оставьте номер, и менеджер перезвонит в рабочее время.
+								<button class="nd-region__link animate-load" type="button" data-event="jqm" data-param-form_id="MAINFORM" data-name="ndContactsCallback" data-nd-form-title="Заказать звонок">Заказать звонок</button>
+							</p>
+						</article>
 					</div>
 					<div class="nd-region__faq-col">
 						<h2 class="nd-region__h2 nd-region__faq-title">Частые вопросы</h2>
@@ -416,6 +345,9 @@ $ndFormParams = array(
 							<? endforeach; ?>
 						</div>
 					</div>
+				</div>
+				<div class="nd-region__contact-cta">
+					<button class="nd-region__btn nd-region__btn--red nd-region__btn--wide animate-load" type="button" data-event="jqm" data-param-form_id="MAINFORM" data-name="ndContactsCall" data-nd-form-title="Заказать звонок">Заказать звонок</button>
 				</div>
 			</section>
 
