@@ -1,7 +1,8 @@
 <?php
 /**
- * Раздел «Алюминиевая система для заборов»: натурные фото товаров и фото
- * заборов (общий вид) в MORE_PHOTO.
+ * Раздел «Алюминиевая система для заборов»: натурные квадратные фото товаров
+ * в MORE_PHOTO (лента товара). Три фото заборов сюда не входят — они лежат
+ * в галерее блока редактора EDITOR1 (см. nd_alum_fence_fences_to_editor.php).
  *
  *   php local/tools/nd_alum_fence_products_update.php                  – сухой прогон
  *   php local/tools/nd_alum_fence_products_update.php --apply          – записать
@@ -48,16 +49,15 @@ CModule::IncludeModule('iblock');
 CModule::IncludeModule('catalog');
 
 $IBLOCK_ID = 19;
-$FENCES = ['fence-1.jpg', 'fence-2.jpg', 'fence-3.jpg'];
 $PRODUCTS = [
-    'alyuminievaya-stoyka-68kh68kh2700' => $FENCES,
-    'alyuminievaya-opora-130kh130kh100' => array_merge(['opora-nature-1.jpg', 'opora-nature-2.jpg'], $FENCES),
-    'nakladka-na-alyuminievuyu-stoyku-22-1kh7kh2700-mm' => array_merge(['nakladka-nature-1.jpg', 'nakladka-nature-2.jpg'], $FENCES),
-    'neylonovaya-zaglushka-dlya-stoyki-68kh68kh50-mm' => $FENCES,
-    'speyser-alyuminievyy-18kh22kh65-mm' => array_merge(['speyser-nature-1.jpg', 'speyser-nature-2.jpg'], $FENCES),
-    'ugol-55kh55kh19kh3-mm' => $FENCES,
-    'nabor-vintov-samonarezayushchikh-iz-otsinkovannoy-stali-m-4-2kh20mm' => array_merge(['vinty-m4-nature-1.jpg'], $FENCES),
-    'nabor-vintov-samonarezayushchikh-iz-otsinkovannoy-stali-m-12kh100-mm' => array_merge(['vinty-m12-nature-1.jpg', 'vinty-m12-nature-2.jpg', 'vinty-m12-nature-3.jpg'], $FENCES),
+    'alyuminievaya-stoyka-68kh68kh2700' => [],
+    'alyuminievaya-opora-130kh130kh100' => ['opora-nature-1.jpg', 'opora-nature-2.jpg'],
+    'nakladka-na-alyuminievuyu-stoyku-22-1kh7kh2700-mm' => ['nakladka-nature-1.jpg', 'nakladka-nature-2.jpg'],
+    'neylonovaya-zaglushka-dlya-stoyki-68kh68kh50-mm' => [],
+    'speyser-alyuminievyy-18kh22kh65-mm' => ['speyser-nature-1.jpg', 'speyser-nature-2.jpg'],
+    'ugol-55kh55kh19kh3-mm' => [],
+    'nabor-vintov-samonarezayushchikh-iz-otsinkovannoy-stali-m-4-2kh20mm' => ['vinty-m4-nature-1.jpg'],
+    'nabor-vintov-samonarezayushchikh-iz-otsinkovannoy-stali-m-12kh100-mm' => ['vinty-m12-nature-1.jpg', 'vinty-m12-nature-2.jpg', 'vinty-m12-nature-3.jpg'],
 ];
 
 function ndReadMorePhoto($iblockId, $elementId)
