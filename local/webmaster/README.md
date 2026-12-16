@@ -60,3 +60,19 @@ C:\OSPanel\modules\PHP-8.2\php.exe local\tools\webmaster_problems.php
 
 Важно: выданные права активируются, когда получатель сам добавит сайт в свой
 Вебмастер (при уже выданных правах подтверждение мгновенное).
+
+## 5. Excel со ссылками «Права доступа»
+
+`tools/webmaster-access/build_access_xlsx.py` собирает файл
+`Права доступа — Вебмастер.xlsx` из `local/webmaster/reports/problems-latest.json`:
+по строке на каждый хост семейств latitudo.ru и easydecking.ru, ссылка вида
+`https://webmaster.yandex.ru/site/<host_id>/settings/access/` (хост-специфичный адрес
+раздела «Настройки → Права доступа»).
+
+```powershell
+python tools/webmaster-access/build_access_xlsx.py
+```
+
+Нужен `openpyxl`. Запускать после свежего `webmaster_problems.php`, чтобы в файл
+попал актуальный список хостов. Сам `.xlsx` лежит в корне рабочей копии и в Git
+не попадает.
