@@ -41,3 +41,7 @@
 # зависимости скриптов в /tools
 /tools/**/node_modules
 /tools/**/package-lock.json
+
+# токен API Яндекс Вебмастера и отчёты аудита — вне Git
+/local/webmaster/token.txt
+/local/webmaster/reports/
