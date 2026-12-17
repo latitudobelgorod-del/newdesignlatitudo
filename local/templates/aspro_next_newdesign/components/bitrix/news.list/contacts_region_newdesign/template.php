@@ -80,9 +80,7 @@ global $arRegion;
 	$ndCoverLabel = $ndIsMoscow
 		? 'Москва · Бизнес-парк Румянцево'
 		: ($city ? $city.' · офис и шоурум' : 'Офис и шоурум');
-	$ndCoverDesc = $ndIsMoscow
-		? 'Шоурум, склад и отдел продаж в одном месте. Покажем образцы материалов, поможем подобрать покрытие и рассчитать проект.'
-		: 'Офис и шоурум в одном месте. Покажем образцы материалов, поможем подобрать покрытие и рассчитать проект.';
+	$ndCoverDesc = 'Покажем образцы материалов, поможем подобрать ДПК и рассчитать проект.';
 	$ndCoverChips = [];
 	$ndScheduleHtml = (string) ($props['SCHEDULE']['VALUE']['TEXT'] ?? '');
 	if ($ndScheduleHtml !== '') {
@@ -218,24 +216,47 @@ global $arRegion;
 			<? endif; ?>
 
 			<? if ($gallery): ?>
-				<div class="nd-region__gallery-head">
-					<span class="nd-region__gallery-label">Фото офиса и шоурума</span>
-					<span class="nd-region__gallery-count"><?= count($gallery) ?> фото</span>
-				</div>
-				<div class="nd-region__gallery" data-nd-gallery>
-					<div class="nd-region__shots" data-nd-gallery-track>
+				<div class="nd-region__gallery-block" data-nd-gallery>
+					<div class="nd-region__gallery-head">
+						<span class="nd-region__gallery-label">Фото офиса и шоурума</span>
+						<div class="nd-region__gallery-controls">
+							<span class="nd-region__gallery-counter"><span data-nd-gallery-current>1</span>/<span><?= count($gallery) ?></span> фото</span>
+							<span class="nd-region__gallery-sep" aria-hidden="true">·</span>
+							<button type="button" class="nd-region__view-btn is-active" data-nd-gallery-view="slider" aria-label="Показать по одному фото" aria-pressed="true" title="Слайдер">
+								<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="1" y="3" width="16" height="12" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
+							</button>
+							<button type="button" class="nd-region__view-btn" data-nd-gallery-view="grid" aria-label="Показать все фото сеткой" aria-pressed="false" title="Сетка">
+								<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="1" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="10" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="10" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
+							</button>
+						</div>
+					</div>
+					<div class="nd-region__gallery-view nd-region__gallery-view--slider" data-nd-gallery-slider>
+						<div class="nd-region__slides">
+							<? foreach ($gallery as $ndShotIdx => $src): ?>
+								<a class="nd-region__slide<?= $ndShotIdx === 0 ? ' is-active' : '' ?> popup_video various" href="<?= $galleryFull[$ndShotIdx] ?? $src ?>" data-fancybox="office-<?= $ndId ?>" data-nd-gallery-slide="<?= $ndShotIdx ?>">
+									<img src="<?= $src ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото <?= $ndShotIdx + 1 ?>" loading="lazy">
+								</a>
+							<? endforeach; ?>
+						</div>
+						<button type="button" class="nd-region__gnav nd-region__gnav--prev" data-nd-gallery-prev aria-label="Предыдущее фото">
+							<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						</button>
+						<button type="button" class="nd-region__gnav nd-region__gnav--next" data-nd-gallery-next aria-label="Следующее фото">
+							<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						</button>
+						<div class="nd-region__gallery-dots" data-nd-gallery-dots>
+							<? foreach ($gallery as $ndShotIdx => $src): ?>
+								<button type="button" class="nd-region__gallery-dot<?= $ndShotIdx === 0 ? ' is-active' : '' ?>" data-nd-gallery-dot="<?= $ndShotIdx ?>" aria-label="Фото <?= $ndShotIdx + 1 ?>"></button>
+							<? endforeach; ?>
+						</div>
+					</div>
+					<div class="nd-region__gallery-view nd-region__gallery-view--grid" data-nd-gallery-grid hidden>
 						<? foreach ($gallery as $ndShotIdx => $src): ?>
-							<a class="nd-region__shot popup_video various" href="<?= $galleryFull[$ndShotIdx] ?? $src ?>" data-fancybox="office-<?= $ndId ?>">
+							<a class="nd-region__grid-item popup_video various" href="<?= $galleryFull[$ndShotIdx] ?? $src ?>" data-fancybox="office-<?= $ndId ?>">
 								<img src="<?= $src ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото <?= $ndShotIdx + 1 ?>" loading="lazy">
 							</a>
 						<? endforeach; ?>
 					</div>
-					<button type="button" class="nd-region__gnav nd-region__gnav--prev" data-nd-gallery-prev aria-label="Предыдущие фото" disabled>
-						<svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-					</button>
-					<button type="button" class="nd-region__gnav nd-region__gnav--next" data-nd-gallery-next aria-label="Следующие фото">
-						<svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-					</button>
 				</div>
 			<? endif; ?>
 

@@ -181,103 +181,175 @@
 .nd-region__cover-phone:hover {
     opacity: .86;
 }
+.nd-region__gallery-block {
+    margin-top: 20px;
+}
 .nd-region__gallery-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin: 20px 0 12px;
+    margin-bottom: 12px;
 }
 .nd-region__gallery-label {
     font-size: 18px;
     line-height: 24px;
     font-weight: 700;
 }
-.nd-region__gallery-count {
-    display: inline-flex;
+.nd-region__gallery-controls {
+    display: flex;
     align-items: center;
-    min-height: 30px;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: #f6f6f7;
-    color: #5a5a66;
+    gap: 8px;
+}
+.nd-region__gallery-counter {
     font-size: 14px;
     line-height: 20px;
-    font-weight: 700;
+    font-weight: 500;
+    color: #5a5a66;
+    white-space: nowrap;
 }
-.nd-region__gallery {
-    position: relative;
+.nd-region__gallery-sep {
+    color: rgba(82, 82, 100, .35);
+    font-size: 14px;
+    line-height: 20px;
 }
-.nd-region__shots {
-    display: flex;
-    gap: 12px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-behavior: smooth;
-    scrollbar-width: none;
-}
-.nd-region__shots::-webkit-scrollbar {
-    display: none;
-}
-.nd-region__shot {
-    display: block;
-    flex: 0 0 calc((100% - 60px) / 6);
-    aspect-ratio: 3 / 2;
-    border: 1px solid rgba(14, 17, 23, .12);
+.nd-region__view-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+    border: 0;
     border-radius: 6px;
-    overflow: hidden;
-    scroll-snap-align: start;
+    background: transparent;
+    color: #b0b0b8;
+    cursor: pointer;
+    transition: color .2s ease, background-color .2s ease;
+}
+.nd-region__view-btn svg {
+    width: 18px;
+    height: 18px;
+}
+.nd-region__view-btn:hover,
+.nd-region__view-btn.is-active {
+    color: #101014;
+}
+.nd-region__view-btn.is-active {
     background: #f6f6f7;
 }
-.nd-region__shot img {
+.nd-region__gallery-view[hidden] {
+    display: none;
+}
+.nd-region__gallery-view--slider {
+    position: relative;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #f6f6f7;
+}
+.nd-region__slide {
+    display: none;
+}
+.nd-region__slide.is-active {
+    display: block;
+}
+.nd-region__slide img {
     display: block;
     width: 100%;
-    height: 100%;
+    aspect-ratio: 16 / 9;
     object-fit: cover;
 }
 .nd-region__gnav {
     position: absolute;
-    top: 0;
-    bottom: 0;
+    top: 50%;
     z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 56px;
+    width: 46px;
+    height: 46px;
+    margin-top: -23px;
     padding: 0;
     border: 0;
-    color: #fff;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .88);
+    color: #101014;
     cursor: pointer;
-    transition: opacity .2s ease;
+    box-shadow: 0 4px 16px rgba(16, 16, 20, .16);
+    transition: background-color .2s ease, transform .2s ease;
 }
 .nd-region__gnav svg {
-    width: 40px;
-    height: 40px;
-    transition: transform .2s ease;
+    width: 22px;
+    height: 22px;
 }
-.nd-region__gnav:hover svg,
-.nd-region__gnav:focus-visible svg {
-    transform: scale(1.25);
-}
-.nd-region__gnav:active svg {
-    transform: scale(1.1);
-}
+.nd-region__gnav:hover,
 .nd-region__gnav:focus-visible {
-    outline: 2px solid #c60000;
-    outline-offset: -2px;
+    background: #fff;
+    transform: scale(1.06);
 }
 .nd-region__gnav--prev {
-    left: 0;
-    border-radius: 6px 0 0 6px;
-    background: linear-gradient(to left, rgba(16, 16, 20, 0) 0%, rgba(16, 16, 20, .62) 100%);
+    left: 16px;
 }
 .nd-region__gnav--next {
-    right: 0;
-    border-radius: 0 6px 6px 0;
-    background: linear-gradient(to right, rgba(16, 16, 20, 0) 0%, rgba(16, 16, 20, .62) 100%);
+    right: 16px;
 }
-.nd-region__gnav[disabled] {
+.nd-region__gallery-dots {
+    position: absolute;
+    bottom: 14px;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 16px;
+    pointer-events: none;
+}
+.nd-region__gallery-dot {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .55);
+    cursor: pointer;
+    pointer-events: auto;
+    transition: background-color .2s ease, width .25s ease, border-radius .25s ease, transform .25s ease, opacity .25s ease;
+}
+.nd-region__gallery-dot.is-active {
+    width: 22px;
+    border-radius: 4px;
+    background: #fff;
+}
+.nd-region__gallery-dot.is-small {
+    transform: scale(.6);
+    opacity: .7;
+}
+.nd-region__gallery-dot.is-hidden {
     display: none;
+}
+.nd-region__gallery-view--grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+}
+.nd-region__grid-item {
+    display: block;
+    aspect-ratio: 4 / 3;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #f6f6f7;
+}
+.nd-region__grid-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform .3s ease;
+}
+.nd-region__grid-item:hover img {
+    transform: scale(1.04);
 }
 
 /* ---- карточки адреса, связи и режима работы ---------------------------- */
@@ -781,8 +853,9 @@
     .nd-region__map iframe {
         height: 400px !important;
     }
-    .nd-region__shot {
-        flex-basis: calc((100% - 36px) / 4);
+    .nd-region__gallery-view--grid {
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 12px;
     }
     .nd-region__staff-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -850,22 +923,38 @@
     .nd-region__cover-actions .nd-region__btn {
         flex: 1 1 100%;
     }
-    .nd-region__shot {
-        flex-basis: calc((100% - 12px) / 2);
-    }
-    .nd-region__gallery-head {
+    .nd-region__gallery-block {
         margin-top: 16px;
     }
     .nd-region__gallery-label {
         font-size: 16px;
         line-height: 22px;
     }
+    .nd-region__gallery-view--grid {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+    }
+    .nd-region__slide img {
+        aspect-ratio: 4 / 3;
+    }
     .nd-region__gnav {
-        width: 44px;
+        width: 40px;
+        height: 40px;
+        margin-top: -20px;
     }
     .nd-region__gnav svg {
-        width: 34px;
-        height: 34px;
+        width: 20px;
+        height: 20px;
+    }
+    .nd-region__gnav--prev {
+        left: 10px;
+    }
+    .nd-region__gnav--next {
+        right: 10px;
+    }
+    .nd-region__gallery-dots {
+        bottom: 10px;
+        gap: 6px;
     }
     .nd-region__place-grid,
     .nd-region__place-grid--second,

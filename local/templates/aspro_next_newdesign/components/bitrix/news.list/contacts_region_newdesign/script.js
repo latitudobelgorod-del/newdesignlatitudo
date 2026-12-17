@@ -1,24 +1,70 @@
-// Контакты региона: листалка галереи и переключатель карт.
+// Контакты региона: галерея (слайдер и сетка) и переключатель карт.
 (function () {
 	'use strict';
 
 	function initGallery(root) {
-		var track = root.querySelector('[data-nd-gallery-track]');
+		var slides = root.querySelectorAll('[data-nd-gallery-slide]');
+		var dots = root.querySelectorAll('[data-nd-gallery-dot]');
+		var total = slides.length;
+		if (!total) return;
+
+		var current = 0;
+		var VISIBLE = 5;
+		var currentNum = root.querySelector('[data-nd-gallery-current]');
 		var prev = root.querySelector('[data-nd-gallery-prev]');
 		var next = root.querySelector('[data-nd-gallery-next]');
-		if (!track) return;
+		var sliderView = root.querySelector('[data-nd-gallery-slider]');
+		var gridView = root.querySelector('[data-nd-gallery-grid]');
+		var viewBtns = root.querySelectorAll('[data-nd-gallery-view]');
 
-		function render() {
-			var scrollable = track.scrollWidth - track.clientWidth > 1;
-			if (prev) prev.disabled = !scrollable || track.scrollLeft <= 1;
-			if (next) next.disabled = !scrollable || track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+		function updateDots() {
+			if (total <= VISIBLE) return;
+			var half = Math.floor(VISIBLE / 2);
+			var start = current - half;
+			if (start < 0) start = 0;
+			if (start + VISIBLE > total) start = total - VISIBLE;
+			for (var i = 0; i < dots.length; i++) {
+				dots[i].classList.remove('is-hidden', 'is-small');
+				var pos = i - start;
+				if (pos < 0 || pos >= VISIBLE) {
+					dots[i].classList.add('is-hidden');
+				} else if (pos === 0 || pos === VISIBLE - 1) {
+					dots[i].classList.add('is-small');
+				}
+			}
 		}
 
-		if (prev) prev.addEventListener('click', function () { track.scrollLeft -= track.clientWidth; });
-		if (next) next.addEventListener('click', function () { track.scrollLeft += track.clientWidth; });
-		track.addEventListener('scroll', render, { passive: true });
-		window.addEventListener('resize', render);
-		render();
+		function goTo(n) {
+			slides[current].classList.remove('is-active');
+			if (dots[current]) dots[current].classList.remove('is-active');
+			current = (n % total + total) % total;
+			slides[current].classList.add('is-active');
+			if (dots[current]) dots[current].classList.add('is-active');
+			if (currentNum) currentNum.textContent = current + 1;
+			updateDots();
+		}
+
+		if (prev) prev.addEventListener('click', function () { goTo(current - 1); });
+		if (next) next.addEventListener('click', function () { goTo(current + 1); });
+		for (var d = 0; d < dots.length; d++) {
+			dots[d].addEventListener('click', function () {
+				goTo(parseInt(this.getAttribute('data-nd-gallery-dot'), 10));
+			});
+		}
+		for (var b = 0; b < viewBtns.length; b++) {
+			viewBtns[b].addEventListener('click', function () {
+				var mode = this.getAttribute('data-nd-gallery-view');
+				var isSlider = mode === 'slider';
+				if (sliderView) sliderView.hidden = !isSlider;
+				if (gridView) gridView.hidden = isSlider;
+				for (var k = 0; k < viewBtns.length; k++) {
+					var on = viewBtns[k] === this;
+					viewBtns[k].classList.toggle('is-active', on);
+					viewBtns[k].setAttribute('aria-pressed', on ? 'true' : 'false');
+				}
+			});
+		}
+		updateDots();
 	}
 
 	function initMaps(root) {
