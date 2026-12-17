@@ -118,7 +118,7 @@ global $arRegion;
 		['name' => 'Евгений Епишкин', 'role' => 'Менеджер по продажам', 'img' => 'evgeniy-epishkin.jpg'],
 		['name' => 'Ольга Малёваная', 'role' => 'Менеджер по продажам', 'img' => ''],
 		['name' => 'Максим Жданов', 'role' => 'Менеджер по продажам', 'img' => ''],
-		['name' => 'Александр Стребков', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Александр Стребков', 'role' => 'Менеджер по продажам', 'img' => 'aleksandr-strebkov.jpg'],
 		['name' => 'Соня Абу Шинар', 'role' => 'Менеджер по продажам', 'img' => ''],
 		['name' => 'Елена Королева', 'role' => 'Менеджер по продажам', 'img' => ''],
 		['name' => 'Ксения Пантелеева', 'role' => 'Менеджер по продажам', 'img' => ''],
@@ -300,7 +300,7 @@ global $arRegion;
 						<article class="nd-region__person">
 							<div class="nd-region__person-photo<?= $person['img'] ? '' : ' nd-region__person-photo--empty' ?>">
 								<? if ($person['img']): ?>
-									<img src="<?= $ndIco ?>staff/<?= $person['img'] ?>" alt="<?= htmlspecialcharsbx($person['name'].', '.mb_strtolower($person['role'])) ?>" width="312" height="400" loading="lazy" decoding="async">
+									<img src="<?= $ndIco ?>staff/<?= $person['img'] ?>?v=2" alt="<?= htmlspecialcharsbx($person['name'].', '.mb_strtolower($person['role'])) ?>" width="312" height="400" loading="lazy" decoding="async">
 								<? else: ?>
 									<img src="<?= $ndIco ?>staff/placeholder.svg" alt="" width="312" height="400" loading="lazy" decoding="async">
 								<? endif; ?>
