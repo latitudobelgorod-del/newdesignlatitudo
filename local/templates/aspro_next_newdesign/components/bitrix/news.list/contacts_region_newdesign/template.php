@@ -48,8 +48,6 @@ global $arRegion;
 	$gallery = $arItem['ND_GALLERY'] ?? [];
 	$galleryFull = $arItem['ND_GALLERY_FULL'] ?? [];
 	$heroSrc = $galleryFull[0] ?? ($gallery[0] ?? '');
-	$stripGallery = array_slice($gallery, 1, null, true);
-	$stripGalleryFull = array_slice($galleryFull, 1, null, true);
 
 	/* Микроразметка: абсолютный адрес сайта, первое фото офиса и координаты. */
 	$ndHost = 'https://'.$_SERVER['HTTP_HOST'];
@@ -78,6 +76,28 @@ global $arRegion;
 
 	$ndStoreAddress = trim(strip_tags(html_entity_decode((string) ($props['ADDRESS_SKLAD']['DISPLAY_VALUE'] ?? ''))));
 	$ndOfficeAddress = trim(strip_tags(html_entity_decode((string) ($arItem['PROPERTIES']['ADDRESS']['VALUE'] ?? ''))));
+
+	$ndCoverLabel = $ndIsMoscow
+		? 'Москва · Бизнес-парк Румянцево'
+		: ($city ? $city.' · офис и шоурум' : 'Офис и шоурум');
+	$ndCoverDesc = $ndIsMoscow
+		? 'Шоурум, склад и отдел продаж в одном месте. Покажем образцы материалов, поможем подобрать покрытие и рассчитать проект.'
+		: 'Офис и шоурум в одном месте. Покажем образцы материалов, поможем подобрать покрытие и рассчитать проект.';
+	$ndCoverChips = [];
+	$ndScheduleHtml = (string) ($props['SCHEDULE']['VALUE']['TEXT'] ?? '');
+	if ($ndScheduleHtml !== '') {
+		$ndScheduleHtml = html_entity_decode($ndScheduleHtml, ENT_QUOTES, 'UTF-8');
+		$ndScheduleText = strip_tags(preg_replace('/<br\s*\/?>|<\/(p|div|li)>/i', "\n", $ndScheduleHtml));
+		foreach (preg_split('/\r\n|\r|\n/', $ndScheduleText) as $ndLine) {
+			$ndLine = trim($ndLine);
+			if ($ndLine !== '') {
+				$ndCoverChips[] = $ndLine;
+			}
+		}
+	}
+	if ($ndIsMoscow) {
+		$ndCoverChips[] = 'Киевское шоссе, 22-й км';
+	}
 
 	$ndFaq = [];
 	if ($ndIsMoscow) {
@@ -112,7 +132,7 @@ global $arRegion;
 
 	$ndStaff = [
 		['name' => 'Надежда Иванова', 'role' => 'Менеджер по продажам', 'img' => 'nadezhda-ivanova.jpg'],
-		['name' => 'Максим Галайчук', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Максим Галайчук', 'role' => 'Менеджер по продажам', 'img' => 'maksim-galaychuk.jpg'],
 		['name' => 'Евгений Корнилов', 'role' => 'Менеджер по продажам', 'img' => 'evgeniy-kornilov.jpg'],
 		['name' => 'Валентина Гаврикова', 'role' => 'Менеджер по продажам', 'img' => 'valentina-gavrikova.jpg'],
 		['name' => 'Евгений Епишкин', 'role' => 'Менеджер по продажам', 'img' => 'evgeniy-epishkin.jpg'],
@@ -163,32 +183,58 @@ global $arRegion;
 				</span>
 			<? endif; ?>
 
-			<div class="nd-region__head">
-				<h1 id="pagetitle" class="nd-region__h1"><?= $ndTitle ?></h1>
-			</div>
-
 			<? if ($heroSrc): ?>
-				<figure class="nd-region__hero">
-					<a class="nd-region__hero-link popup_video various" href="<?= $galleryFull[0] ?? $heroSrc ?>" data-fancybox="office-<?= $ndId ?>">
-						<img class="nd-region__hero-img" src="<?= $heroSrc ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото офиса" fetchpriority="high">
-					</a>
-				</figure>
+				<div class="nd-region__cover">
+					<img class="nd-region__cover-img" src="<?= $heroSrc ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото офиса" fetchpriority="high">
+					<div class="nd-region__cover-body">
+						<div class="nd-region__cover-text">
+							<span class="nd-region__cover-label"><?= htmlspecialcharsbx($ndCoverLabel) ?></span>
+							<h1 id="pagetitle" class="nd-region__h1 nd-region__cover-title"><?= $ndTitle ?></h1>
+							<p class="nd-region__cover-desc"><?= htmlspecialcharsbx($ndCoverDesc) ?></p>
+							<? if ($ndCoverChips): ?>
+								<div class="nd-region__cover-chips">
+									<? foreach ($ndCoverChips as $ndChip): ?>
+										<span class="nd-region__chip"><?= htmlspecialcharsbx($ndChip) ?></span>
+									<? endforeach; ?>
+								</div>
+							<? endif; ?>
+						</div>
+						<div class="nd-region__cover-actions">
+							<? if ($phones): ?><a class="nd-region__btn nd-region__btn--red" href="<?= $ndTel($phones[0]) ?>">Позвонить</a><? endif; ?>
+							<button class="nd-region__btn nd-region__btn--white animate-load" type="button" data-event="jqm" data-param-form_id="MAINFORM" data-name="ndContactsCoverCall" data-nd-form-title="Заказать звонок">Заказать звонок</button>
+						</div>
+						<? if ($phones): ?>
+							<div class="nd-region__cover-contact">
+								<span class="nd-region__cover-label">Свяжитесь с нами</span>
+								<a class="nd-region__cover-phone" href="<?= $ndTel($phones[0]) ?>"><?= htmlspecialcharsbx($phones[0]) ?></a>
+							</div>
+						<? endif; ?>
+					</div>
+				</div>
+			<? else: ?>
+				<div class="nd-region__head">
+					<h1 id="pagetitle" class="nd-region__h1"><?= $ndTitle ?></h1>
+				</div>
 			<? endif; ?>
 
-			<? if ($stripGallery): ?>
+			<? if ($gallery): ?>
+				<div class="nd-region__gallery-head">
+					<span class="nd-region__gallery-label">Фото офиса и шоурума</span>
+					<span class="nd-region__gallery-count"><?= count($gallery) ?> фото</span>
+				</div>
 				<div class="nd-region__gallery" data-nd-gallery>
 					<div class="nd-region__shots" data-nd-gallery-track>
-						<? foreach ($stripGallery as $ndShotIdx => $src): ?>
-							<a class="nd-region__shot popup_video various" href="<?= $stripGalleryFull[$ndShotIdx] ?? $src ?>" data-fancybox="office-<?= $ndId ?>">
-								<img src="<?= $src ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?>" loading="lazy">
+						<? foreach ($gallery as $ndShotIdx => $src): ?>
+							<a class="nd-region__shot popup_video various" href="<?= $galleryFull[$ndShotIdx] ?? $src ?>" data-fancybox="office-<?= $ndId ?>">
+								<img src="<?= $src ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото <?= $ndShotIdx + 1 ?>" loading="lazy">
 							</a>
 						<? endforeach; ?>
 					</div>
 					<button type="button" class="nd-region__gnav nd-region__gnav--prev" data-nd-gallery-prev aria-label="Предыдущие фото" disabled>
-						<svg width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						<svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 					</button>
 					<button type="button" class="nd-region__gnav nd-region__gnav--next" data-nd-gallery-next aria-label="Следующие фото">
-						<svg width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						<svg width="40" height="40" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 					</button>
 				</div>
 			<? endif; ?>
