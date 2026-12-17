@@ -308,7 +308,7 @@ global $arRegion;
 						<article class="nd-region__person">
 							<div class="nd-region__person-photo<?= $person['img'] ? '' : ' nd-region__person-photo--empty' ?>">
 								<? if ($person['img']): ?>
-									<img src="<?= $ndIco ?>staff/<?= $person['img'] ?>?v=3" alt="<?= htmlspecialcharsbx($person['name'].', '.mb_strtolower($person['role'])) ?>" width="312" height="400" loading="lazy" decoding="async">
+									<img src="<?= $ndIco ?>staff/<?= $person['img'] ?>?v=4" alt="<?= htmlspecialcharsbx($person['name'].', '.mb_strtolower($person['role'])) ?>" width="312" height="400" loading="lazy" decoding="async">
 								<? else: ?>
 									<img src="<?= $ndIco ?>staff/placeholder.svg" alt="" width="312" height="400" loading="lazy" decoding="async">
 								<? endif; ?>
