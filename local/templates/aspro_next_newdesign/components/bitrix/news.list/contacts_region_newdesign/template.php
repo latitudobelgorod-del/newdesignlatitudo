@@ -62,7 +62,9 @@ global $arRegion;
 	$ndTitle = $arItem['IPROPERTY_VALUES']['ELEMENT_PAGE_TITLE'] ?: $arItem['NAME'];
 	$ndOfficeLead = $ndIsMoscow
 		? 'Офис и шоурум находятся в бизнес-парке Румянцево, склад – в Домодедово. Переключите точку на карте, чтобы посмотреть схему проезда.'
-		: 'Офис и склад компании в г. '.$city.'. Переключите точку на карте, чтобы посмотреть схему проезда.';
+		: ($hasStore
+			? 'Офис и склад компании в г. '.$city.'.'.(count($maps) > 1 ? ' Переключите точку на карте, чтобы посмотреть схему проезда.' : '')
+			: 'Офис компании в г. '.$city.'. Схема проезда – на карте.');
 
 	$ndMapLabels = [];
 	foreach ($maps as $map) {
@@ -79,7 +81,9 @@ global $arRegion;
 
 	$ndCoverLabel = $ndIsMoscow
 		? 'Москва · Бизнес-парк Румянцево'
-		: ($city ? $city.' · офис и шоурум' : 'Офис и шоурум');
+		: ($city
+			? $city.' · '.($hasStore ? 'офис и склад' : 'офис')
+			: ($hasStore ? 'Офис и склад' : 'Офис'));
 	$ndCoverDesc = 'Покажем образцы материалов, поможем подобрать ДПК и рассчитать проект.';
 	$ndCoverChips = [];
 	$ndScheduleHtml = (string) ($props['SCHEDULE']['VALUE']['TEXT'] ?? '');
@@ -95,6 +99,8 @@ global $arRegion;
 	}
 	if ($ndIsMoscow) {
 		$ndCoverChips[] = 'Киевское шоссе, 22-й км';
+	} elseif ($ndOfficeAddress !== '') {
+		$ndCoverChips[] = preg_replace('/\s+/u', ' ', $ndOfficeAddress);
 	}
 
 	$ndFaq = [];
@@ -130,25 +136,25 @@ global $arRegion;
 
 	$ndStaff = [
 		['name' => 'Надежда Иванова', 'role' => 'Менеджер по продажам', 'img' => 'nadezhda-ivanova.jpg'],
-		['name' => 'Максим Галайчук', 'role' => 'Менеджер по продажам', 'img' => 'maksim-galaychuk.jpg'],
+		['name' => 'Максим Жданов', 'role' => 'Менеджер по продажам', 'img' => 'maksim-zhdanov.jpg'],
 		['name' => 'Евгений Корнилов', 'role' => 'Менеджер по продажам', 'img' => 'evgeniy-kornilov.jpg'],
 		['name' => 'Валентина Гаврикова', 'role' => 'Менеджер по продажам', 'img' => 'valentina-gavrikova.jpg'],
 		['name' => 'Евгений Епишкин', 'role' => 'Менеджер по продажам', 'img' => 'evgeniy-epishkin.jpg'],
-		['name' => 'Ольга Малёваная', 'role' => 'Менеджер по продажам', 'img' => 'olga-malevanaya.jpg'],
-		['name' => 'Максим Жданов', 'role' => 'Менеджер по продажам', 'img' => 'maksim-zhdanov.jpg'],
-		['name' => 'Александр Стребков', 'role' => 'Менеджер по продажам', 'img' => 'aleksandr-strebkov.jpg'],
 		['name' => 'Соня Абу Шинар', 'role' => 'Менеджер по продажам', 'img' => 'sonya-abu-shinar.jpg'],
-		['name' => 'Елена Королева', 'role' => 'Менеджер по продажам', 'img' => 'elena-koroleva.jpg'],
-		['name' => 'Ксения Пантелеева', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Максим Галайчук', 'role' => 'Менеджер по продажам', 'img' => 'maksim-galaychuk.jpg'],
 		['name' => 'Арина Педяш', 'role' => 'Менеджер по продажам', 'img' => 'arina-pedyash.jpg'],
+		['name' => 'Ольга Малёваная', 'role' => 'Менеджер по продажам', 'img' => 'olga-malevanaya.jpg'],
+		['name' => 'Елена Королева', 'role' => 'Менеджер по продажам', 'img' => 'elena-koroleva.jpg'],
+		['name' => 'Александр Стребков', 'role' => 'Менеджер по продажам', 'img' => 'aleksandr-strebkov.jpg'],
 		['name' => 'Сергей Коваленко', 'role' => 'Менеджер по продажам', 'img' => 'sergey-kovalenko.jpg'],
 		['name' => 'Роман Полищук', 'role' => 'Менеджер по продажам', 'img' => 'roman-polishchuk.jpg'],
 		['name' => 'Татьяна Ткачук', 'role' => 'Менеджер по продажам', 'img' => 'tatyana-tkachuk.jpg'],
-		['name' => 'Вера Чуркина', 'role' => 'Менеджер по продажам', 'img' => ''],
 		['name' => 'Михаил Бабенко', 'role' => 'Менеджер по продажам', 'img' => 'mikhail-babenko.jpg'],
-		['name' => 'Марина Кучерова', 'role' => 'Менеджер по продажам', 'img' => ''],
 		['name' => 'Микаэлла Лялина', 'role' => 'Менеджер по продажам', 'img' => 'mikaela-lyalina.jpg'],
 		['name' => 'Эльвира Палютина', 'role' => 'Менеджер по продажам', 'img' => 'elvira-palyutina.jpg'],
+		['name' => 'Ксения Пантелеева', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Вера Чуркина', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Марина Кучерова', 'role' => 'Менеджер по продажам', 'img' => ''],
 	];
 	$ndStaff = array_merge(
 		array_values(array_filter($ndStaff, static function ($person) {
@@ -231,24 +237,19 @@ global $arRegion;
 						</div>
 					</div>
 					<div class="nd-region__gallery-view nd-region__gallery-view--slider" data-nd-gallery-slider>
-						<div class="nd-region__slides">
+						<div class="nd-region__shots" data-nd-gallery-track>
 							<? foreach ($gallery as $ndShotIdx => $src): ?>
-								<a class="nd-region__slide<?= $ndShotIdx === 0 ? ' is-active' : '' ?> popup_video various" href="<?= $galleryFull[$ndShotIdx] ?? $src ?>" data-fancybox="office-<?= $ndId ?>" data-nd-gallery-slide="<?= $ndShotIdx ?>">
+								<a class="nd-region__shot popup_video various" href="<?= $galleryFull[$ndShotIdx] ?? $src ?>" data-fancybox="office-<?= $ndId ?>">
 									<img src="<?= $src ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото <?= $ndShotIdx + 1 ?>" loading="lazy">
 								</a>
 							<? endforeach; ?>
 						</div>
-						<button type="button" class="nd-region__gnav nd-region__gnav--prev" data-nd-gallery-prev aria-label="Предыдущее фото">
-							<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						<button type="button" class="nd-region__gnav nd-region__gnav--prev" data-nd-gallery-prev aria-label="Предыдущие фото" disabled>
+							<svg width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 						</button>
-						<button type="button" class="nd-region__gnav nd-region__gnav--next" data-nd-gallery-next aria-label="Следующее фото">
-							<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						<button type="button" class="nd-region__gnav nd-region__gnav--next" data-nd-gallery-next aria-label="Следующие фото">
+							<svg width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 						</button>
-						<div class="nd-region__gallery-dots" data-nd-gallery-dots>
-							<? foreach ($gallery as $ndShotIdx => $src): ?>
-								<button type="button" class="nd-region__gallery-dot<?= $ndShotIdx === 0 ? ' is-active' : '' ?>" data-nd-gallery-dot="<?= $ndShotIdx ?>" aria-label="Фото <?= $ndShotIdx + 1 ?>"></button>
-							<? endforeach; ?>
-						</div>
 					</div>
 					<div class="nd-region__gallery-view nd-region__gallery-view--grid" data-nd-gallery-grid hidden>
 						<? foreach ($gallery as $ndShotIdx => $src): ?>
@@ -262,7 +263,7 @@ global $arRegion;
 
 			<section class="nd-region__section" aria-labelledby="nd-office-title-<?= $ndId ?>">
 				<div class="nd-region__section-head">
-					<span class="nd-region__eyebrow">Офис и склад</span>
+					<span class="nd-region__eyebrow"><?= $hasStore ? 'Офис и склад' : 'Офис' ?></span>
 					<h2 class="nd-region__h2" id="nd-office-title-<?= $ndId ?>">Как нас найти</h2>
 					<p class="nd-region__lead"><?= htmlspecialcharsbx($ndOfficeLead) ?></p>
 				</div>

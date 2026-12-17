@@ -1,56 +1,43 @@
-// Контакты региона: галерея (слайдер и сетка) и переключатель карт.
+// Контакты региона: лента галереи с переключателем на сетку и карты.
 (function () {
 	'use strict';
 
 	function initGallery(root) {
-		var slides = root.querySelectorAll('[data-nd-gallery-slide]');
-		var dots = root.querySelectorAll('[data-nd-gallery-dot]');
-		var total = slides.length;
-		if (!total) return;
-
-		var current = 0;
-		var VISIBLE = 5;
-		var currentNum = root.querySelector('[data-nd-gallery-current]');
+		var track = root.querySelector('[data-nd-gallery-track]');
 		var prev = root.querySelector('[data-nd-gallery-prev]');
 		var next = root.querySelector('[data-nd-gallery-next]');
+		var currentNum = root.querySelector('[data-nd-gallery-current]');
 		var sliderView = root.querySelector('[data-nd-gallery-slider]');
 		var gridView = root.querySelector('[data-nd-gallery-grid]');
 		var viewBtns = root.querySelectorAll('[data-nd-gallery-view]');
 
-		function updateDots() {
-			if (total <= VISIBLE) return;
-			var half = Math.floor(VISIBLE / 2);
-			var start = current - half;
-			if (start < 0) start = 0;
-			if (start + VISIBLE > total) start = total - VISIBLE;
-			for (var i = 0; i < dots.length; i++) {
-				dots[i].classList.remove('is-hidden', 'is-small');
-				var pos = i - start;
-				if (pos < 0 || pos >= VISIBLE) {
-					dots[i].classList.add('is-hidden');
-				} else if (pos === 0 || pos === VISIBLE - 1) {
-					dots[i].classList.add('is-small');
-				}
-			}
+		function updateCounter() {
+			if (!track || !currentNum) return;
+			var items = track.querySelectorAll('.nd-region__shot');
+			if (!items.length) return;
+			var styles = window.getComputedStyle(track);
+			var gap = parseFloat(styles.columnGap || styles.gap) || 0;
+			var step = items[0].getBoundingClientRect().width + gap;
+			var idx = step > 0 ? Math.round(track.scrollLeft / step) : 0;
+			idx = Math.max(0, Math.min(items.length - 1, idx));
+			currentNum.textContent = idx + 1;
 		}
 
-		function goTo(n) {
-			slides[current].classList.remove('is-active');
-			if (dots[current]) dots[current].classList.remove('is-active');
-			current = (n % total + total) % total;
-			slides[current].classList.add('is-active');
-			if (dots[current]) dots[current].classList.add('is-active');
-			if (currentNum) currentNum.textContent = current + 1;
-			updateDots();
+		function render() {
+			if (!track) return;
+			var scrollable = track.scrollWidth - track.clientWidth > 1;
+			if (prev) prev.disabled = !scrollable || track.scrollLeft <= 1;
+			if (next) next.disabled = !scrollable || track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+			updateCounter();
 		}
 
-		if (prev) prev.addEventListener('click', function () { goTo(current - 1); });
-		if (next) next.addEventListener('click', function () { goTo(current + 1); });
-		for (var d = 0; d < dots.length; d++) {
-			dots[d].addEventListener('click', function () {
-				goTo(parseInt(this.getAttribute('data-nd-gallery-dot'), 10));
-			});
+		if (track) {
+			if (prev) prev.addEventListener('click', function () { track.scrollLeft -= track.clientWidth; });
+			if (next) next.addEventListener('click', function () { track.scrollLeft += track.clientWidth; });
+			track.addEventListener('scroll', render, { passive: true });
 		}
+		window.addEventListener('resize', render);
+
 		for (var b = 0; b < viewBtns.length; b++) {
 			viewBtns[b].addEventListener('click', function () {
 				var mode = this.getAttribute('data-nd-gallery-view');
@@ -62,9 +49,10 @@
 					viewBtns[k].classList.toggle('is-active', on);
 					viewBtns[k].setAttribute('aria-pressed', on ? 'true' : 'false');
 				}
+				if (isSlider) render();
 			});
 		}
-		updateDots();
+		render();
 	}
 
 	function initMaps(root) {
