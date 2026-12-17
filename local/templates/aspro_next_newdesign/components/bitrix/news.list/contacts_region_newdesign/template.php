@@ -122,16 +122,24 @@ global $arRegion;
 		['name' => 'Соня Абу Шинар', 'role' => 'Менеджер по продажам', 'img' => ''],
 		['name' => 'Елена Королева', 'role' => 'Менеджер по продажам', 'img' => ''],
 		['name' => 'Ксения Пантелеева', 'role' => 'Менеджер по продажам', 'img' => ''],
-		['name' => 'Арина Педяш', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Арина Педяш', 'role' => 'Менеджер по продажам', 'img' => 'arina-pedyash.jpg'],
 		['name' => 'Сергей Коваленко', 'role' => 'Менеджер по продажам', 'img' => 'sergey-kovalenko.jpg'],
 		['name' => 'Роман Полищук', 'role' => 'Менеджер по продажам', 'img' => 'roman-polishchuk.jpg'],
 		['name' => 'Татьяна Ткачук', 'role' => 'Менеджер по продажам', 'img' => 'tatyana-tkachuk.jpg'],
 		['name' => 'Вера Чуркина', 'role' => 'Менеджер по продажам', 'img' => ''],
 		['name' => 'Михаил Бабенко', 'role' => 'Менеджер по продажам', 'img' => 'mikhail-babenko.jpg'],
 		['name' => 'Марина Кучерова', 'role' => 'Менеджер по продажам', 'img' => ''],
-		['name' => 'Микаэлла Лялина', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Микаэлла Лялина', 'role' => 'Менеджер по продажам', 'img' => 'mikaela-lyalina.jpg'],
 		['name' => 'Эльвира Палютина', 'role' => 'Менеджер по продажам', 'img' => 'elvira-palyutina.jpg'],
 	];
+	$ndStaff = array_merge(
+		array_values(array_filter($ndStaff, static function ($person) {
+			return !empty($person['img']);
+		})),
+		array_values(array_filter($ndStaff, static function ($person) {
+			return empty($person['img']);
+		}))
+	);
 
 	$ndAdvantages = [
 		['icon' => 'Shield_1.svg', 'title' => 'Гарантия лучшей цены', 'text' => 'Гарантия лучшей цены на продукцию из ДПК.'],
