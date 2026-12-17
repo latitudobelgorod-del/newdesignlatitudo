@@ -420,10 +420,23 @@
 .nd-region__grid--2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.nd-region__contact-cta {
+.nd-region__ways-head {
     display: flex;
-    justify-content: center;
-    margin-top: 32px;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 32px;
+}
+.nd-region__ways-head .nd-region__section-head {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-bottom: 0;
+}
+.nd-region__ways-head .nd-region__btn--wide {
+    flex: 0 0 420px;
+    width: 420px;
+    max-width: 420px;
+    margin-top: 4px;
 }
 .nd-region__btn--wide {
     width: 100%;
@@ -652,6 +665,16 @@
     }
     .nd-region__contact-layout {
         grid-template-columns: minmax(0, 1fr);
+    }
+    .nd-region__ways-head {
+        flex-direction: column;
+        gap: 18px;
+    }
+    .nd-region__ways-head .nd-region__btn--wide {
+        flex: 0 0 auto;
+        width: 100%;
+        max-width: 420px;
+        margin-top: 0;
     }
 }
 

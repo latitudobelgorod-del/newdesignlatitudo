@@ -62,7 +62,6 @@ global $arRegion;
 	}
 
 	$ndTitle = $arItem['IPROPERTY_VALUES']['ELEMENT_PAGE_TITLE'] ?: $arItem['NAME'];
-	$ndHeadEyebrow = $ndIsMoscow ? 'Москва · Бизнес-парк Румянцево' : ($city ?: 'Контакты');
 	$ndOfficeLead = $ndIsMoscow
 		? 'Офис и шоурум находятся в бизнес-парке Румянцево, склад – в Домодедово. Переключите точку на карте, чтобы посмотреть схему проезда.'
 		: 'Офис и склад компании в г. '.$city.'. Переключите точку на карте, чтобы посмотреть схему проезда.';
@@ -146,7 +145,6 @@ global $arRegion;
 			<? endif; ?>
 
 			<div class="nd-region__head">
-				<span class="nd-region__eyebrow"><?= htmlspecialcharsbx($ndHeadEyebrow) ?></span>
 				<h1 id="pagetitle" class="nd-region__h1"><?= $ndTitle ?></h1>
 			</div>
 
@@ -300,10 +298,13 @@ global $arRegion;
 			</section>
 
 			<section class="nd-region__section" aria-labelledby="nd-ways-title-<?= $ndId ?>">
-				<div class="nd-region__section-head">
+				<div class="nd-region__ways-head">
+					<div class="nd-region__section-head">
 					<span class="nd-region__eyebrow">На связи каждый день</span>
 					<h2 class="nd-region__h2" id="nd-ways-title-<?= $ndId ?>">Свяжитесь удобным способом</h2>
 					<p class="nd-region__lead">Позвоните, напишите в мессенджер или оставьте заявку. Ответим в рабочее время офиса.</p>
+				</div>
+					<button class="nd-region__btn nd-region__btn--red nd-region__btn--wide animate-load" type="button" data-event="jqm" data-param-form_id="MAINFORM" data-name="ndContactsCall" data-nd-form-title="Заказать звонок">Заказать звонок</button>
 				</div>
 				<div class="nd-region__contact-layout">
 					<div class="nd-region__grid nd-region__grid--2">
@@ -345,9 +346,6 @@ global $arRegion;
 							<? endforeach; ?>
 						</div>
 					</div>
-				</div>
-				<div class="nd-region__contact-cta">
-					<button class="nd-region__btn nd-region__btn--red nd-region__btn--wide animate-load" type="button" data-event="jqm" data-param-form_id="MAINFORM" data-name="ndContactsCall" data-nd-form-title="Заказать звонок">Заказать звонок</button>
 				</div>
 			</section>
 
