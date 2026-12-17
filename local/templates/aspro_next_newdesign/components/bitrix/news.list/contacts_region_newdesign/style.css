@@ -334,11 +334,11 @@
     min-width: 0;
 }
 .nd-region__person-photo {
-    aspect-ratio: 1;
+    aspect-ratio: 312 / 400;
     margin-bottom: 10px;
-    border-radius: 6px;
+    border-radius: 16px;
     overflow: hidden;
-    background: #f6f6f7;
+    background: #ededf0;
 }
 .nd-region__person-photo img {
     display: block;

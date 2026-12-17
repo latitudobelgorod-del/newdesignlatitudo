@@ -111,15 +111,26 @@ global $arRegion;
 	}
 
 	$ndStaff = [
-		['name' => 'Валентина Гаврикова', 'role' => 'Менеджер по продажам', 'img' => 'valentina-gavrikova.jpg'],
-		['name' => 'Евгений Корнилов', 'role' => 'Менеджер по продажам', 'img' => 'evgeniy-kornilov.jpg'],
 		['name' => 'Надежда Иванова', 'role' => 'Менеджер по продажам', 'img' => 'nadezhda-ivanova.jpg'],
-		['name' => 'Роман Полищук', 'role' => 'Менеджер по продажам', 'img' => 'roman-polishchuk.jpg'],
-		['name' => 'Татьяна Ткачук', 'role' => 'Менеджер по продажам', 'img' => 'tatyana-tkachuk.jpg'],
-		['name' => 'Марина Кучерова', 'role' => 'Менеджер по продажам', 'img' => 'marina-kucherova.jpg'],
-		['name' => 'Михаил Бобенко', 'role' => 'Менеджер по продажам', 'img' => 'mikhail-bobenko.jpg'],
-		['name' => 'Эльвира Палютина', 'role' => 'Менеджер по продажам', 'img' => 'elvira-palyutina.jpg'],
-		['name' => 'Микаэла Лялина', 'role' => 'Менеджер по продажам', 'img' => 'mikaela-lyalina.jpg'],
+		['name' => 'Максим Галайчук', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Евгений Корнилов', 'role' => 'Менеджер по продажам', 'img' => 'evgeniy-kornilov.jpg'],
+		['name' => 'Валентина Гаврикова', 'role' => 'Менеджер по продажам', 'img' => 'valentina-gavrikova.jpg'],
+		['name' => 'Евгений Епишкин', 'role' => 'Менеджер по продажам', 'img' => 'evgeniy-epishkin.jpg'],
+		['name' => 'Ольга Малёваная', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Максим Жданов', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Александр Стребков', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Соня Абу Шинар', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Елена Королева', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Ксения Пантелеева', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Арина Педяш', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Сергей Коваленко', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Роман Полищук', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Татьяна Ткачук', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Вера Чуркина', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Михаил Бабенко', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Марина Кучерова', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Микаэлла Лялина', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Эльвира Палютина', 'role' => 'Менеджер по продажам', 'img' => ''],
 	];
 
 	$ndAdvantages = [
@@ -287,8 +298,12 @@ global $arRegion;
 				<div class="nd-region__staff-grid">
 					<? foreach ($ndStaff as $person): ?>
 						<article class="nd-region__person">
-							<div class="nd-region__person-photo">
-								<img src="<?= $ndIco ?>staff/<?= $person['img'] ?>" alt="<?= htmlspecialcharsbx($person['name'].', '.mb_strtolower($person['role'])) ?>" width="400" height="400" loading="lazy" decoding="async">
+							<div class="nd-region__person-photo<?= $person['img'] ? '' : ' nd-region__person-photo--empty' ?>">
+								<? if ($person['img']): ?>
+									<img src="<?= $ndIco ?>staff/<?= $person['img'] ?>" alt="<?= htmlspecialcharsbx($person['name'].', '.mb_strtolower($person['role'])) ?>" width="312" height="400" loading="lazy" decoding="async">
+								<? else: ?>
+									<img src="<?= $ndIco ?>staff/placeholder.svg" alt="" width="312" height="400" loading="lazy" decoding="async">
+								<? endif; ?>
 							</div>
 							<h3 class="nd-region__person-name"><?= htmlspecialcharsbx($person['name']) ?></h3>
 							<p class="nd-region__person-role"><?= htmlspecialcharsbx($person['role']) ?></p>
