@@ -420,22 +420,25 @@
 .nd-region__grid--2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.nd-region__advantages-head {
+.nd-region__ways-head {
     display: flex;
     flex-direction: column;
     gap: 12px;
     margin-bottom: 32px;
 }
-.nd-region__advantages-row {
+.nd-region__ways-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 24px;
 }
-.nd-region__advantages-row .nd-region__btn--wide {
+.nd-region__ways-row .nd-region__btn--wide {
     flex: 0 0 420px;
     width: 420px;
     max-width: 420px;
+}
+.nd-region__ways-head .nd-region__lead {
+    max-width: 760px;
 }
 .nd-region__btn--wide {
     width: 100%;
@@ -665,12 +668,12 @@
     .nd-region__contact-layout {
         grid-template-columns: minmax(0, 1fr);
     }
-    .nd-region__advantages-row {
+    .nd-region__ways-row {
         flex-direction: column;
         align-items: flex-start;
         gap: 18px;
     }
-    .nd-region__advantages-row .nd-region__btn--wide {
+    .nd-region__ways-row .nd-region__btn--wide {
         flex: 0 0 auto;
         width: 100%;
         max-width: 420px;

@@ -308,7 +308,7 @@ global $arRegion;
 						<article class="nd-region__person">
 							<div class="nd-region__person-photo<?= $person['img'] ? '' : ' nd-region__person-photo--empty' ?>">
 								<? if ($person['img']): ?>
-									<img src="<?= $ndIco ?>staff/<?= $person['img'] ?>?v=4" alt="<?= htmlspecialcharsbx($person['name'].', '.mb_strtolower($person['role'])) ?>" width="312" height="400" loading="lazy" decoding="async">
+									<img src="<?= $ndIco ?>staff/<?= $person['img'] ?>?v=5" alt="<?= htmlspecialcharsbx($person['name'].', '.mb_strtolower($person['role'])) ?>" width="312" height="400" loading="lazy" decoding="async">
 								<? else: ?>
 									<img src="<?= $ndIco ?>staff/placeholder.svg" alt="" width="312" height="400" loading="lazy" decoding="async">
 								<? endif; ?>
@@ -321,9 +321,12 @@ global $arRegion;
 			</section>
 
 			<section class="nd-region__section" aria-labelledby="nd-ways-title-<?= $ndId ?>">
-				<div class="nd-region__section-head">
+				<div class="nd-region__ways-head">
 					<span class="nd-region__eyebrow">На связи каждый день</span>
-					<h2 class="nd-region__h2" id="nd-ways-title-<?= $ndId ?>">Свяжитесь удобным способом</h2>
+					<div class="nd-region__ways-row">
+						<h2 class="nd-region__h2" id="nd-ways-title-<?= $ndId ?>">Свяжитесь удобным способом</h2>
+						<button class="nd-region__btn nd-region__btn--red nd-region__btn--wide animate-load" type="button" data-event="jqm" data-param-form_id="MAINFORM" data-name="ndContactsCall" data-nd-form-title="Заказать звонок">Заказать звонок</button>
+					</div>
 					<p class="nd-region__lead">Позвоните, напишите в мессенджер или оставьте заявку. Ответим в рабочее время офиса.</p>
 				</div>
 				<div class="nd-region__contact-layout">
@@ -370,12 +373,9 @@ global $arRegion;
 			</section>
 
 			<section class="nd-region__section" aria-labelledby="nd-advantages-title-<?= $ndId ?>">
-				<div class="nd-region__advantages-head">
+				<div class="nd-region__section-head">
 					<span class="nd-region__eyebrow">Почему Латитудо</span>
-					<div class="nd-region__advantages-row">
-						<h2 class="nd-region__h2" id="nd-advantages-title-<?= $ndId ?>">Причина работы с нами</h2>
-						<button class="nd-region__btn nd-region__btn--red nd-region__btn--wide animate-load" type="button" data-event="jqm" data-param-form_id="MAINFORM" data-name="ndContactsCall" data-nd-form-title="Заказать звонок">Заказать звонок</button>
-					</div>
+					<h2 class="nd-region__h2" id="nd-advantages-title-<?= $ndId ?>">Причина работы с нами</h2>
 				</div>
 				<div class="nd-region__grid nd-region__grid--4">
 					<? foreach ($ndAdvantages as $adv): ?>
