@@ -153,7 +153,7 @@ global $arRegion;
 		['name' => 'Микаэлла Лялина', 'role' => 'Менеджер по продажам', 'img' => 'mikaela-lyalina.jpg'],
 		['name' => 'Эльвира Палютина', 'role' => 'Менеджер по продажам', 'img' => 'elvira-palyutina.jpg'],
 		['name' => 'Ксения Пантелеева', 'role' => 'Менеджер по продажам', 'img' => ''],
-		['name' => 'Вера Чуркина', 'role' => 'Менеджер по продажам', 'img' => ''],
+		['name' => 'Вера Чуркина', 'role' => 'Менеджер по продажам', 'img' => 'vera-churkina.jpg'],
 		['name' => 'Марина Кучерова', 'role' => 'Менеджер по продажам', 'img' => ''],
 	];
 	$ndStaff = array_merge(
@@ -376,7 +376,7 @@ global $arRegion;
 						<article class="nd-region__person">
 							<div class="nd-region__person-photo<?= $person['img'] ? '' : ' nd-region__person-photo--empty' ?>">
 								<? if ($person['img']): ?>
-									<img src="<?= $ndIco ?>staff/<?= $person['img'] ?>?v=6" alt="<?= htmlspecialcharsbx($person['name'].', '.mb_strtolower($person['role'])) ?>" width="312" height="400" loading="lazy" decoding="async">
+									<img src="<?= $ndIco ?>staff/<?= $person['img'] ?>?v=7" alt="<?= htmlspecialcharsbx($person['name'].', '.mb_strtolower($person['role'])) ?>" width="312" height="400" loading="lazy" decoding="async">
 								<? else: ?>
 									<img src="<?= $ndIco ?>staff/placeholder.svg" alt="" width="312" height="400" loading="lazy" decoding="async">
 								<? endif; ?>
