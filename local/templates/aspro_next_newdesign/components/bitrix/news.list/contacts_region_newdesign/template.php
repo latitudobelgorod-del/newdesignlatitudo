@@ -171,14 +171,14 @@ global $arRegion;
 			<? endif; ?>
 
 			<? if ($heroSrc): ?>
-				<div class="nd-region__cover-photo">
+				<a class="nd-region__cover-photo popup_video various" href="<?= $heroSrc ?>" data-fancybox="office-<?= $ndId ?>">
 					<img class="nd-region__cover-photo-img" src="<?= $heroSrc ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото офиса" fetchpriority="high">
-				</div>
+				</a>
 			<? endif; ?>
 
 			<? if ($gallery): ?>
 				<div class="nd-region__gallery-grid" aria-label="Фото офиса">
-					<? foreach ($gallery as $ndShotIdx => $src): ?>
+					<? foreach (array_slice($gallery, 1, null, true) as $ndShotIdx => $src): ?>
 						<a class="nd-region__gallery-item popup_video various" href="<?= $galleryFull[$ndShotIdx] ?? $src ?>" data-fancybox="office-<?= $ndId ?>">
 							<img src="<?= $src ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото <?= $ndShotIdx + 1 ?>" loading="lazy">
 						</a>
