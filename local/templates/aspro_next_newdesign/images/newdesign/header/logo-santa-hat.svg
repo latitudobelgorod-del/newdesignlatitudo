@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="36" viewBox="0 0 60 36" fill="none">
+  <defs>
+    <linearGradient id="ndHatRed" x1="3" y1="23" x2="48" y2="7" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E01B0C"/>
+      <stop offset="1" stop-color="#B00000"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-9 29 26)">
+    <!-- колпак -->
+    <path d="M7.5 25C9 15.5 18.5 6.5 31.5 5C38 4.2 44 5.5 48.5 9.5C44.5 9 41.5 10.5 40.5 13.5C39.5 17.5 40.5 21.5 42 25H7.5Z" fill="url(#ndHatRed)"/>
+    <!-- тень у сгиба -->
+    <path d="M40.5 13.5C43 12.2 46 9.8 48.5 9.5C44.5 9 41.5 10.5 40.5 13.5Z" fill="#8E0000"/>
+    <!-- помпон -->
+    <circle cx="51" cy="10" r="5.2" fill="#FFFFFF" stroke="#D5DCE5" stroke-width="1"/>
+    <!-- меховая опушка -->
+    <rect x="3" y="22.5" width="43" height="10.5" rx="5.25" fill="#FFFFFF" stroke="#D5DCE5" stroke-width="1"/>
+    <path d="M8.5 31.5H40.5C42.4 31.5 44.1 30.9 45.4 29.8C44.6 31.9 42.3 33 39.7 33H9.3C7.4 33 5.8 32.3 4.5 31.1C5.7 31.4 7 31.5 8.5 31.5Z" fill="#E4E9EF"/>
+  </g>
+</svg>

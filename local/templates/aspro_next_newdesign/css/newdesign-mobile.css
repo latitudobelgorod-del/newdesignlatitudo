@@ -103,11 +103,23 @@ body.bx-panel-fixed .nd-mheader {
 .nd-mlogo:focus {
     text-decoration: none;
 }
-/* Новогодний логотип одной картинкой: 416×125, высота по шапке. */
-.nd-mlogo__img {
+.nd-mlogo__mark-wrap {
+    position: relative;
     display: block;
-    width: auto;
-    height: 48px;
+    flex: 0 0 auto;
+    width: 42px;
+    height: 40px;
+}
+/* Новогодний вид: шапка Деда Мороза над знаком, поверх соседних блоков. */
+.nd-mlogo__mark-wrap::after {
+    content: "";
+    position: absolute;
+    left: -10px;
+    top: -12px;
+    width: 50px;
+    height: 30px;
+    background: url("../images/newdesign/header/logo-santa-hat.svg") no-repeat center / contain;
+    pointer-events: none;
 }
 .nd-mlogo__mark {
     flex: 0 0 auto;
