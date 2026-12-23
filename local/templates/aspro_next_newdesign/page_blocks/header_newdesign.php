@@ -244,10 +244,8 @@ $basketCount = (int)$arBasketPrices['BASKET_COUNT'];
 		<div class="nd-header__main">
 
 			<a class="nd-logo" href="/" title="Латитудо">
-				<?// Новогодний вид: на знак надевается шапка Деда Мороза (::after в CSS).?>
-				<span class="nd-logo__mark-wrap">
-					<img class="nd-logo__mark" src="<?=$imgPath?>/logo-mark.svg" alt="Латитудо" width="50" height="49">
-				</span>
+				<?// Новогодний домик с шапкой и ёлкой; обычный знак — logo-mark.svg (в git).?>
+				<img class="nd-logo__mark" src="<?=$imgPath?>/logo-new-year-mark.png" alt="Латитудо" width="103" height="125">
 				<span class="nd-logo__text">
 					<img class="nd-logo__word" src="<?=$imgPath?>/logo-word.svg" alt="LATITUDO" width="165" height="25">
 					<span class="nd-logo__slogan">Террасы Заборы Фасады</span>

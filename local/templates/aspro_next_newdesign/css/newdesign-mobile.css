@@ -103,28 +103,11 @@ body.bx-panel-fixed .nd-mheader {
 .nd-mlogo:focus {
     text-decoration: none;
 }
-.nd-mlogo__mark-wrap {
-    position: relative;
-    display: block;
-    flex: 0 0 auto;
-    width: 42px;
-    height: 40px;
-}
-/* Новогодний вид: шапка Деда Мороза и еловые ветки с шарами поверх знака. */
-.nd-mlogo__mark-wrap::after {
-    content: "";
-    position: absolute;
-    left: -12px;
-    top: -15px;
-    width: 62px;
-    height: 64px;
-    background: url("../images/newdesign/header/logo-new-year-decor.svg") no-repeat center / contain;
-    pointer-events: none;
-}
+/* Новогодний домик 103×125: ширина по пропорции, высота чуть больше строки. */
 .nd-mlogo__mark {
     flex: 0 0 auto;
-    width: 42px;
-    height: 40px;
+    width: auto;
+    height: 48px;
 }
 .nd-mlogo__text {
     display: flex;

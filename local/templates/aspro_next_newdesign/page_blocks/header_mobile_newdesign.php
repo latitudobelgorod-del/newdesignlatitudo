@@ -23,10 +23,8 @@ $mImgPath = SITE_TEMPLATE_PATH.'/images/newdesign/mobile';
 ?>
 <div class="nd-mheader" id="nd-mheader">
 	<a class="nd-mlogo" href="/" title="Латитудо">
-		<?// Новогодний вид: на знак надевается шапка Деда Мороза (::after в CSS).?>
-		<span class="nd-mlogo__mark-wrap">
-			<img class="nd-mlogo__mark" src="<?=$imgPath?>/logo-mark.svg" alt="Латитудо" width="42" height="40">
-		</span>
+		<?// Новогодний домик с шапкой и ёлкой; обычный знак — logo-mark.svg (в git).?>
+		<img class="nd-mlogo__mark" src="<?=$imgPath?>/logo-new-year-mark.png" alt="Латитудо" width="103" height="125">
 		<span class="nd-mlogo__text">
 			<img class="nd-mlogo__word" src="<?=$imgPath?>/logo-word.svg" alt="LATITUDO" width="138" height="20">
 			<span class="nd-mlogo__slogan">Террасы Заборы Фасады</span>
