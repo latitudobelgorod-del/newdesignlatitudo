@@ -103,6 +103,12 @@ body.bx-panel-fixed .nd-mheader {
 .nd-mlogo:focus {
     text-decoration: none;
 }
+/* Новогодний логотип одной картинкой: 416×125, высота по шапке. */
+.nd-mlogo__img {
+    display: block;
+    width: auto;
+    height: 48px;
+}
 .nd-mlogo__mark {
     flex: 0 0 auto;
     width: 42px;

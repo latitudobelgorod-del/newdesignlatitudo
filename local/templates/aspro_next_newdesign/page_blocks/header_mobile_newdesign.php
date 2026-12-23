@@ -23,11 +23,8 @@ $mImgPath = SITE_TEMPLATE_PATH.'/images/newdesign/mobile';
 ?>
 <div class="nd-mheader" id="nd-mheader">
 	<a class="nd-mlogo" href="/" title="Латитудо">
-		<img class="nd-mlogo__mark" src="<?=$imgPath?>/logo-mark.svg" alt="Латитудо" width="42" height="40">
-		<span class="nd-mlogo__text">
-			<img class="nd-mlogo__word" src="<?=$imgPath?>/logo-word.svg" alt="LATITUDO" width="138" height="20">
-			<span class="nd-mlogo__slogan">Террасы Заборы Фасады</span>
-		</span>
+		<?// Новогодний логотип; обычный — logo-mark.svg + logo-word.svg (из git).?>
+		<img class="nd-mlogo__img" src="/images/company/logo_new_year.svg" alt="Латитудо" width="416" height="125">
 	</a>
 
 	<?if($arRegion && strlen($arRegion['NAME'])):?>

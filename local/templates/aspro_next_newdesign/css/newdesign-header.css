@@ -280,16 +280,22 @@ body {
 
 .nd-logo {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 10px;
     flex: 0 0 auto;
-    height: 48px;
+    height: 56px;
     padding-right: 16px;
     text-decoration: none;
 }
 .nd-logo:hover,
 .nd-logo:focus {
     text-decoration: none;
+}
+/* Новогодний логотип одной картинкой: 416×125, высота по шапке. */
+.nd-logo__img {
+    display: block;
+    width: auto;
+    height: 56px;
 }
 .nd-logo__mark {
     flex: 0 0 auto;

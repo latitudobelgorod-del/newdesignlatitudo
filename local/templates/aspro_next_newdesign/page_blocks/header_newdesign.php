@@ -244,11 +244,8 @@ $basketCount = (int)$arBasketPrices['BASKET_COUNT'];
 		<div class="nd-header__main">
 
 			<a class="nd-logo" href="/" title="Латитудо">
-				<img class="nd-logo__mark" src="<?=$imgPath?>/logo-mark.svg" alt="Латитудо" width="50" height="49">
-				<span class="nd-logo__text">
-					<img class="nd-logo__word" src="<?=$imgPath?>/logo-word.svg" alt="LATITUDO" width="165" height="25">
-					<span class="nd-logo__slogan">Террасы Заборы Фасады</span>
-				</span>
+				<?// Новогодний логотип; обычный — logo-mark.svg + logo-word.svg (из git).?>
+				<img class="nd-logo__img" src="/images/company/logo_new_year.svg" alt="Латитудо" width="416" height="125">
 			</a>
 
 			<a class="nd-btn nd-btn--dark nd-btn--catalog" href="/catalog/" id="nd-catalog-btn">

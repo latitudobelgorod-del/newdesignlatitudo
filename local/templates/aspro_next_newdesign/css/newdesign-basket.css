@@ -2047,6 +2047,10 @@
     width: 140px;
     height: auto;
 }
+.nd-bprint__logo .nd-logo__img {
+    width: 170px;
+    height: auto;
+}
 .nd-bprint__contacts {
     text-align: right;
     font-size: 12px;
