@@ -2,8 +2,10 @@
 <?
 /**
  * Контакты региона (Москва, Воронеж, Белгород, Краснодар, Ростов) в новом дизайне.
- * Вариант 1Б: обложка с H1, галерея со стрелками, «Как нас найти», менеджеры
- * филиалов, способы связи, форма и частые вопросы, преимущества и нижний баннер.
+ * H1 выводится над контентом в области nd_page_head, как на остальных страницах.
+ * Под ним чистая фото-обложка в контейнере и сетка фото в два ряда; далее
+ * «Как нас найти», менеджеры филиалов, способы связи, частые вопросы,
+ * преимущества и нижний баннер.
  *
  * Данные, микроразметка и формы – из текущего инфоблока контактов. Подмена
  * телефона и почты по utm в шаблоне отключена (решение 24.11.2026), поэтому
@@ -79,30 +81,6 @@ global $arRegion;
 	$ndStoreAddress = trim(strip_tags(html_entity_decode((string) ($props['ADDRESS_SKLAD']['DISPLAY_VALUE'] ?? ''))));
 	$ndOfficeAddress = trim(strip_tags(html_entity_decode((string) ($arItem['PROPERTIES']['ADDRESS']['VALUE'] ?? ''))));
 
-	$ndCoverLabel = $ndIsMoscow
-		? 'Москва · Бизнес-парк Румянцево'
-		: ($city
-			? $city.' · '.($hasStore ? 'офис и склад' : 'офис')
-			: ($hasStore ? 'Офис и склад' : 'Офис'));
-	$ndCoverDesc = 'Покажем образцы материалов, поможем подобрать ДПК и рассчитать проект.';
-	$ndCoverChips = [];
-	$ndScheduleHtml = (string) ($props['SCHEDULE']['VALUE']['TEXT'] ?? '');
-	if ($ndScheduleHtml !== '') {
-		$ndScheduleHtml = html_entity_decode($ndScheduleHtml, ENT_QUOTES, 'UTF-8');
-		$ndScheduleText = strip_tags(preg_replace('/<br\s*\/?>|<\/(p|div|li)>/i', "\n", $ndScheduleHtml));
-		foreach (preg_split('/\r\n|\r|\n/', $ndScheduleText) as $ndLine) {
-			$ndLine = trim($ndLine);
-			if ($ndLine !== '') {
-				$ndCoverChips[] = $ndLine;
-			}
-		}
-	}
-	if ($ndIsMoscow) {
-		$ndCoverChips[] = 'Киевское шоссе, 22-й км';
-	} elseif ($ndOfficeAddress !== '') {
-		$ndCoverChips[] = preg_replace('/\s+/u', ' ', $ndOfficeAddress);
-	}
-
 	$ndFaq = [];
 	if ($ndIsMoscow) {
 		$ndFaq[] = [
@@ -172,6 +150,11 @@ global $arRegion;
 		['icon' => 'Shield_4.svg', 'title' => 'Сервис полного цикла', 'text' => 'Замер, расчет, доставка и монтаж в одной компании.'],
 	];
 	?>
+	<?/* H1 по макету идёт над контентом, как на остальных страницах; отдаём его
+	   в отложенную область nd_page_head (заглушка в page_title_newdesign.php). */?>
+	<? ob_start(); ?>
+		<div class="nd-cat-head"><h1 id="pagetitle"><?= $ndTitle ?></h1></div>
+	<? $APPLICATION->AddViewContent('nd_page_head', ob_get_clean()); ?>
 	<?/* Обёртка maxwidth-theme обязательна: у /contacts/ в .section.php стоит WIDE_PAGE=Y. */?>
 	<div class="maxwidth-theme">
 		<div class="nd-region" id="<?= $this->GetEditAreaId($arItem['ID']) ?>" itemscope itemtype="https://schema.org/LocalBusiness">
@@ -188,76 +171,18 @@ global $arRegion;
 			<? endif; ?>
 
 			<? if ($heroSrc): ?>
-				<div class="nd-region__cover">
-					<img class="nd-region__cover-img" src="<?= $heroSrc ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото офиса" fetchpriority="high">
-					<div class="nd-region__cover-body">
-						<div class="nd-region__cover-text">
-							<span class="nd-region__cover-label"><?= htmlspecialcharsbx($ndCoverLabel) ?></span>
-							<h1 id="pagetitle" class="nd-region__h1 nd-region__cover-title"><?= $ndTitle ?></h1>
-							<p class="nd-region__cover-desc"><?= htmlspecialcharsbx($ndCoverDesc) ?></p>
-							<? if ($ndCoverChips): ?>
-								<div class="nd-region__cover-chips">
-									<? foreach ($ndCoverChips as $ndChip): ?>
-										<span class="nd-region__chip"><?= htmlspecialcharsbx($ndChip) ?></span>
-									<? endforeach; ?>
-								</div>
-							<? endif; ?>
-						</div>
-						<div class="nd-region__cover-actions">
-							<? if ($phones): ?><a class="nd-region__btn nd-region__btn--red" href="<?= $ndTel($phones[0]) ?>">Позвонить</a><? endif; ?>
-							<button class="nd-region__btn nd-region__btn--white animate-load" type="button" data-event="jqm" data-param-form_id="MAINFORM" data-name="ndContactsCoverCall" data-nd-form-title="Заказать звонок">Заказать звонок</button>
-						</div>
-						<? if ($phones): ?>
-							<div class="nd-region__cover-contact">
-								<span class="nd-region__cover-label">Свяжитесь с нами</span>
-								<a class="nd-region__cover-phone" href="<?= $ndTel($phones[0]) ?>"><?= htmlspecialcharsbx($phones[0]) ?></a>
-							</div>
-						<? endif; ?>
-					</div>
-				</div>
-			<? else: ?>
-				<div class="nd-region__head">
-					<h1 id="pagetitle" class="nd-region__h1"><?= $ndTitle ?></h1>
+				<div class="nd-region__cover-photo">
+					<img class="nd-region__cover-photo-img" src="<?= $heroSrc ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото офиса" fetchpriority="high">
 				</div>
 			<? endif; ?>
 
 			<? if ($gallery): ?>
-				<div class="nd-region__gallery-block" data-nd-gallery>
-					<div class="nd-region__gallery-head">
-						<span class="nd-region__gallery-label">Фото офиса и шоурума</span>
-						<div class="nd-region__gallery-controls">
-							<span class="nd-region__gallery-counter"><span data-nd-gallery-current>1</span>/<span><?= count($gallery) ?></span> фото</span>
-							<span class="nd-region__gallery-sep" aria-hidden="true">·</span>
-							<button type="button" class="nd-region__view-btn is-active" data-nd-gallery-view="slider" aria-label="Показать по одному фото" aria-pressed="true" title="Слайдер">
-								<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="1" y="3" width="16" height="12" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
-							</button>
-							<button type="button" class="nd-region__view-btn" data-nd-gallery-view="grid" aria-label="Показать все фото сеткой" aria-pressed="false" title="Сетка">
-								<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><rect x="1" y="1" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="1" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="10" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="10" y="10" width="7" height="7" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
-							</button>
-						</div>
-					</div>
-					<div class="nd-region__gallery-view nd-region__gallery-view--slider" data-nd-gallery-slider>
-						<div class="nd-region__shots" data-nd-gallery-track>
-							<? foreach ($gallery as $ndShotIdx => $src): ?>
-								<a class="nd-region__shot popup_video various" href="<?= $galleryFull[$ndShotIdx] ?? $src ?>" data-fancybox="office-<?= $ndId ?>">
-									<img src="<?= $src ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото <?= $ndShotIdx + 1 ?>" loading="lazy">
-								</a>
-							<? endforeach; ?>
-						</div>
-						<button type="button" class="nd-region__gnav nd-region__gnav--prev" data-nd-gallery-prev aria-label="Предыдущие фото" disabled>
-							<svg width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-						</button>
-						<button type="button" class="nd-region__gnav nd-region__gnav--next" data-nd-gallery-next aria-label="Следующие фото">
-							<svg width="48" height="48" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-						</button>
-					</div>
-					<div class="nd-region__gallery-view nd-region__gallery-view--grid" data-nd-gallery-grid hidden>
-						<? foreach ($gallery as $ndShotIdx => $src): ?>
-							<a class="nd-region__grid-item popup_video various" href="<?= $galleryFull[$ndShotIdx] ?? $src ?>" data-fancybox="office-<?= $ndId ?>">
-								<img src="<?= $src ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото <?= $ndShotIdx + 1 ?>" loading="lazy">
-							</a>
-						<? endforeach; ?>
-					</div>
+				<div class="nd-region__gallery-grid" aria-label="Фото офиса">
+					<? foreach ($gallery as $ndShotIdx => $src): ?>
+						<a class="nd-region__gallery-item popup_video various" href="<?= $galleryFull[$ndShotIdx] ?? $src ?>" data-fancybox="office-<?= $ndId ?>">
+							<img src="<?= $src ?>" alt="<?= htmlspecialcharsbx($arItem['NAME']) ?> – фото <?= $ndShotIdx + 1 ?>" loading="lazy">
+						</a>
+					<? endforeach; ?>
 				</div>
 			<? endif; ?>
 
