@@ -204,6 +204,12 @@ global $arRegion;
 							<? if ($city): ?><meta itemprop="addressLocality" content="<?= htmlspecialcharsbx($city) ?>"><? endif; ?>
 							<span itemprop="streetAddress"><?= html_entity_decode($arItem['PROPERTIES']['ADDRESS']['VALUE'] ?? '') ?></span>
 						</div>
+						<? if (!empty($arItem['ND_SCHEME_OFFICE'])): ?>
+							<a class="nd-region__scheme-link" href="<?= htmlspecialcharsbx($arItem['ND_SCHEME_OFFICE']) ?>" data-fancybox="scheme-office-<?= $ndId ?>" data-caption="Схема проезда к офису" aria-label="Открыть схему проезда к офису">
+								<svg class="nd-region__scheme-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
+								<span>Схема проезда</span>
+							</a>
+						<? endif; ?>
 					</article>
 
 					<article class="nd-region__place-card">
@@ -256,6 +262,12 @@ global $arRegion;
 								<h3 class="nd-region__place-label">Адрес склада</h3>
 							</div>
 							<p class="nd-region__place-value"><?= $props['ADDRESS_SKLAD']['DISPLAY_VALUE'] ?? '' ?></p>
+							<? if (!empty($arItem['ND_SCHEME_SKLAD'])): ?>
+								<a class="nd-region__scheme-link" href="<?= htmlspecialcharsbx($arItem['ND_SCHEME_SKLAD']) ?>" data-fancybox="scheme-sklad-<?= $ndId ?>" data-caption="Схема проезда к складу" aria-label="Открыть схему проезда к складу">
+									<svg class="nd-region__scheme-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
+									<span>Схема проезда</span>
+								</a>
+							<? endif; ?>
 						</article>
 						<? if (!empty($props['SCHEDULE_SKLAD'])): ?>
 							<article class="nd-region__place-card">

@@ -41,6 +41,26 @@ foreach ($arResult['ITEMS'] as &$arItem) {
 		}
 	}
 
+	/* Схемы проезда картинками (SCHEME_OFFICE / SCHEME_SKLAD, тип «файл»).
+	   Читаем напрямую по коду свойства: так не зависим от PROPERTY_CODE
+	   страницы, которая лежит вне git. */
+	$ndScheme = static function ($code) use ($arItem) {
+		$iblockId = (int) ($arItem['IBLOCK_ID'] ?? 0);
+		$itemId = (int) ($arItem['ID'] ?? 0);
+		if ($iblockId <= 0 || $itemId <= 0) {
+			return '';
+		}
+		$res = CIBlockElement::GetProperty($iblockId, $itemId, [], ['CODE' => $code]);
+		if (!$row = $res->Fetch()) {
+			return '';
+		}
+		$fileId = (int) $row['VALUE'];
+
+		return $fileId > 0 ? (CFile::GetPath($fileId) ?: '') : '';
+	};
+	$arItem['ND_SCHEME_OFFICE'] = $ndScheme('SCHEME_OFFICE');
+	$arItem['ND_SCHEME_SKLAD'] = $ndScheme('SCHEME_SKLAD');
+
 	/* Карты из конструктора Яндекса (готовый <iframe> строкой).
 	   Основные свойства — YMAP_CONSTR_OFFICE и YMAP_CONSTR_SKLAD: у каждой
 	   карты своя кнопка-переключатель, и офис со складом больше не зависят
