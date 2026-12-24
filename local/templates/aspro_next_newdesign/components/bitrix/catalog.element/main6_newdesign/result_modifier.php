@@ -798,7 +798,10 @@ if ($arResult['CATALOG'] && isset($arResult['OFFERS']) && !empty($arResult['OFFE
 			if ($foundOffer)
 				$intSelected = $keyOffer;
 
-			if (empty($arItem['MIN_PRICE']) /*&& $arOffer['CAN_BUY']*/)
+			/* Беречь цену первого предложения: в Aspro здесь проверялось
+			   $arItem['MIN_PRICE'], но $arItem не заполняется, и MIN_PRICE
+			   каждый раз перезаписывался ценой последнего предложения (24.12.2026). */
+			if (empty($arResult['MIN_PRICE']))
 			{
 				//$arItem['MIN_PRICE'] = (isset($arOffer['RATIO_PRICE']) ? $arOffer['RATIO_PRICE'] : $arOffer['MIN_PRICE']);
 				$arResult['MIN_PRICE'] = $arOffer['MIN_PRICE'];
@@ -1077,6 +1080,12 @@ if ($arResult['CATALOG'] && isset($arResult['OFFERS']) && !empty($arResult['OFFE
 	}
 	$arResult['JS_OFFERS'] = $arMatrix;
 	$arResult['OFFERS_SELECTED'] = $intSelected;
+
+	/* Цена выбранного ?oid= предложения — в MIN_PRICE, чтобы серверная цена и
+	   og:price:amount совпадали с длиной в адресе (24.12.2026). */
+	if ('TYPE_1' === $arParams['TYPE_SKU'] && !empty($arResult['OFFERS'][$intSelected]['MIN_PRICE'])) {
+		$arResult['MIN_PRICE'] = $arResult['OFFERS'][$intSelected]['MIN_PRICE'];
+	}
 
 	$arResult['OFFERS_IBLOCK'] = $arSKU['IBLOCK_ID'];
 			
