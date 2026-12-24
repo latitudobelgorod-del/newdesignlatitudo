@@ -399,7 +399,13 @@ if('Y' !== $arParams['ADD_DETAIL_TO_SLIDER'] && $arResult['DETAIL_PICTURE']){
 	// unset($arResult['DETAIL_PICTURE']);
 }
 $arResult['ALT_TITLE_GET'] = $arParams['ALT_TITLE_GET'];
-$productSlider = CNext::getSliderForItemExt($arResult, $arParams['ADD_PICT_PROP'], 'Y' == $arParams['ADD_DETAIL_TO_SLIDER']);
+/* У простых товаров раздела «Алюминиевая система для заборов» (винты 35656,
+   35657) главное фото должно оставаться первым в ленте, когда в MORE_PHOTO
+   появляются натурные фото и фото заборов: тема включает DETAIL_PICTURE только
+   при пустом MORE_PHOTO (16.12.2026). */
+$ndAddDetailToSlider = ('Y' == $arParams['ADD_DETAIL_TO_SLIDER'])
+	|| in_array((int) $arResult['ID'], array(35656, 35657), true);
+$productSlider = CNext::getSliderForItemExt($arResult, $arParams['ADD_PICT_PROP'], $ndAddDetailToSlider);
 
 if (empty($productSlider))
 {
