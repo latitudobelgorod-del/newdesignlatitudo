@@ -287,7 +287,6 @@ global $arRegion;
 							<div class="nd-region__mapnav" role="group" aria-label="Выбор точки на карте">
 								<? foreach ($ndMapLabels as $i => $label): ?>
 									<button type="button" class="nd-region__mapbtn<?= $i ? '' : ' is-active' ?>" data-nd-map-btn="<?= $i ?>" aria-pressed="<?= $i ? 'false' : 'true' ?>">
-										<span class="nd-region__mapbtn-small">Схема проезда</span>
 										<span class="nd-region__mapbtn-title"><?= htmlspecialcharsbx($label) ?></span>
 									</button>
 								<? endforeach; ?>

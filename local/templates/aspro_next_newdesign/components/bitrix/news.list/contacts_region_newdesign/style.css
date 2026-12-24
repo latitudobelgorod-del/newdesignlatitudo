@@ -281,12 +281,6 @@
     cursor: pointer;
     transition: background-color .2s ease, color .2s ease;
 }
-.nd-region__mapbtn-small {
-    font-size: 11px;
-    line-height: 13px;
-    font-weight: 600;
-    color: #5a5a66;
-}
 .nd-region__mapbtn-title {
     font-size: 14px;
     line-height: 18px;
@@ -299,9 +293,6 @@
 .nd-region__mapbtn.is-active {
     background: #c60000;
     color: #fff;
-}
-.nd-region__mapbtn.is-active .nd-region__mapbtn-small {
-    color: rgba(255, 255, 255, .82);
 }
 
 /* ---- менеджеры филиалов ------------------------------------------------ */
@@ -721,9 +712,6 @@
         flex: 1;
         justify-content: center;
         padding: 8px 10px;
-    }
-    .nd-region__mapbtn-small {
-        display: none;
     }
     .nd-region__mapbtn-title {
         font-size: 13px;
