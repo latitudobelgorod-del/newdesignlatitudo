@@ -26,6 +26,7 @@ Disallow: /*password*
 Disallow: /*login=
 Disallow: /*type=
 Disallow: /*&PAGEN
+Allow: /*?PAGEN_1=
 Disallow: /*PAGEN_
 Disallow: /*sort=
 Disallow: /*order=

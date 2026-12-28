@@ -114,6 +114,7 @@
 | SMS по сделкам | `local/apps/deal-sms/` | `docs/DEAL_SMS.md` |
 | SMS: руководство сотрудника | - | `docs/SMS_USER_GUIDE.md` |
 | SMS: свой хостинг | - | `docs/DEEPSEEK_SMS/` |
+| SEO: robots, карты сайта, переобход | `robots.txt`, `aspro_regions/robots/`, `sitemap*.xml` | `docs/SEO.md` |
 
 Перед правкой любой единицы читать её паспорт: там связи полей, ловушки и история
 решений. Сводка здесь - только чтобы найти нужный документ.
