@@ -120,7 +120,12 @@
 - **Чем проверено:** локально `php -l`; `/catalog/?s=&q=угол`, `/catalog/?q=угол`,
   `/catalog/?set_filter=Y&s=&q=угол&searchFilter_134_822195481=Y` — 200,
   `noindex, follow`, canonical на `/catalog/`; `/catalog/`, раздел, карточка
-  товара, главная — без noindex, canonical прежний. Прод — после выкладки.
+  товара, главная — без noindex, canonical прежний. Прод 29.12.2026 (коммит
+  `771b744b`): `local/init.php` выложен (md5 `5f68dd7c3fef699aa95228e07cc95e57`),
+  php -l на сервере ок; по HTTP те же три варианта поиска на latitudo.ru и
+  spb.latitudo.ru — `noindex, follow` + canonical на свой хост; `/catalog/`,
+  раздел, карточка, главная — без метатега; `/catalog/?q=` пустой — noindex;
+  раздел с `?q=` — без изменений (только canonical).
 
 ## Ловушки
 

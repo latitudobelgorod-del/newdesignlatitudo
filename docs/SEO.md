@@ -67,7 +67,9 @@
 - Поиск `/catalog/?q=` закрыт от индексации (29.12.2026, решение Ирины):
   `ndSearchNoindex` в `local/init.php` (OnEndBufferContent 10048) ставит
   `<meta name="robots" content="noindex, follow">` на `/catalog/` с параметром `q`,
-  canonical на `/catalog/` оставляет. Подробности и проверка - `docs/SEARCH.md`.
+  canonical на `/catalog/` оставляет. Выложено на прод 29.12.2026 (коммит
+  `771b744b`), проверено по HTTP на latitudo.ru и spb.latitudo.ru; подробности
+  и проверка - `docs/SEARCH.md`.
 
 ### 28.12.2026 - аудит и первые правки
 
