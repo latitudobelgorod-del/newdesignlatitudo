@@ -1319,6 +1319,49 @@ function ndRubleSign(&$content)
 }
 
 /**
+ * Выдача поиска /catalog/?q=... (в том числе ?s=&q= и ?set_filter=Y&...&q=) —
+ * не для индекса. Canonical у неё уже есть (на /catalog/), но Яндекс считает
+ * такие страницы дублями title/description (Вебмастер, 29.12.2026).
+ * Правило robots.txt «Disallow: /*?q*» ловит только q первым параметром,
+ * а ссылки поиска собираются с s= и set_filter= впереди.
+ *
+ * Ставим meta robots в буфере, а не в шаблоне: каталог с 28.09.2026 кешируется,
+ * шаблон на попадании в кеш не выполняется. Порядок 10048 — после
+ * ndCanonicalFallback (10045), иначе он не поставит canonical из-за noindex.
+ */
+AddEventHandler('main', 'OnEndBufferContent', 'ndSearchNoindex', 10048);
+
+function ndSearchNoindex(&$content)
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || defined('PUBLIC_AJAX_MODE')) {
+        return;
+    }
+    if (defined('ADMIN_SECTION') && ADMIN_SECTION === true) {
+        return;
+    }
+    if (!defined('SITE_TEMPLATE_ID') || SITE_TEMPLATE_ID !== 'aspro_next_newdesign') {
+        return;
+    }
+    if (!is_string($content) || $content === '' || stripos($content, '</head>') === false) {
+        return;
+    }
+    if (!isset($_GET['q'])) {
+        return;
+    }
+    $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+    if ('/'.trim($path, '/').'/' !== '/catalog/') {
+        return;
+    }
+    if (preg_match('/<meta[^>]+name=["\']robots["\'][^>]*content=["\'][^"\']*noindex/i', $content)) {
+        return;
+    }
+    $pos = stripos($content, '</head>');
+    $content = substr($content, 0, $pos)
+        ."\n".'<meta name="robots" content="noindex, follow" />'."\n"
+        .substr($content, $pos);
+}
+
+/**
  * Open Graph: дописываем og:title, og:type и og:url там, где их нет.
  *
  * Тема печатает только og:image и og:description, а og:title/type/url ставит
