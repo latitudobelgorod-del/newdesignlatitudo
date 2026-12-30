@@ -95,8 +95,10 @@
        Есть только у серий, где в снимке каталога есть панели (kind panel): сейчас EasyDecking Вуд-Икс. */
     { id: 11, name: 'Глухое из панелей шип-паз', label: 'Глухое, панели шип-паз', panel: true, geo: function () { return []; } }
   ];
-  // панель шип-паз: рабочая ширина (по каталогу 135 мм при 146 мм полной), зазор под нижней панелью
-  var PANEL_W = 0.135, PANEL_GAP = 0.02;
+  // панель шип-паз: рабочая ширина (по каталогу 135 мм при 146 мм полной).
+  // Памятка 24.12.2026: забор собирается по периметру секции П-профилем - 2 вертикальных отрезка
+  // на столбах и 2 горизонтальных (нижний пазом вверх, верхний пазом вниз), перил сверху нет.
+  var PANEL_W = 0.135, PROF_D = 0.035;
   function panelSeries() { return DATA.S.findIndex(function (S) { return (S.p.panel || []).length; }); }
   function ftype() { return TYPES.find(function (t) { return t.id === cur.type; }) || TYPES[0]; }
   function segLen(s) { return Math.hypot(s[2] - s[0], s[3] - s[1]); }
@@ -359,31 +361,33 @@
     } else if (!(L >= 0.5 && L <= 500)) bad.L = 'От 0,5 до 500 м';
     if (!(step >= 0.5)) bad.step = 'Не меньше 0,5 м';
     else if (step > R.step + EPS) bad.step = 'Не больше ' + fmt(R.step) + ' м для этой серии';
-    if (concAll && !bad.L && !bad.step) {
-      if (!(iw >= 0.05 && iw <= 0.4)) bad.IW = 'От 50 до 400 мм';
-      else {
-        var kCheck = Math.max(1, ceil(L / step));
-        if ((L - (kCheck - 1) * iw) / kCheck < 0.1) bad.IW = 'Слишком широкий для такого проёма';
-      }
-    }
     var size = opt('post') || postSizes()[0];
     var post = pick('post', function (it) { return !has(it, 'small') && (!size || it[3] === size); });
     var postW = (post && post[2] || 3000) / 1000;
+    var pw = sec(post) || 0.1;
+    // проём между бетонными столбами или стенами: шаг по осям столбов = (L + ширина столба) / k,
+    // k подбираем так, чтобы и оси, и чистый пролёт не превышали заданный шаг (памятка 24.12.2026)
+    var iwS0 = concAll ? iw : pw;
+    var kCheck = noPosts && !bad.L && !bad.step ? (L <= step + EPS ? 1 : Math.max(1, ceil((L + iwS0) / step))) : 1;
+    if (concAll && !bad.L && !bad.step) {
+      if (!(iw >= 0.05 && iw <= 0.4)) bad.IW = 'От 50 до 400 мм';
+      else if (L > step + EPS && (L - (kCheck - 1) * iw) / kCheck < 0.1) bad.IW = 'Слишком широкий для такого проёма';
+    }
     if (!(H >= 0.6 && H <= 1.5)) bad.H = 'От 600 до 1500 мм';
     else if (H > postW + EPS && !noPosts) bad.H = 'Не больше ' + fmt(postW * 1000) + ' мм — это длина столба серии';
     if (Object.keys(bad).length) return { bad: bad };
     // Террапол Классик: по инструкции большие и малые через один; можно выбрать «только большие»
     var small = !noPosts && R.alt && opt('posts') !== 'big' ? pick('post', function (it) { return has(it, 'small'); }) : null;
-    var pw = sec(post) || 0.1;
 
     // секции: каждый прямой участок делим поровну с шагом не больше заданного; участок один (длина в пог. м)
     // или по стороне на каждую отмеченную сторону террасы. runs — участки: len, spans, axis, c (просвет секции)
     var runs = [], k = 1, spans, N, nSmall = 0;
     if (noPosts) {
       // проём между блоками: узкий — одна секция во всю ширину без столбов ДПК; шире шага серии —
-      // внутри промежуточные столбы ДПК, k секций по ≤ шага (Ирина, 22.10.2026: на 6 м без столба нельзя)
-      k = Math.max(1, ceil(L / step)); spans = nOpen * k;
-      var iwS = concAll ? iw : pw, cw = (L - (k - 1) * iwS) / k;
+      // внутри промежуточные столбы ДПК, k секций по ≤ шага (Ирина, 22.10.2026: на 6 м без столба нельзя).
+      // Шаг по осям краевых столбов/стен = (L + ширина столба) / k, поэтому k считаем от L + iwS.
+      k = L <= step + EPS ? 1 : Math.max(1, ceil((L + iwS0) / step)); spans = nOpen * k;
+      var iwS = iwS0, cw = (L - (k - 1) * iwS) / k;
       runs.push({ len: L, spans: spans, c: cw, axis: cw + iwS });
       // бетонные столбы на каждом стыке (11.12.2026): промежуточные уже не ДПК, в смету их не берём
       N = concAll ? 0 : nOpen * (k - 1);
@@ -414,18 +418,22 @@
     if (bal && has(bal, 'alu')) alu = true;
     var bw = alu ? 0.02 : (sec(bal) || 0.05);
     var PER = noPosts && k === 1 ? 'на проём' : 'на секцию';
+    var up = T.panel ? pick('uprof') : null;
+    // глубина П-профиля (35 мм по каталогу) - высота горизонтального отрезка и заход в боковые пазы
+    var profD = up ? (sec(up, 0) || PROF_D) : PROF_D;
     // высота заполнения: от верха нижних перил до низа верхних (у Террапола ещё подбалясенник под перилами)
-    var railH = Math.max(0.035, sec(pick('rail'), 1) || 0.045), botY = R.perM ? 0.11 : 0.1, topY = H - 0.06;
-    // глухое из панелей: перила только сверху (лежат на верхней панели), нижних перил и подпорок нет
-    var rails = T.panel ? [['rail', 1]] : R.rails;
+    var railH = T.panel ? 0 : Math.max(0.035, sec(pick('rail'), 1) || 0.045), botY = T.panel ? 0 : (R.perM ? 0.11 : 0.1), topY = T.panel ? H : H - 0.06;
+    // глухое из панелей (памятка 24.12.2026): перил нет, низ закрыт нижним П-профилем, верх - верхним
+    var rails = T.panel ? [] : R.rails;
     var y0 = botY + railH, y1 = topY - railH - (rails.some(function (rl) { return rl[0] === 'bottom'; }) ? 0.035 : 0);
     var PN = null;
     if (T.panel) {
-      // панелей в высоту — по рабочей ширине; остаток меньше половины панели уходит в зазор снизу,
-      // больше — ставится ещё одна панель, верхняя подрезается по ширине
-      var F = topY - railH - PANEL_GAP, pn = Math.max(1, Math.round(F / PANEL_W));
-      PN = { n: pn, F: F, fillH: Math.min(F, pn * PANEL_W), rip: Math.max(0, pn * PANEL_W - F), gap: PANEL_GAP + Math.max(0, F - pn * PANEL_W) };
-      y1 = topY - railH; y0 = y1 - PN.fillH;
+      // панелей в высоту — по рабочей ширине; стопка заходит краями в верхний и нижний П-профиль
+      // (глубина профиля 35 мм с каждой стороны), лишнее срезается по ширине с верхней панели
+      var pn = Math.max(1, ceil((H - 2 * profD) / PANEL_W));
+      var slack = Math.max(0, H - pn * PANEL_W), rip = Math.max(0, pn * PANEL_W - H);
+      PN = { n: pn, fillH: Math.min(H, pn * PANEL_W), rip: rip, slack: slack };
+      y0 = slack / 2; y1 = H - slack / 2;
     }
     // на каждом участке своя ширина секции: балясины, подпорки и детали заполнения — по ней.
     // Подпорки под нижними перилами — по правилу серии, но не реже чем через SUP_GAP по длине секции:
@@ -442,7 +450,7 @@
     var cTxt = rng(function (u) { return Math.round(u.c * 1000); }, 0);
     // все отрезки (секции) с их просветами — для раскроя перил
     var cuts = []; runs.forEach(function (u) { for (var s = 0; s < u.spans; s++) cuts.push(u.c); });
-    var r = { S: S, R: R, T: T, L: L, H: H, skirtOn: skirtOn, k: k, nOpen: nOpen, noPosts: noPosts, concreteAll: concAll, step: step, spans: spans, axis: axis, c: c, N: N, big: big, small: nSmall, pw: pw, pillarW: concAll ? iw : pw,
+    var r = { S: S, R: R, T: T, L: L, H: H, skirtOn: skirtOn, k: k, nOpen: nOpen, noPosts: noPosts, concreteAll: concAll, step: step, spans: spans, axis: axis, c: c, N: N, big: big, small: nSmall, pw: pw, profD: profD, pillarW: concAll ? iw : pw,
       nb: nb, nsup: nsup, alu: alu, bw: bw, size: size, railH: railH, botY: botY, topY: topY, y0: y0, y1: y1, segs: segs, rows: [], PN: PN, rails: rails,
       pm: pm, P: P, runs: runs, main: main, cTxt: cTxt, nbTxt: rng(function (u) { return u.nb; }), segTxt: rng(function (u) { return u.segs.length; }) };
 
@@ -490,7 +498,7 @@
     var sumRuns = function (f) { return runs.reduce(function (t, u) { return t + f(u) * u.spans; }, 0); };
     var nbAll = sumRuns(function (u) { return u.nb; }), supAll = sumRuns(function (u) { return u.nsup; });
     if (T.panel) {
-      // панели: по PN.n на секцию длиной в просвет секции; из какой длины (2210 или 3010) резать — что дешевле
+      // панели: по PN.n на секцию длиной в просвет секции; из какой длины (2210 или 3010) резать - что дешевле
       var c0 = ce(cur.color), pl = (S.p.panel || []).filter(function (it) { return ce(it[4]) === c0; });
       if (!pl.length) pl = (S.p.panel || []).map(function (it) { return Object.assign([], it, { guess: true }); });
       var plens = []; runs.forEach(function (u) { for (var s = 0; s < u.spans * u.nb; s++) plens.push(u.c); });
@@ -499,14 +507,21 @@
       if (best) {
         var perW = Math.max(1, Math.floor(((best.it[2] || 3000) / 1000 + KERF) / (c + KERF) + EPS));
         row('panel', best.it, best.q, 'Нужно ' + fmt(nbAll) + ' ' + plural(nbAll, 'панель', 'панели', 'панелей') + ' по ' + cTxt + ' мм (' + r.nbTxt + ' ' + PER + ' в высоту, рабочая ширина ' + fmt(PANEL_W * 1000) + ' мм)' +
-          (runs.length === 1 ? ' — из одной панели' + mm(best.it) + ' выходит ' + perW : ' — раскрой на все стороны сразу') + (PN.rip > 0.005 ? '; верхняя панель подрезается по ширине на ' + fmt(Math.round(PN.rip * 1000)) + ' мм' : ''));
-      } else row('panel', null, nbAll, 'в каталоге нет — подберёт менеджер', 'Заборная панель шип-паз');
-      // П-профиль: по одному на каждом конце секции (на столбе), длиной в высоту панелей
-      var up = pick('uprof'), ulens = [];
-      for (var t2 = 0; t2 < spans * 2; t2++) ulens.push(PN.fillH);
-      if (up) row('uprof', up, whips(ulens, (up[2] || 3000) / 1000), 'Нужно ' + fmt(spans * 2) + ' ' + plural(spans * 2, 'отрезок', 'отрезка', 'отрезков') + ' по ' + fmt(Math.round(PN.fillH * 1000)) +
-        ' мм — по 2 на секцию, на столбы с обеих сторон секции; из одного профиля' + mm(up) + ' выходит ' + Math.max(1, Math.floor(((up[2] || 3000) / 1000 + KERF) / (PN.fillH + KERF) + EPS)));
-      else row('uprof', null, spans * 2, 'в каталоге нет — подберёт менеджер', 'П-профиль для панелей');
+          (runs.length === 1 ? ' - из одной панели' + mm(best.it) + ' выходит ' + perW : ' - раскрой на все стороны сразу') +
+          (PN.rip > 0.005 ? '; верхняя панель подрезается по ширине на ' + fmt(Math.round(PN.rip * 1000)) + ' мм' : '') +
+          (PN.slack > 0.005 ? '; стопка ' + fmt(Math.round(PN.n * PANEL_W * 1000)) + ' мм: запас ' + fmt(Math.round(PN.slack * 1000)) + ' мм уходит в заход краёв панелей в верхний и нижний П-профиль' : ''));
+      } else row('panel', null, nbAll, 'в каталоге нет - подберёт менеджер', 'Заборная панель шип-паз');
+      // П-профиль по периметру секции (памятка 24.12.2026): 2 вертикальных на столбах (высота секции)
+      // и 2 горизонтальных между ними - нижний пазом вверх, верхний пазом вниз
+      var ulens = [];
+      runs.forEach(function (u) {
+        var hl = Math.max(0.01, u.c - 2 * profD);
+        for (var s2 = 0; s2 < u.spans; s2++) { ulens.push(H, H, hl, hl); }
+      });
+      var hlTxt = rng(function (u) { return Math.round(Math.max(0.01, u.c - 2 * profD) * 1000); }, 0);
+      if (up) row('uprof', up, whips(ulens, (up[2] || 3000) / 1000), 'Нужно ' + fmt(ulens.length) + ' ' + plural(ulens.length, 'отрезок', 'отрезка', 'отрезков') + ': ' + fmt(spans * 2) + ' вертикальных по ' + fmt(Math.round(H * 1000)) +
+        ' мм (на столбы с обеих сторон секции) и ' + fmt(spans * 2) + ' горизонтальных по ' + hlTxt + ' мм (низ пазом вверх, верх пазом вниз) - по 2 и 2 на секцию, по периметру; раскрой из одного профиля' + mm(up));
+      else row('uprof', null, ulens.length, 'в каталоге нет - подберёт менеджер', 'П-профиль для панелей');
     } else if (T.id !== 1) {
       // другие виды: детали заполнения режем из балясин серии, раскрой — по длинам деталей
       var nSeg = r.segTxt, segAll = sumRuns(function (u) { return u.segs.length; }), what2 = 'Нужно ' + fmt(segAll) + ' ' + plural(segAll, 'деталь', 'детали', 'деталей') + ' (' + nSeg + ' ' + PER + ')';
@@ -594,24 +609,31 @@
     o += '<line x1="' + (x0 - 12) + '" y1="' + yB + '" x2="' + (X(widthM) + 12) + '" y2="' + yB + '" stroke="var(--ltd-muted)" stroke-width="1.5"/>';
     var railH = r.railH, botY = r.botY, topY = r.topY;
     for (var i = 0; i < show; i++) {
-      var a = i * r.axis + r.pw, b = a + r.c;
+      var a = i * r.axis + r.pillarW, b = a + r.c;
       // заполнение секции по виду: детали — линиями толщиной в балясину, обрезаны по просвету секции
       if (r.PN) {
-        // глухое: панели друг на друге от верха вниз (верхняя под перилами), по краям — П-профили на столбах
-        var ph = PANEL_W * sc;
+        // глухое (памятка 24.12.2026): панели друг на друге между П-профилями по периметру секции:
+        // 2 вертикальных на столбах, нижний горизонтальный пазом вверх, верхний - пазом вниз
+        var pd = r.profD, pw2 = Math.max(0.01, r.c - 2 * pd), ph = PANEL_W * sc;
         for (var pi = 0; pi < r.PN.n; pi++) {
-          var pTop = r.y1 - pi * PANEL_W, pBot = Math.max(r.y0, pTop - PANEL_W);
-          o += '<rect x="' + X(a) + '" y="' + Y(pTop) + '" width="' + (r.c * sc) + '" height="' + Math.max(1, (pTop - pBot) * sc) + '" fill="var(--ltd-board-2)" stroke="var(--ltd-panel)" stroke-width="' + Math.max(1, Math.min(2, ph * 0.08)) + '"/>';
+          var pBot = r.y0 + pi * PANEL_W, pTop = Math.min(r.y1, pBot + PANEL_W);
+          o += '<rect x="' + X(a + pd) + '" y="' + Y(pTop) + '" width="' + (pw2 * sc) + '" height="' + Math.max(1, (pTop - pBot) * sc) + '" fill="var(--ltd-board-2)" stroke="var(--ltd-panel)" stroke-width="' + Math.max(1, Math.min(2, ph * 0.08)) + '"/>';
         }
-        var uw = Math.max(2, 0.025 * sc);
-        [X(a), X(b) - uw].forEach(function (ux) { o += '<rect x="' + ux + '" y="' + Y(r.y1) + '" width="' + uw + '" height="' + ((r.y1 - r.y0) * sc) + '" fill="var(--ltd-muted)"/>'; });
+        // горизонтальные отрезки П-профиля: низ и верх, между вертикальными
+        [0, H - pd].forEach(function (py) {
+          o += '<rect x="' + X(a + pd) + '" y="' + Y(py + pd) + '" width="' + (pw2 * sc) + '" height="' + (pd * sc) + '" fill="var(--ltd-muted)"/>';
+        });
+        // вертикальные отрезки П-профиля на столбах, во всю высоту секции
+        [X(a), X(a + r.c - pd)].forEach(function (ux) {
+          o += '<rect x="' + ux + '" y="' + Y(H) + '" width="' + (pd * sc) + '" height="' + (H * sc) + '" fill="var(--ltd-muted)"/>';
+        });
       } else {
       o += '<clipPath id="lfcClip' + i + '"><rect x="' + X(a) + '" y="' + Y(r.y1) + '" width="' + (r.c * sc) + '" height="' + ((r.y1 - r.y0) * sc) + '"/></clipPath><g clip-path="url(#lfcClip' + i + ')">';
       r.segs.forEach(function (s) { o += '<line x1="' + X(a + s[0]) + '" y1="' + Y(r.y0 + s[1]) + '" x2="' + X(a + s[2]) + '" y2="' + Y(r.y0 + s[3]) + '" stroke="var(--ltd-board-2)" stroke-width="' + Math.max(1.2, r.bw * sc) + '"/>'; });
       o += '</g>';
       }
-      // нижний и верхний ряды перил (и средний у двойных перил); у глухого — только верхние
-      (r.PN ? [topY - railH] : [botY, topY - railH]).concat(r.T.mid ? [r.y0 + (r.y1 - r.y0) - r.T.mid - railH / 2] : []).forEach(function (q) { o += '<rect x="' + X(a) + '" y="' + Y(q + railH) + '" width="' + (r.c * sc) + '" height="' + (railH * sc) + '" fill="var(--ltd-board)"/>'; });
+      // нижний и верхний ряды перил (и средний у двойных перил); у глухого перил нет
+      (r.PN ? [] : [botY, topY - railH]).concat(r.T.mid ? [r.y0 + (r.y1 - r.y0) - r.T.mid - railH / 2] : []).forEach(function (q) { o += '<rect x="' + X(a) + '" y="' + Y(q + railH) + '" width="' + (r.c * sc) + '" height="' + (railH * sc) + '" fill="var(--ltd-board)"/>'; });
       if (r.rails.some(function (rl) { return rl[0] === 'bottom'; })) o += '<rect x="' + X(a) + '" y="' + Y(topY - railH) + '" width="' + (r.c * sc) + '" height="' + (0.035 * sc) + '" fill="var(--ltd-board-2)"/>';
       // подпорки под нижним рядом
       for (var k = 0; k < r.nsup; k++) { var sx = a + r.c * (k + 1) / (r.nsup + 1) - 0.02; o += '<rect x="' + X(sx) + '" y="' + Y(botY) + '" width="' + (0.04 * sc) + '" height="' + (botY * sc) + '" fill="var(--ltd-board-2)"/>'; }
@@ -641,7 +663,7 @@
     planCapSections = r.noPosts ? (show < r.k ? 'показаны ' + show + ' из ' + r.k + ' секций проёма' : r.nOpen > 1 ? 'показан 1 из ' + r.nOpen + ' проёмов' : '') : r.pm ? 'сторона ' + (r.P.sides.indexOf(r.P.sides.filter(function (s, i) { return plan.on[i]; })[r.runs.indexOf(r.main)]) + 1) + ': ' + (show < r.main.spans ? 'показаны ' + show + ' из ' + r.main.spans + ' секций' : r.main.spans + ' ' + plural(r.main.spans, 'секция', 'секции', 'секций'))
       : show < r.spans ? 'показаны ' + show + ' из ' + r.spans + ' секций' : '';
     if (planTab === 'sections') $('lfcCap').textContent = planCapSections;
-    $('lfcLegendNote').textContent = (r.PN ? 'панели шип-паз: ' + r.PN.n + ' на секцию, по краям — П-профиль' : r.nsup ? 'подпорки: ' + r.nsup + ' ' + (r.noPosts ? 'на проём' : 'на секцию') : '') + (r.concreteAll ? ' · бетонные столбы на каждом стыке' : '');
+    $('lfcLegendNote').textContent = (r.PN ? 'панели шип-паз: ' + r.PN.n + ' на секцию, по периметру - П-профиль (2 вертикальных и 2 горизонтальных отрезка)' : r.nsup ? 'подпорки: ' + r.nsup + ' ' + (r.noPosts ? 'на проём' : 'на секцию') : '') + (r.concreteAll ? ' · бетонные столбы на каждом стыке' : '');
   }
 
   /* ---------- Вкладки планов (15.12.2026): «План террасы» и «Схема секций», как в калькуляторе террасы ---------- */
@@ -698,7 +720,7 @@
     $('lfcNField').style.display = np ? '' : 'none';
     $('lfcConcreteWBox').style.display = ca ? '' : 'none';
     $('lfcLLabel').textContent = np ? 'Ширина проёма, м' : 'Длина ограждения, пог. м';
-    $('lfcStepHint').textContent = np ? (ca ? 'Ширина проёма — в свету, между бетонными столбами или стенами. Бетонные столбы стоят на каждом стыке секций, их ширина — из поля выше: от неё зависит просвет секции. Шаг — не больше ' + fmt(R.step) + ' м, стоек ДПК нет. Высота — от основания до верха, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.' : 'Ширина проёма — в свету, между бетонными столбами или стенами. Если проём шире шага, внутри ставятся столбы ДПК. Шаг — не больше ' + fmt(R.step) + ' м для этой серии. Высота — от основания до верха, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.') : 'Шаг — по осям столбов, не больше ' + fmt(R.step) + ' м для этой серии' + (R.stepDef ? ', рекомендуемый ' + fmt(R.stepDef) + ' м' : '') + '. Калькулятор делит длину на равные секции. Высота — от основания до верха перил, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.';
+    $('lfcStepHint').textContent = np ? (ca ? 'Ширина проёма - в свету, между бетонными столбами или стенами. Бетонные столбы стоят на каждом стыке секций, их ширина - из поля выше: от неё зависит просвет секции. Шаг по осям столбов и чистый пролёт - не больше ' + fmt(R.step) + ' м, стоек ДПК нет. Высота - от основания до верха, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.' : 'Ширина проёма - в свету, между бетонными столбами или стенами. Если проём шире шага, внутри ставятся столбы ДПК. Шаг по осям столбов и чистый пролёт - не больше ' + fmt(R.step) + ' м для этой серии. Высота - от основания до верха, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.') : 'Шаг — по осям столбов, не больше ' + fmt(R.step) + ' м для этой серии' + (R.stepDef ? ', рекомендуемый ' + fmt(R.stepDef) + ' м' : '') + '. Калькулятор делит длину на равные секции. Высота — от основания до верха перил, у этой серии обычно ' + fmt(Math.round(R.h * 1000)) + ' мм.';
     var r = calc(), out = $('lfcOut');
     if (pm && P && !P.err) drawPlan(P, r.bad ? null : r);
     if (r.bad) {
@@ -715,7 +737,10 @@
       : fmt(r.spans) + '<small>' + plural(r.spans, 'секция', 'секции', 'секций') + ' по ' + fmt(Math.round(r.c * 1000)) + ' мм</small>';
     $('lfcBigSub').innerHTML = r.noPosts ? (r.concreteAll ? (r.k > 1 ? 'Бетонных столбов <b>' + (r.k - 1) + '</b> на проём · ' + r.k + ' ' + plural(r.k, 'секция', 'секции', 'секций') + ' по ' + fmt(Math.round(r.c * 1000)) + ' мм · ' + fill + ' на секцию' : 'Проём целиком между бетонными столбами · ' + fill + ' на проём') : (r.k > 1 ? 'Промежуточных столбов ДПК <b>' + (r.k - 1) + '</b> на проём · ' + r.k + ' ' + plural(r.k, 'секция', 'секции', 'секций') + ' по ' + fmt(Math.round(r.c * 1000)) + ' мм · ' + fill + ' на секцию' : 'Без столбов ДПК · ' + fill + ' на проём'))
       : 'Столбов <b>' + r.N + '</b>' + (r.small ? ' (' + r.big + ' больших, ' + r.small + ' малых)' : '') + (r.pm ? ' · ' + r.runs.length + ' ' + plural(r.runs.length, 'сторона', 'стороны', 'сторон') + (r.P.open ? '' : ', контур замкнут') + (r.P.corners.length ? ' · ' + plural(r.P.corners.length, 'угол', 'угла', 'углов').replace(/^/, r.P.corners.length + ' ') + (r.P.corners.some(function (k) { return k.turn; }) ? ', не под 90° — ' + r.P.corners.filter(function (k) { return k.turn; }).length : '') : '') : ' · шаг ' + fmt(Math.round(r.axis * 1000)) + ' мм') + ' · ' + fill + ' на секцию';
-    $('lfcRules').innerHTML = '<b>Как считаем ' + esc(seriesName(S)) + '</b>' + esc((r.R.note || '').replace(r.PN ? /;\s*под нижними перилами — подпорка/ : /^$/, '')) +
+    var baseNote = r.PN
+      ? 'Правило LATITUDO для секций без промежуточного каркаса - максимум 1500 мм: проверяйте расстояние по осям столбов и чистый пролёт; если предел превышен, добавьте столб или согласуйте расчётный каркас из профильной трубы. Столбы надеваются на металлические закладные 80×80×950.'
+      : (r.R.note || '');
+    $('lfcRules').innerHTML = '<b>Как считаем ' + esc(seriesName(S)) + '</b>' + esc(baseNote) +
       (r.pm ? ' По схеме террасы: каждая отмеченная сторона делится на равные секции с шагом не больше заданного; на углах между отмеченными сторонами — один общий столб' + (r.P.open ? ', на свободных концах — свои столбы' : '') + '. На углах 90° перила подходят к соседним граням углового столба — крепёж обычный; на углах не под 90° концы перил — на поворотном крепеже серии (нет в каталоге — подберёт менеджер).' : '') +
       (r.noPosts ? ' Установка между бетонными столбами или стенами: крепёж к основанию (анкеры и уголки) подберёт менеджер.' +
         (r.concreteAll
@@ -723,7 +748,7 @@
           : (r.k > 1 ? ' Проём шире ' + fmt(r.R.step) + ' м, поэтому внутри ' + (r.k - 1) + ' ' + plural(r.k - 1, 'промежуточный столб', 'промежуточных столба', 'промежуточных столбов') + ' ДПК: ' + r.k + ' ' + plural(r.k, 'секция', 'секции', 'секций') + ' по ' + fmt(Math.round(r.c * 1000)) + ' мм, столбы крепятся к основанию, на каждом — юбка.' : ' Столбов ДПК, крышек, юбок и креплений столбов в смете нет.')) : '') +
       (Math.abs(r.H - r.R.h) >= 0.001 ? ' Высота задана своя — ' + fmt(Math.round(r.H * 1000)) + ' мм вместо ' + fmt(Math.round(r.R.h * 1000)) + ' мм по правилам серии: длины столбов и балясин пересчитаны под неё, проверьте с менеджером.' : '') +
       (r.R.alt && !r.small && !r.noPosts ? ' Выбраны только большие столбы: малые не ставятся, подпорки под нижний подбалясенник режутся из обрезков.' : '') +
-      (r.PN ? ' Вид «' + esc(r.T.name) + '»: заборные панели шип-паз EasyDecking (рабочая ширина ' + fmt(PANEL_W * 1000) + ' мм) кладутся друг на друга между столбами, концами — в алюминиевые П-профили на столбах, сверху — перила. В секции ' + r.PN.n + ' ' + plural(r.PN.n, 'панель', 'панели', 'панелей') + ' в высоту, ' + (r.PN.rip > 0.005 ? 'верхняя подрезается по ширине на ' + fmt(Math.round(r.PN.rip * 1000)) + ' мм' : 'зазор под нижней панелью ≈ ' + fmt(Math.round(r.PN.gap * 1000)) + ' мм') + '. Длину панели (2210 или 3010 мм) калькулятор выбирает ту, что выходит дешевле с учётом распила.' :
+      (r.PN ? ' Вид «' + esc(r.T.name) + '»: заборные панели шип-паз EasyDecking (рабочая ширина ' + fmt(PANEL_W * 1000) + ' мм) кладутся друг на друга, концами входят в боковые П-профили на столбах, снизу опираются на нижний П-профиль пазом вверх, верхняя панель с подрезанным носиком закрыта верхним П-профилем пазом вниз; перил нет. На каждую секцию - 2 вертикальных и 2 горизонтальных отрезка П-профиля (по периметру): вертикальные по высоте забора, горизонтальные по чистому просвету минус глубина профиля с двух сторон. В секции ' + r.PN.n + ' ' + plural(r.PN.n, 'панель', 'панели', 'панелей') + ' в высоту' + (r.PN.rip > 0.005 ? ', верхняя панель подрезается по ширине на ' + fmt(Math.round(r.PN.rip * 1000)) + ' мм' : r.PN.slack > 0.005 ? ', стопка ' + fmt(Math.round(r.PN.n * PANEL_W * 1000)) + ' мм: запас ' + fmt(Math.round(r.PN.slack * 1000)) + ' мм уходит в заход краёв панелей в верхний и нижний П-профиль' : '') + '. Длину панели калькулятор берёт по чистому просвету секции; фактический заход в боковые пазы и температурные зазоры уточняйте при монтаже. Длину панели (2210 или 3010 мм) калькулятор выбирает ту, что выходит дешевле с учётом распила.' :
        r.T.id !== 1 ? ' Вид «' + esc(r.T.name) + '»: детали заполнения нарезаются из балясин серии, сколько балясин купить — посчитано с учётом распила.' : '');
     draw(r);
     var total = 0, priced = 0;
