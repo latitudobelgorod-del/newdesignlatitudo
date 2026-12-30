@@ -13,6 +13,7 @@ final class Service
     private $transport;
     private array $config;
     private string $token;
+    private string $timelineUrl = '';
     private string $apiUrl;
     private string $userName = '';
     private array $names = [];
@@ -38,6 +39,18 @@ final class Service
         }
         if (strlen($token) < 10 || strlen($token) > 2048) {
             throw new RuntimeException('Откройте приложение из Битрикс24.');
+        }
+        // Entries in the timeline are written by an administrator's incoming
+        // webhook: REST sets the author from the token, so a manager's token
+        // would make the record editable by that manager.
+        $hook = trim((string)($config['comment_webhook'] ?? ''));
+        if ($hook !== '') {
+            $parts = parse_url($hook);
+            if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https'
+                || ($parts['host'] ?? '') !== $config['portal'] || !str_contains((string)($parts['path'] ?? ''), '/rest/')) {
+                throw new RuntimeException('Некорректный вебхук администратора для записи в ленту.');
+            }
+            $this->timelineUrl = rtrim($hook, '/') . '/';
         }
         $app = $this->crm('app.info');
         if (!hash_equals($config['app_code'], (string)($app['CODE'] ?? ''))) {
@@ -71,6 +84,11 @@ final class Service
             throw new RuntimeException('Требуется обновление журнала SMS администратором.');
         }
         $this->db->exec('CREATE INDEX IF NOT EXISTS messages_entity ON messages(entity_type, deal, created)');
+        // A deal SMS is also written to the linked contact/company timeline.
+        // These copies have their own comment ids and are updated with the main entry.
+        $this->db->exec('CREATE TABLE IF NOT EXISTS timeline_links (
+            message_id TEXT NOT NULL, entity_type TEXT NOT NULL, entity_id INTEGER NOT NULL,
+            comment_id INTEGER NOT NULL, PRIMARY KEY(message_id, entity_type, entity_id))');
         // Editable templates live in the journal database (additive table; messages untouched).
         $this->db->exec('CREATE TABLE IF NOT EXISTS templates (
             id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, text TEXT NOT NULL,
@@ -237,6 +255,33 @@ final class Service
         return '+' . $digits;
     }
 
+    /** SMS parts by the GSM-7 rules the composer shows; the app allows at most 5. */
+    public static function parts(string $text): int
+    {
+        $basic = '@£$¥èéùìòÇ' . "\n" . 'Øø' . "\r" . 'ÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡'
+            . 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà';
+        $extended = "\f^{}\\[~]|€";
+        $chars = mb_str_split($text, 1, 'UTF-8');
+        $gsm = true;
+        foreach ($chars as $char) {
+            if (!str_contains($basic, $char) && !str_contains($extended, $char)) { $gsm = false; break; }
+        }
+        $weight = static fn(string $char): int => $gsm
+            ? (str_contains($extended, $char) ? 2 : 1)
+            : mb_strlen($char, 'UTF-8');
+        $units = array_sum(array_map($weight, $chars));
+        if ($units === 0) { return 0; }
+        if ($units <= ($gsm ? 160 : 70)) { return 1; }
+        $parts = 1;
+        $used = 0;
+        foreach ($chars as $char) {
+            $w = $weight($char);
+            if ($used + $w > ($gsm ? 153 : 67)) { $parts++; $used = 0; }
+            $used += $w;
+        }
+        return $parts;
+    }
+
     public static function http(string $url, string $method, array $data, array $headers): array
     {
         $ch = curl_init($url);
@@ -253,7 +298,16 @@ final class Service
         curl_close($ch);
         // Never include remote response bodies, URLs with auth, or tokens in errors.
         if ($raw === false || $code < 200 || $code >= 300) {
-            throw new RuntimeException('Сервис не подтвердил операцию. Проверьте статус перед повтором.');
+            // Only the error code from a JSON body: never bodies, URLs or tokens.
+            $detail = '';
+            $decoded = is_string($raw) ? json_decode($raw, true) : null;
+            if (is_array($decoded) && isset($decoded['error']) && is_scalar($decoded['error'])) {
+                $detail = ': ' . substr((string)$decoded['error'], 0, 80);
+                if (isset($decoded['error_description']) && is_scalar($decoded['error_description'])) {
+                    $detail .= ' ' . substr((string)$decoded['error_description'], 0, 120);
+                }
+            }
+            throw new RuntimeException('Сервис не подтвердил операцию (HTTP ' . $code . $detail . '). Проверьте статус перед повтором.');
         }
         $result = json_decode($raw, true);
         if (!is_array($result)) {
@@ -268,6 +322,16 @@ final class Service
             'POST', array_merge($params, ['auth' => $this->token]), []);
         if (isset($result['error']) || !array_key_exists('result', $result)) {
             throw new RuntimeException('Битрикс24 отклонил операцию: проверьте права и повторно откройте вкладку.');
+        }
+        return $result['result'];
+    }
+
+    private function timeline(string $method, array $params = [])
+    {
+        if ($this->timelineUrl === '') { return $this->crm($method, $params); }
+        $result = ($this->transport)($this->timelineUrl . $method . '.json', 'POST', $params, []);
+        if (isset($result['error']) || !array_key_exists('result', $result)) {
+            throw new RuntimeException('Битрикс24 не подтвердил запись в ленту: проверьте вебхук администратора.');
         }
         return $result['result'];
     }
@@ -428,19 +492,77 @@ final class Service
         $ok = !in_array(strtolower($row['state']), ['blocked', 'uncertain'], true);
         $head = $ok ? 'SMS отправлено' : 'SMS';
         $footer = $this->employeeName((int)$row['employee']);
-        return "[B]{$head}[/B] → {$row['phone']}\n"
-            . "[B]{$label}[/B]\n\n"
-            . "{$text}\n\n"
-            . "[I]{$footer}[/I]";
+        return "[B]{$head}[/B] · [B]" . self::prettyPhone($row['phone']) . "[/B]\n"
+            . "Статус: [B]{$label}[/B]\n\n"
+            . "Текст сообщения:\n{$text}\n\n"
+            . "[I]Отправитель: {$footer}[/I]";
+    }
+
+    public static function prettyPhone(string $phone): string
+    {
+        return preg_match('/^\+7(\d{3})(\d{3})(\d{2})(\d{2})$/D', $phone, $m)
+            ? '+7 ' . $m[1] . ' ' . $m[2] . '-' . $m[3] . '-' . $m[4]
+            : $phone;
+    }
+
+    private function linkedCards(int $deal, string $phone): array
+    {
+        if ($this->entityType !== 'deal') { return []; }
+        $entity = $this->entity($deal);
+        $targets = [];
+        $add = static function (string $type, int $id, array $card) use (&$targets, $phone): void {
+            foreach ((array)($card['PHONE'] ?? []) as $field) {
+                try {
+                    if (self::phone((string)($field['VALUE'] ?? '')) !== $phone) { continue; }
+                    $targets[$type . '-' . $id] = ['type' => $type, 'id' => $id];
+                    return;
+                } catch (Throwable $e) {}
+            }
+        };
+        foreach ($this->crm('crm.deal.contact.items.get', ['id' => $deal]) as $link) {
+            $contactId = (int)$link['CONTACT_ID'];
+            $add('contact', $contactId, $this->crm('crm.contact.get', ['id' => $contactId]));
+        }
+        if (!empty($entity['COMPANY_ID'])) {
+            $companyId = (int)$entity['COMPANY_ID'];
+            $add('company', $companyId, $this->crm('crm.company.get', ['id' => $companyId]));
+        }
+        return array_values($targets);
+    }
+
+    private function addLinkedComments(int $deal, string $phone, array $row): bool
+    {
+        $ok = true;
+        foreach ($this->linkedCards($deal, $phone) as $target) {
+            $comment = 0;
+            try {
+                $comment = (int)$this->timeline('crm.timeline.comment.add', ['fields' => [
+                    'ENTITY_ID' => $target['id'], 'ENTITY_TYPE' => $target['type'], 'COMMENT' => $this->comment($row),
+                ]]);
+            } catch (Throwable $e) {}
+            if (!$comment) { $ok = false; }
+            $this->query('INSERT OR REPLACE INTO timeline_links(message_id, entity_type, entity_id, comment_id) VALUES(?,?,?,?)',
+                [$row['id'], $target['type'], $target['id'], $comment]);
+        }
+        return $ok;
     }
 
     private function syncTimeline(array $row): void
     {
         if (!$row['comment_id']) { return; }
+        $ok = true;
         try {
-            $ok = $this->crm('crm.timeline.comment.update', ['id' => (int)$row['comment_id'], 'fields' => ['COMMENT' => $this->comment($row)]]);
-            $this->update($row['id'], ['timeline_ok' => $ok ? 1 : 0]);
-        } catch (Throwable $e) { $this->update($row['id'], ['timeline_ok' => 0]); }
+            $updated = $this->timeline('crm.timeline.comment.update', ['id' => (int)$row['comment_id'], 'fields' => ['COMMENT' => $this->comment($row)]]);
+            if (!$updated) { $ok = false; }
+        } catch (Throwable $e) { $ok = false; }
+        foreach ($this->query('SELECT comment_id FROM timeline_links WHERE message_id = ?', [$row['id']]) as $link) {
+            if ((int)$link['comment_id'] < 1) { $ok = false; continue; }
+            try {
+                $updated = $this->timeline('crm.timeline.comment.update', ['id' => (int)$link['comment_id'], 'fields' => ['COMMENT' => $this->comment($row)]]);
+                if (!$updated) { $ok = false; }
+            } catch (Throwable $e) { $ok = false; }
+        }
+        $this->update($row['id'], ['timeline_ok' => $ok ? 1 : 0]);
     }
 
     public function send(int $deal, string $id, string $phone, string $content): array
@@ -451,6 +573,9 @@ final class Service
         $content = trim($content);
         if ($content === '' || mb_strlen($content, 'UTF-8') > 1000 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', $content)) {
             throw new RuntimeException('Введите текст SMS от 1 до 1000 символов.');
+        }
+        if (self::parts($content) > 5) {
+            throw new RuntimeException('Сообщение длиннее 5 SMS. Сократите текст.');
         }
         // Preserve historical deal fingerprints and their duplicate protection.
         $prefix = $this->entityType === 'deal' ? '' : $this->entityType . ':';
@@ -485,10 +610,13 @@ final class Service
         } catch (Throwable $e) { $this->db->exec('ROLLBACK'); throw $e; }
         $row = $this->query('SELECT * FROM messages WHERE id = ?', [$id])[0];
         try {
-            // This write also checks edit permission BEFORE the SMS request.
-            $comment = (int)$this->crm('crm.timeline.comment.add', ['fields' => ['ENTITY_ID' => $deal, 'ENTITY_TYPE' => $this->entityType, 'COMMENT' => $this->comment($row)]]);
+            // This write also checks edit permission BEFORE the SMS request
+            // when no administrator webhook is configured.
+            $comment = (int)$this->timeline('crm.timeline.comment.add', ['fields' => ['ENTITY_ID' => $deal, 'ENTITY_TYPE' => $this->entityType, 'COMMENT' => $this->comment($row)]]);
             if (!$comment) { throw new RuntimeException('Нет подтверждения CRM.'); }
-            $this->update($id, ['comment_id' => $comment, 'state' => 'sending']);
+            try { $linkedOk = $this->addLinkedComments($deal, $phone, $row); }
+            catch (Throwable $e) { $linkedOk = false; }
+            $this->update($id, ['comment_id' => $comment, 'state' => 'sending', 'timeline_ok' => $linkedOk ? 1 : 0]);
         } catch (Throwable $e) {
             $this->update($id, ['state' => 'blocked']);
             return $this->present($this->query('SELECT * FROM messages WHERE id = ?', [$id])[0]);
@@ -507,18 +635,89 @@ final class Service
         return $this->present($this->query('SELECT * FROM messages WHERE id = ?', [$id])[0]);
     }
 
+    private function cardPhones(int $deal): array
+    {
+        if ($this->entityType === 'deal') { return []; }
+        $recipients = $this->recipients($deal)['recipients'];
+        return array_values(array_unique(array_column($recipients, 'phone')));
+    }
+
+    private function historyRows(int $deal): array
+    {
+        if ($this->entityType === 'deal') {
+            return $this->query('SELECT * FROM messages WHERE deal = ? AND entity_type = ? ORDER BY created DESC, rowid DESC LIMIT 30', [$deal, $this->entityType]);
+        }
+        // Messages sent from a deal are part of the client's conversation on
+        // the contact/company/lead card with the same phone.
+        $phones = $this->cardPhones($deal);
+        $sql = 'SELECT * FROM messages WHERE (deal = ? AND entity_type = ?)';
+        $params = [$deal, $this->entityType];
+        if ($phones) {
+            $sql .= ' OR phone IN (' . implode(',', array_fill(0, count($phones), '?')) . ')';
+            $params = array_merge($params, $phones);
+        }
+        $sql .= ' ORDER BY created DESC, rowid DESC LIMIT 30';
+        return $this->query($sql, $params);
+    }
+
     public function history(int $deal): array
     {
         $this->entity($deal);
-        return array_map([$this, 'present'], $this->query('SELECT * FROM messages WHERE deal = ? AND entity_type = ? ORDER BY created DESC, rowid DESC LIMIT 30', [$deal, $this->entityType]));
+        $rows = array_map([$this, 'present'], $this->historyRows($deal));
+        $rows = array_merge($rows, $this->incoming($deal));
+        usort($rows, static fn(array $a, array $b) => ((int)$b['created'] <=> (int)$a['created']) ?: strcmp((string)$b['id'], (string)$a['id']));
+        return array_slice($rows, 0, 30);
+    }
+
+    /** Replies from the client, stored by the httpSMS webhook (InboundHandler). */
+    private function incoming(int $deal): array
+    {
+        // A reply can be attached to another card of the same client (for
+        // example a contact without an open deal), so the card's own phone
+        // numbers also match.
+        $sql = 'SELECT message_id, phone, content, received FROM inbound WHERE (entity = ? AND entity_id = ?)';
+        $params = [$this->entityType, $deal];
+        try {
+            $phones = array_values(array_unique(array_column($this->recipients($deal)['recipients'], 'phone')));
+            if ($phones) {
+                $sql .= ' OR phone IN (' . implode(',', array_fill(0, count($phones), '?')) . ')';
+                $params = array_merge($params, $phones);
+            }
+        } catch (\Throwable $e) {
+            // No read access or CRM outage: keep the direct card match only.
+        }
+        $sql .= ' ORDER BY received DESC LIMIT 30';
+        try {
+            $rows = $this->query($sql, $params);
+        } catch (\PDOException $e) {
+            return [];
+        }
+        return array_map(fn(array $row) => [
+            'id' => 'in-' . $row['message_id'],
+            'deal' => $deal,
+            'entity_type' => $this->entityType,
+            'employee' => 0,
+            'phone' => $row['phone'],
+            'content' => $row['content'],
+            'created' => (int)$row['received'],
+            'state' => 'received',
+            'status_label' => 'Входящее',
+            'timeline_ok' => 1,
+            'provider_id' => null,
+            'direction' => 'in',
+        ], $rows);
     }
 
     public function refresh(int $deal, string $id): array
     {
         $this->entity($deal);
-        $rows = $this->query('SELECT * FROM messages WHERE id = ? AND deal = ? AND entity_type = ?', [$id, $deal, $this->entityType]);
+        $rows = $this->query('SELECT * FROM messages WHERE id = ?', [$id]);
         if (!$rows) { throw new RuntimeException('Операция не найдена.'); }
         $row = $rows[0];
+        $mine = $row['entity_type'] === $this->entityType && (int)$row['deal'] === $deal;
+        if (!$mine && ($this->entityType === 'deal' || !in_array($row['phone'], $this->cardPhones($deal), true))) {
+            throw new RuntimeException('Операция не найдена.');
+        }
         if ($row['provider_id']) {
             $response = ($this->transport)($this->apiUrl . '/v1/messages/' . rawurlencode($row['provider_id']), 'GET', [], ['x-api-key: ' . $this->config['api_key']]);
             $data = $response['data'] ?? [];
@@ -535,7 +734,19 @@ final class Service
     public function refreshPending(int $deal): array
     {
         $this->entity($deal);
-        $rows = $this->query("SELECT id FROM messages WHERE deal = ? AND entity_type = ? AND provider_id IS NOT NULL AND state NOT IN ('delivered', 'failed', 'expired') ORDER BY created DESC LIMIT 10", [$deal, $this->entityType]);
+        if ($this->entityType === 'deal') {
+            $rows = $this->query("SELECT id FROM messages WHERE deal = ? AND entity_type = ? AND provider_id IS NOT NULL AND state NOT IN ('delivered', 'failed', 'expired') ORDER BY created DESC LIMIT 10", [$deal, $this->entityType]);
+        } else {
+            $phones = $this->cardPhones($deal);
+            $sql = "SELECT id FROM messages WHERE ((deal = ? AND entity_type = ?)";
+            $params = [$deal, $this->entityType];
+            if ($phones) {
+                $sql .= ' OR phone IN (' . implode(',', array_fill(0, count($phones), '?')) . ')';
+                $params = array_merge($params, $phones);
+            }
+            $sql .= ") AND provider_id IS NOT NULL AND state NOT IN ('delivered', 'failed', 'expired') ORDER BY created DESC LIMIT 10";
+            $rows = $this->query($sql, $params);
+        }
         foreach ($rows as $row) {
             try { $this->refresh($deal, $row['id']); } catch (Throwable $e) { /* keep refreshing the rest */ }
         }
@@ -571,6 +782,7 @@ final class Service
     {
         unset($row['fingerprint']);
         $row['status_label'] = self::stateLabel($row['state']);
+        $row['direction'] = 'out';
         return $row;
     }
 }

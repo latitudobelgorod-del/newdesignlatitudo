@@ -45,6 +45,7 @@ $transport = function ($url, $method, $params, $headers) use (&$mode, &$sent, &$
         case 'crm.lead.get': return ['result' => ['TITLE' => 'Лид', 'COMPANY_ID' => 3, 'PHONE' => [['VALUE' => '+79000000004', 'VALUE_TYPE' => 'MOBILE']]]];
         case 'crm.timeline.comment.add':
             $comments++; if ($mode === 'no-edit') return ['error' => 'ACCESS_DENIED'];
+            if ($mode === 'link-fail' && ($params['fields']['ENTITY_TYPE'] ?? '') !== 'deal') return ['error' => 'ACCESS_DENIED'];
             $audit[] = $params['fields'];
             return ['result' => 100 + $comments];
         case 'crm.timeline.comment.update':
@@ -55,35 +56,52 @@ $transport = function ($url, $method, $params, $headers) use (&$mode, &$sent, &$
 };
 try {
     check(Service::phone('8 (915) 123-45-67') === '+79151234567', 'Russian phone normalization');
+    check(Service::parts(str_repeat('Я', 335)) === 5, 'Five SMS parts counted');
+    check(Service::parts(str_repeat('Я', 336)) === 6, 'Sixth SMS part counted');
+    check(Service::parts('LATITUDO') === 1, 'Latin text fits one part');
     denied(fn() => Service::phone('9151234567'), 'No guessed country code');
     denied(fn() => Service::phone('+79151234567 доб. 1'), 'Extensions rejected');
     $service = new Service($config, 'fake-token-for-tests', $transport);
+    $sentBefore = $sent;
+    denied(fn() => $service->send(1, uuid(91), '+79000000002', str_repeat('Я', 400)), 'More than five SMS rejected');
+    check($sent === $sentBefore, 'Overlength text never reaches the provider');
     $recipients = $service->recipients(1)['recipients'];
     check(count($recipients) === 2 && count($recipients[0]['labels']) === 2, 'All contacts plus company, duplicate phone merged');
     denied(fn() => $service->send(1, uuid(1), '+79000000009', 'Тест'), 'Foreign number rejected');
     check($sent === 0, 'No provider request for foreign number');
+    $commentsBefore = $comments;
     $row = $service->send(1, uuid(2), '+79000000002', 'Тест');
     check($row['state'] === 'PENDING' && $sent === 1 && (int)$row['timeline_ok'] === 1, 'Send with audit');
+    check($comments === $commentsBefore + 3, 'Deal SMS copied to both linked contacts');
+    $linkedTypes = array_column(array_slice($audit, -3), 'ENTITY_TYPE');
+    check($linkedTypes === ['deal', 'contact', 'contact'], 'Timeline copy targets deal and contacts');
+    $updatesBefore = $updates;
+    $service->send(1, uuid(2), '+79000000002', 'Тест');
+    check($updates === $updatesBefore && $comments === $commentsBefore + 3, 'Repeat click adds no timeline copies');
     $service->send(1, uuid(2), '+79000000002', 'Тест');
     $service->send(1, uuid(3), '+79000000002', 'Тест');
     check($sent === 1, 'Same operation and duplicate click do not resend');
     denied(fn() => $service->send(1, uuid(2), '+79000000002', 'Другой текст'), 'Key reuse rejected');
+    $mode = 'link-fail';
+    $row = $service->send(1, uuid(21), '+79000000002', 'Сбой копии в контакт');
+    check($row['state'] === 'PENDING' && (int)$row['timeline_ok'] === 0 && $sent === 2, 'Contact copy failure does not block SMS');
+    $mode = '';
     $row = $service->refresh(1, uuid(2));
-    check($row['status_label'] === 'Доставлено' && $sent === 1, 'Delivery check never resends');
+    check($row['status_label'] === 'Доставлено' && $sent === 2, 'Delivery check never resends');
     $mode = 'timeout';
     $row = $service->send(1, uuid(4), '+79000000002', 'Потерянный ответ');
-    check($row['state'] === 'uncertain' && $sent === 2, 'Lost response recorded');
+    check($row['state'] === 'uncertain' && $sent === 3, 'Lost response recorded');
     $db = new PDO('sqlite:' . $file); $db->exec("UPDATE messages SET created = 1 WHERE state = 'uncertain'");
     $service->send(1, uuid(5), '+79000000002', 'Потерянный ответ');
-    check($sent === 2, 'Uncertain result blocked even after reload and cooldown');
+    check($sent === 3, 'Uncertain result blocked even after reload and cooldown');
     $mode = 'no-edit';
     $row = $service->send(1, uuid(6), '+79000000002', 'Нет прав');
-    check($row['state'] === 'blocked' && $sent === 2, 'CRM edit denial prevents SMS');
+    check($row['state'] === 'blocked' && $sent === 3, 'CRM edit denial prevents SMS');
     $mode = 'timeline-fail';
     $row = $service->send(1, uuid(7), '+79000000002', 'Сбой обновления истории');
-    check($row['state'] === 'PENDING' && (int)$row['timeline_ok'] === 0 && $sent === 3, 'Timeline failure separate from accepted SMS');
+    check($row['state'] === 'PENDING' && (int)$row['timeline_ok'] === 0 && $sent === 4, 'Timeline failure separate from accepted SMS');
     $mode = ''; $service->refresh(1, uuid(7));
-    check($sent === 3, 'Timeline recovery without resend');
+    check($sent === 4, 'Timeline recovery without resend');
     $removed = true;
     denied(fn() => $service->send(1, uuid(8), '+79000000002', 'Удалённый номер'), 'Recipients rechecked before send');
     $removed = false; $mode = 'denied';
@@ -98,7 +116,7 @@ try {
     $limited['hourly_limit'] = 30; $limited['test_numbers'] = ['+79000000003'];
     $limitedService = new Service($limited, 'fake-token-for-tests', $transport);
     denied(fn() => $limitedService->send(1, uuid(10), '+79000000002', 'Только тест'), 'Test recipient allowlist');
-    check($sent === 3, 'Denied scenarios never contacted provider');
+    check($sent === 4, 'Denied scenarios never contacted provider');
     denied(fn() => new Service($config, 'fake-token-for-tests', $transport, 'user'), 'Unsupported entity rejected');
     $entityServices = [];
     $i = 100;
@@ -106,8 +124,16 @@ try {
         $current = new Service($config, 'fake-token-for-tests', $transport, $type);
         $entityServices[] = $current;
         check(count($current->recipients(1)['recipients']) === 1, "$type uses only own numbers");
-        check($current->history(1) === [], "$type cannot see deal history with same ID");
-        denied(fn() => $current->refresh(1, uuid(2)), "$type cannot refresh deal SMS");
+        $pre = $current->history(1);
+        if ($type === 'contact') {
+            $preIds = array_column($pre, 'id');
+            check(count($pre) === 5 && in_array(uuid(2), $preIds, true), 'Contact history shows deal SMS for its phone');
+            check(array_unique(array_column($pre, 'phone')) === [$phone], 'Contact history filters by its phone');
+            check($current->refresh(1, uuid(2))['status_label'] === 'Доставлено', 'Contact can refresh deal SMS for its phone');
+        } else {
+            check($pre === [], "$type cannot see deal history with same ID");
+            denied(fn() => $current->refresh(1, uuid(2)), "$type cannot refresh deal SMS");
+        }
         denied(fn() => $current->send(1, uuid(2), $phone, 'Тест'), "$type cannot reuse deal operation ID");
         $id = uuid($i++);
         $row = $current->send(1, $id, $phone, 'Тест');
@@ -117,7 +143,7 @@ try {
         $current->send(1, $id, $phone, 'Тест');
         $current->send(1, uuid($i++), $phone, 'Тест');
         check($sent === $before, "$type repeat protection");
-        check(count($current->history(1)) === 1, "$type history isolated");
+        check(count($current->history(1)) === count($pre) + 1, "$type history includes own and phone-matched messages");
         check($current->refresh(1, $id)['status_label'] === 'Доставлено', "$type status refresh");
         $mode = 'denied';
         denied(fn() => $current->history(1), "$type read permission checked");
@@ -127,7 +153,21 @@ try {
         check($sent === $before, "$type permission failures never send");
         $mode = '';
     }
-    check(count($service->history(1)) === 4, 'Deal history unchanged by new entity sends');
+    check(count($service->history(1)) === 5, 'Deal history unchanged by new entity sends');
+    $db = new PDO('sqlite:' . $file);
+    $db->exec('CREATE TABLE IF NOT EXISTS inbound (message_id TEXT PRIMARY KEY, phone TEXT NOT NULL, content TEXT NOT NULL, received INTEGER NOT NULL, entity TEXT, entity_id INTEGER, state TEXT NOT NULL DEFAULT \'pending\')');
+    $db->prepare('INSERT INTO inbound(message_id, phone, content, received, entity, entity_id, state) VALUES(?,?,?,?,?,?,?)')
+        ->execute(['in-test-1', '+79000000002', 'Ответ клиента', time() + 10, 'deal', 1, 'done']);
+    $merged = $service->history(1);
+    check(count($merged) === 6, 'Client reply appears in the card history');
+    check($merged[0]['direction'] === 'in' && $merged[0]['status_label'] === 'Входящее' && $merged[0]['content'] === 'Ответ клиента', 'Client reply is newest and marked as incoming');
+    check($merged[1]['direction'] === 'out', 'Sent messages stay marked as outgoing');
+    $db->prepare('INSERT INTO inbound(message_id, phone, content, received, entity, entity_id, state) VALUES(?,?,?,?,?,?,?)')
+        ->execute(['in-test-2', '+79000000002', 'Ответ с карточки контакта', time() + 11, 'contact', 999, 'progress:contact-999']);
+    $merged = $service->history(1);
+    check(count($merged) === 7, 'Reply stored on a contact card is visible in the deal by phone');
+    check($merged[0]['content'] === 'Ответ с карточки контакта' && $merged[0]['direction'] === 'in', 'Phone-matched reply is newest');
+    $db = null;
     $allConfig = $config; $allConfig['access_mode'] = 'all_employees'; $allConfig['test_numbers'] = ['+79000000002'];
     $user = 99;
     $allService = new Service($allConfig, 'fake-token-for-tests', $transport, 'contact');
@@ -160,6 +200,14 @@ try {
     check(in_array('https://sms.example.test/v1/messages/provider-1', $urls, true), 'Custom api_url used for status');
     $bad = $config; $bad['api_url'] = 'http://sms.example.test';
     denied(fn() => new Service($bad, 'fake-token-for-tests', $transport), 'Non-HTTPS api_url rejected');
+    $hook = $config; $hook['comment_webhook'] = 'https://latitudo.bitrix24.ru/rest/45/hook-secret/'; $urls = [];
+    $hookService = new Service($hook, 'fake-token-for-tests', $transport);
+    $row = $hookService->send(1, uuid(301), '+79000000002', 'Вебхук');
+    check($row['state'] === 'PENDING' && in_array('https://latitudo.bitrix24.ru/rest/45/hook-secret/crm.timeline.comment.add.json', $urls, true), 'Timeline entry is authored by the administrator webhook');
+    $hookService->refresh(1, uuid(301));
+    check(in_array('https://latitudo.bitrix24.ru/rest/45/hook-secret/crm.timeline.comment.update.json', $urls, true), 'Timeline status update uses the administrator webhook');
+    $badHook = $config; $badHook['comment_webhook'] = 'https://evil.example/rest/45/x/';
+    denied(fn() => new Service($badHook, 'fake-token-for-tests', $transport), 'Foreign comment webhook rejected');
     $user = 42;
     $tplService = new Service($config, 'fake-token-for-tests', $transport);
     $seeded = count($tplService->templatesList());
@@ -217,6 +265,6 @@ try {
     denied(fn() => (new Service($config, 'fake-token-for-tests', $transport))->setAdmin(42, false), 'Last admin cannot be removed');
     echo "PASS: $checks checks; no network requests, real SMS, or CRM changes.\n";
 } finally {
-    unset($service, $limitedService, $db, $current, $entityServices, $allService, $allCompany, $customService, $tplService, $employeeTpl, $rpService, $accessService, $granted, $allMode, $asAdmin);
+    unset($service, $limitedService, $db, $current, $entityServices, $allService, $allCompany, $customService, $hookService, $tplService, $employeeTpl, $rpService, $accessService, $granted, $allMode, $asAdmin);
     if (is_file($file)) unlink($file);
 }

@@ -14,4 +14,6 @@ return [
     'test_numbers' => [], // Initially only the agreed test number; empty = unrestricted
     'database' => '/var/www/u0916578/data/deal-sms/messages.sqlite',
     'hourly_limit' => 30, // Per employee, includes failed/uncertain attempts
+    'comment_webhook' => '', // Incoming webhook of an administrator (https://<portal>/rest/<id>/<token>/); timeline entries are then authored by that administrator and cannot be edited by managers
+    'inbound_signing_key' => '', // httpSMS webhook signing key (JWT HS256) for incoming replies
 ];

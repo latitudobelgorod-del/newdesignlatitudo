@@ -21,7 +21,11 @@ const formatPhone = value => {
 };
 function updateCount() {
     const count = SmsComposer.count(el('content').value);
-    el('length').textContent = `Символов: ${count.characters} / 1000 · Расчётно SMS: ${count.parts} · ${count.encoding}`;
+    const over = count.parts > 5;
+    el('length').textContent = `Символов: ${count.characters} / 1000 · Расчётно SMS: ${count.parts} · ${count.encoding}`
+        + (over ? ' · больше 5 SMS, отправка заблокирована' : '');
+    el('length').classList.toggle('over-limit', over);
+    el('content').setCustomValidity(over ? 'Сократите текст до 5 SMS.' : '');
     return count;
 }
 function applyTemplate(item) {
@@ -53,8 +57,10 @@ function renderTemplates() {
         });
         const actions = document.createElement('div'); actions.className = 'template-actions';
         const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'link-button'; edit.textContent = 'Изменить';
+        edit.setAttribute('aria-label', 'Изменить шаблон «' + item.title + '»');
         edit.addEventListener('click', () => openTemplateEditor(item));
         const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'link-button danger'; remove.textContent = 'Удалить';
+        remove.setAttribute('aria-label', 'Удалить шаблон «' + item.title + '»');
         remove.addEventListener('click', () => removeTemplate(item));
         actions.append(edit, remove);
         row.append(button, actions);
@@ -222,46 +228,100 @@ const counterText = text => {
 };
 
 async function builtIn(entityId, entityTypeId) {
-    const layout = blocks => ({ blocks, primaryButton: { title: 'Отправить сообщение' }, secondaryButton: { title: 'Отмена' } });
-    const fail = text => {
-        BX24.placement.call('setLayout', { blocks: { error: { type: 'text', properties: { value: text, color: 'danger' } } }, primaryButton: { title: 'Закрыть' } });
+    const noticeLayout = (text, color) => {
+        BX24.placement.call('setLayout', { blocks: { error: { type: 'text', properties: { value: text, color } } }, primaryButton: { title: 'Закрыть' } });
         BX24.placement.call('bindPrimaryButtonClickCallback', null, () => BX24.placement.call('finish'));
     };
     const type = ENTITY_BY_ID[entityTypeId];
-    if (!type || entityId < 1) { fail('Не удалось определить карточку CRM. Откройте её заново.'); return; }
+    if (!type || entityId < 1) { noticeLayout('Не удалось определить карточку CRM. Откройте её заново.', 'danger'); return; }
     deal = entityId; entityType = type;
     const data = await request('load');
-    let phone = data.recipients.length ? data.recipients[0].phone : '';
+    if (!data.recipients.length) {
+        noticeLayout(entityType === 'deal'
+            ? 'Нет подходящих номеров. Добавьте телефон с кодом страны в связанный контакт или компанию.'
+            : 'Нет подходящих номеров. Добавьте телефон с кодом страны в эту карточку.', 'danger');
+        return;
+    }
+    let phone = data.recipients[0].phone;
     let content = '';
     const recipientValues = {};
     for (const r of data.recipients) {
         const name = String(r.labels[0] || '').replace(/\s·\s[^·]*$/, '').trim();
-        recipientValues[r.phone] = '👤 ' + (name ? name + ' ' : '') + formatPhone(r.phone);
+        recipientValues[r.phone] = (name ? name + ' ' : '') + formatPhone(r.phone);
     }
     const templateValues = {};
     for (const t of data.templates) { templateValues[String(t.id)] = t.title; }
+    // lineOfBlocks has no gap control; trailing NBSPs keep the recipient away
+    // from the sender text.
     const top = {
-        sender: { type: 'text', properties: { value: 'LATITUDO · ' + formatPhone(data.from), size: 'sm', color: 'base_70' } },
+        sender: { type: 'text', properties: { value: 'LATITUDO · ' + formatPhone(data.from) + '      ', size: 'sm', color: 'base_70' } },
         recipient: { type: 'dropdownMenu', properties: { values: recipientValues, style: 'outline' } }
     };
-    if (Object.keys(templateValues).length) {
-        top.templates = { type: 'dropdownMenu', properties: { values: { '': 'Шаблоны', ...templateValues }, style: 'outline' } };
-    }
-    const blocks = {
+    const templatesBlock = Object.keys(templateValues).length
+        ? { type: 'dropdownMenu', properties: { values: { '': 'Шаблоны', ...templateValues }, style: 'outline' } }
+        : null;
+    // Same NBSP trick as the top row: keep the templates menu off the caption.
+    const noteText = 'Отправим сообщение с номера LATITUDO · ' + formatPhone(data.from) + '      ';
+    const buildBlocks = value => ({
         top: { type: 'lineOfBlocks', properties: { blocks: top } },
         hint: { type: 'text', properties: { value: 'Телефоны этой карточки. Некорректные номера исправьте в CRM.', size: 'xs', color: 'base_60' } },
-        content: { type: 'textarea', properties: { title: 'Текст сообщения', value: content, placeholder: 'Введите текст SMS', rows: 3 } },
-        counter: { type: 'text', properties: { value: counterText(content), color: 'base_60', size: 'xs' } }
-    };
-    blocks.note = { type: 'text', properties: { value: 'Отправим сообщение с номера LATITUDO · ' + formatPhone(data.from), size: 'xs', color: 'base_60' } };
-    blocks.status = { type: 'text', properties: { value: '', color: 'base_70', size: 'sm' }, visible: false };
+        content: { type: 'textarea', properties: { title: 'Текст сообщения', value, placeholder: 'Введите текст SMS', rows: 4 } },
+        // Native layout has no right alignment; this row is the closest slot to
+        // "down-right" for the templates menu, after the counter and caption.
+        meta: { type: 'lineOfBlocks', properties: { blocks: {
+            counter: { type: 'text', properties: { value: counterText(value), size: 'xs', color: 'base_60' } },
+            status: { type: 'text', properties: { value: noteText, size: 'xs', color: 'base_60' } },
+            ...(templatesBlock ? { templates: templatesBlock } : {})
+        } } }
+    });
+    const render = value => BX24.placement.call('setLayout', { blocks: buildBlocks(value), primaryButton: { title: 'Отправить' }, secondaryButton: { title: 'Отмена' } });
     const setItem = (id, properties, visible) => BX24.placement.call('setLayoutItemState', { id, properties, ...(visible === undefined ? {} : { visible }) });
-    const setStatus = (text, color) => setItem('status', { value: text, color: color }, true);
-    BX24.placement.call('setLayout', layout(blocks));
+    let statusIsResult = false;
+    const setStatus = (text, color) => { statusIsResult = true; setItem('status', { value: text, color: color }, true); };
+    let pollRun = 0;
+    const resetStatus = () => { pollRun++; if (statusIsResult) { statusIsResult = false; setItem('status', { value: noteText, color: 'base_60' }, true); } };
+    // A successful result must not stay under the cleared form. Keep it as a
+    // short confirmation, then return the hint; errors stay visible.
+    const hideStatusLater = () => {
+        const run = pollRun;
+        setTimeout(() => { if (run === pollRun) resetStatus(); }, 4000);
+    };
+    const finalStates = ['delivered', 'failed', 'expired'];
+    const statusColor = state => {
+        const s = String(state || '').toLowerCase();
+        if (s === 'delivered') return 'success';
+        if (finalStates.includes(s) || s === 'blocked' || s === 'uncertain') return 'danger';
+        return 'base_70';
+    };
+    // The provider reports "pending" at send time even when the phone delivers
+    // seconds later, so the card would keep a stale status until reload.
+    const followStatus = (id, attempt = 0) => {
+        const run = pollRun;
+        if (attempt >= 5) return;
+        setTimeout(async () => {
+            if (run !== pollRun) return;
+            try {
+                const fresh = await request('refresh', { id });
+                if (run !== pollRun) return;
+                const state = String(fresh.state || '').toLowerCase();
+                setStatus(fresh.status_label, statusColor(fresh.state));
+                if (!finalStates.includes(state)) followStatus(id, attempt + 1);
+                else if (state === 'delivered') hideStatusLater();
+            } catch (error) { /* keep the status reported at send time */ }
+        }, [3000, 5000, 10000, 20000, 30000][attempt]);
+    };
+    render(content);
     BX24.placement.call('bindValueChangeCallback', null, change => {
         if (!change) return;
         if (change.id === 'recipient') { phone = change.value; }
-        else if (change.id === 'content') { content = change.value || ''; setItem('counter', { value: counterText(content) }); }
+        else if (change.id === 'content') {
+            content = change.value || '';
+            setItem('counter', { value: counterText(content) });
+            resetStatus();
+            // Warn while typing: the send button is blocked, but the manager
+            // should see why before pressing it.
+            if (SmsComposer.count(content).parts > 5) setStatus('Слишком длинный текст: не больше 5 SMS. Отправка заблокирована.', 'danger');
+        }
         else if (change.id === 'templates' || change.id === 'choose') {
             const tpl = data.templates.find(item => String(item.id) === String(change.value));
             if (tpl) { content = tpl.text; setItem('content', { value: tpl.text }); setItem('counter', { value: counterText(content) }); }
@@ -272,17 +332,26 @@ async function builtIn(entityId, entityTypeId) {
         const count = SmsComposer.count(content);
         if (!count.text) { setStatus('Введите текст сообщения.', 'danger'); return; }
         if (count.characters > 1000) { setStatus('Сократите текст до 1000 символов.', 'danger'); return; }
+        if (count.parts > 5) { setStatus('Сократите текст до 5 SMS.', 'danger'); return; }
         if (!operation || operation.phone !== phone || operation.content !== count.text) operation = { id: crypto.randomUUID(), phone, content: count.text };
         BX24.placement.call('lock');
+        pollRun++;
         setStatus('Отправляем…', 'base_70');
         try {
             const row = await request('send', operation);
             const ok = !['blocked', 'uncertain'].includes(String(row.state).toLowerCase());
-            setStatus(row.status_label, ok ? 'success' : 'danger');
+            setStatus(row.status_label, statusColor(row.state));
+            if (ok && row.provider_id && !finalStates.includes(String(row.state).toLowerCase())) followStatus(row.id);
             if (ok) {
                 operation = null; content = '';
-                setItem('content', { value: '' });
+                // Bitrix applies non-empty values only: an empty string leaves the
+                // sent text in the field. A single space looks empty and the
+                // composer trims it, so it never reaches the SMS.
+                setItem('content', { value: ' ' });
                 setItem('counter', { value: counterText('') });
+                if (String(row.state || '').toLowerCase() === 'delivered') hideStatusLater();
+                // Make the new timeline comment visible without a page reload.
+                BX24.placement.call('reloadData', {}, () => {});
             }
         } catch (error) { setStatus(error.message, 'danger'); }
         finally { BX24.placement.call('unlock'); }
@@ -308,27 +377,77 @@ async function pollOnce() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pollOnce(); });
 
+const statusKind = state => {
+    const s = String(state || '').toLowerCase();
+    if (s === 'delivered') return 'success';
+    if (['failed', 'expired', 'blocked', 'uncertain'].includes(s)) return 'danger';
+    return 'pending';
+};
+// The full label ("Принято сервисом, ожидает телефон") would squeeze the text column.
+const shortStatus = state => {
+    const s = String(state || '').toLowerCase();
+    if (s === 'delivered') return 'Доставлено';
+    if (['failed', 'expired'].includes(s)) return 'Не доставлено';
+    if (['blocked', 'uncertain'].includes(s)) return 'Не отправлено';
+    return 'Ожидает';
+};
 function renderHistory(rows) {
     lastRows = rows;
     el('history').replaceChildren();
-    if (!rows.length) { el('history').textContent = 'Из этого приложения SMS ещё не отправлялись.'; ensurePolling(); return; }
-    for (const row of rows) {
-        const article = document.createElement('article'); article.className = 'message';
-        const title = document.createElement('strong'); title.textContent = row.phone + ' · ' + row.status_label;
-        const meta = document.createElement('small'); meta.textContent = new Date(Number(row.created) * 1000).toLocaleString('ru-RU') + ' · сотрудник #' + row.employee;
-        const body = document.createElement('p'); body.textContent = row.content;
-        article.append(title, meta, body);
-        if (!Number(row.timeline_ok)) {
-            const warning = document.createElement('p'); warning.textContent = 'Обновление истории карточки не подтверждено. Проверка статуса повторит обновление без отправки SMS.'; article.append(warning);
-        }
-        const button = document.createElement('button'); button.type = 'button'; button.className = 'secondary'; button.textContent = 'Проверить статус';
-        button.addEventListener('click', async () => {
-            button.disabled = true;
-            try { const result = await request('refresh', { id: row.id }); notice(result.status_label); await history(); }
-            catch (error) { notice(error.message); } finally { button.disabled = false; }
-        });
-        article.append(button); el('history').append(article);
+    if (!rows.length) { el('history').textContent = 'SMS по этой карточке ещё не было.'; ensurePolling(); return; }
+    const table = document.createElement('table'); table.className = 'history-table';
+    const head = document.createElement('thead'); const headRow = document.createElement('tr');
+    for (const label of ['Дата и время', 'Направление', 'Телефон', 'Статус', 'Текст сообщения']) {
+        const th = document.createElement('th'); th.scope = 'col'; th.textContent = label; headRow.append(th);
     }
+    head.append(headRow);
+    const body = document.createElement('tbody');
+    for (const row of rows) {
+        const incoming = row.direction === 'in';
+        const tr = document.createElement('tr'); tr.dataset.direction = incoming ? 'in' : 'out';
+        const moment = new Date(Number(row.created) * 1000);
+        const tdTime = document.createElement('td'); tdTime.className = 'history-time';
+        const time = document.createElement('time'); time.dateTime = moment.toISOString();
+        time.textContent = moment.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        tdTime.append(time);
+        const tdDir = document.createElement('td');
+        const kind = document.createElement('span');
+        // The arrow repeats the meaning of the color, so direction is not color-only.
+        kind.className = 'message-kind ' + (incoming ? 'in' : 'out');
+        kind.textContent = incoming ? '← Входящее' : '→ Отправлено';
+        tdDir.append(kind);
+        const tdPhone = document.createElement('td'); tdPhone.className = 'history-phone';
+        const phone = document.createElement('strong'); phone.textContent = formatPhone(row.phone); tdPhone.append(phone);
+        const tdStatus = document.createElement('td'); tdStatus.className = 'history-status';
+        if (incoming) {
+            const status = document.createElement('span'); status.className = 'message-status success';
+            status.textContent = 'Получено'; tdStatus.append(status);
+        } else {
+            const status = document.createElement('span'); status.className = 'message-status ' + statusKind(row.state);
+            status.textContent = shortStatus(row.state);
+            status.title = row.status_label;
+            tdStatus.append(status);
+            // Once the provider gives a final answer there is nothing more to check.
+            if (!['delivered', 'failed', 'expired'].includes(String(row.state || '').toLowerCase())) {
+                const button = document.createElement('button'); button.type = 'button'; button.className = 'link-button history-check'; button.textContent = 'проверить';
+                button.addEventListener('click', async () => {
+                    button.disabled = true;
+                    try { await request('refresh', { id: row.id }); await history(); }
+                    catch (error) { notice(error.message); } finally { button.disabled = false; }
+                });
+                tdStatus.append(' ', button);
+            }
+            if (!Number(row.timeline_ok)) {
+                const warning = document.createElement('span'); warning.className = 'history-warning';
+                warning.textContent = 'лента не обновлена'; tdStatus.append(' ', warning);
+            }
+        }
+        const tdText = document.createElement('td'); tdText.className = 'history-text'; tdText.textContent = row.content;
+        tr.append(tdTime, tdDir, tdPhone, tdStatus, tdText);
+        body.append(tr);
+    }
+    table.append(head, body);
+    el('history').append(table);
     ensurePolling();
 }
 async function history() { renderHistory(await request('history')); }
@@ -340,7 +459,8 @@ el('sms').addEventListener('submit', async event => {
     event.preventDefault();
     if (busy) return;
     const count = updateCount();
-    el('content').setCustomValidity(count.characters > 1000 ? 'Сократите текст до 1000 символов.' : '');
+    el('content').setCustomValidity(count.parts > 5 ? 'Сократите текст до 5 SMS.'
+        : count.characters > 1000 ? 'Сократите текст до 1000 символов.' : '');
     if (!el('sms').reportValidity()) return;
     const phone = el('phone').value, content = count.text;
     if (!content) { el('content').setCustomValidity('Введите текст сообщения.'); el('content').reportValidity(); return; }
@@ -351,8 +471,11 @@ el('sms').addEventListener('submit', async event => {
     let clearAfter = false;
     try {
         const row = await request('send', operation);
-        notice(row.status_label + (Number(row.timeline_ok) ? '' : '. Обновление истории карточки не подтверждено.'));
+        // The list below shows the status; the notice would only duplicate it.
+        notice(Number(row.timeline_ok) ? '' : 'SMS принято, но обновление истории карточки не подтверждено.');
         await history();
+        // The provider reports "pending" at send time; check again soon instead of waiting for the poll.
+        setTimeout(pollOnce, 4000);
         clearAfter = !['blocked', 'uncertain'].includes(String(row.state).toLowerCase());
     } catch (error) { notice(error.message); }
     finally {
@@ -370,29 +493,48 @@ el('bind').addEventListener('click', async () => {
     try {
         const handler = new URL('index.php', location.href).href;
         const bindings = await call('placement.get');
-        for (const placement of Object.keys(placements)) {
-            const isActivity = placement.endsWith('_ACTIVITY');
-            const title = isActivity ? 'SMS Латитудо' : 'SMS';
+        const tabs = Object.keys(placements).filter(placement => placement.endsWith('_DETAIL_TAB'));
+        const activities = Object.keys(placements).filter(placement => placement.endsWith('_DETAIL_ACTIVITY'));
+        // The timeline row can draw only native blocks: the activity gets
+        // Bitrix's built-in layout, while the full design lives in the tab.
+        const title = 'SMS Latitudo';
+        // Rename stale bindings too. placement.get may omit the title, so a
+        // missing title also counts as a reason to rebind.
+        const differs = existing => existing ? (existing.title ?? existing.TITLE) !== title : false;
+        for (const placement of activities) {
             const existing = bindings.find(item => (item.placement ?? item.PLACEMENT) === placement && (item.handler ?? item.HANDLER) === handler);
             const existingOptions = existing ? (existing.options ?? existing.OPTIONS ?? {}) : {};
-            const hasBuiltIn = existingOptions && existingOptions.useBuiltInInterface === 'Y';
+            const hasBuiltIn = existingOptions.useBuiltInInterface === 'Y';
+            const rename = differs(existing);
             try {
-                if (existing && isActivity && !hasBuiltIn) {
+                if (existing && (!hasBuiltIn || rename)) {
                     await call('placement.unbind', { PLACEMENT: placement, HANDLER: handler });
                 }
-                if (!existing || (isActivity && !hasBuiltIn)) {
-                    await call('placement.bind', { PLACEMENT: placement, HANDLER: handler, TITLE: title,
-                        ...(isActivity ? { OPTIONS: { useBuiltInInterface: 'Y' } } : {}) });
+                if (!existing || !hasBuiltIn || rename) {
+                    await call('placement.bind', { PLACEMENT: placement, HANDLER: handler, TITLE: title, OPTIONS: { useBuiltInInterface: 'Y' } });
+                }
+                done.push(placement);
+            } catch (error) { failed.push(placement + ' (' + error.message + ')'); }
+        }
+        for (const placement of tabs) {
+            const existing = bindings.find(item => (item.placement ?? item.PLACEMENT) === placement && (item.handler ?? item.HANDLER) === handler);
+            const rename = differs(existing);
+            try {
+                if (existing && rename) {
+                    await call('placement.unbind', { PLACEMENT: placement, HANDLER: handler });
+                }
+                if (!existing || rename) {
+                    await call('placement.bind', { PLACEMENT: placement, HANDLER: handler, TITLE: title });
                 }
                 done.push(placement);
             } catch (error) { failed.push(placement + ' (' + error.message + ')'); }
         }
         if (failed.length) {
-            notice('Установлено ' + done.length + ' из ' + Object.keys(placements).length + '. Не удалось: ' + failed.join('; '));
+            notice('Установлено ' + done.length + ' из ' + (tabs.length + activities.length) + '. Не удалось: ' + failed.join('; '));
             el('bind').disabled = false;
             return;
         }
-        notice('Вкладки SMS и пункты «SMS Латитудо» в меню «Ещё» установлены (' + done.length + ' из ' + Object.keys(placements).length + '). Откройте карточку заново.');
+        notice('Вкладки и пункты «SMS Latitudo» установлены (' + done.length + ' из ' + (tabs.length + activities.length) + '). Откройте карточку заново.');
         BX24.installFinish();
     } catch (error) {
         notice('Ошибка установки: ' + error.message + (failed.length ? '. Не удалось: ' + failed.join('; ') : ''));
@@ -406,8 +548,8 @@ else BX24.init(async () => {
         if (!auth || auth.domain !== 'latitudo.bitrix24.ru') throw new Error('Откройте приложение в вашем Битрикс24.');
         const placement = BX24.placement.info();
         const options = (placement && placement.options) || {};
-        if (options.useBuiltInInterface === 'Y') { await builtIn(Number(options.entityId || 0), Number(options.entityTypeId || 0)); return; }
-        deal = Number(placement.options?.ID || 0);
+        if (options.useBuiltInInterface === 'Y') { await builtIn(Number(options.entityId || options.ENTITY_ID || 0), Number(options.entityTypeId || options.ENTITY_TYPE_ID || 0)); return; }
+        deal = Number(options.ID || options.ENTITY_ID || 0);
         entityType = placements[placement.placement];
         if (!entityType) {
             const app = await call('app.info');
@@ -426,14 +568,15 @@ else BX24.init(async () => {
             : 'Телефоны этой карточки. Номера без кода страны или с добавочным нужно исправить в CRM.';
         for (const recipient of data.recipients) {
             const option = document.createElement('option'); option.value = recipient.phone;
-            option.textContent = recipient.labels.join(' / ') + ' — ' + recipient.phone; el('phone').append(option);
+            const name = String(recipient.labels[0] || '').replace(/\s·\s[^·]*$/, '').trim();
+            option.textContent = (name ? name + ' ' : '') + formatPhone(recipient.phone);
+            el('phone').append(option);
         }
         el('sms').hidden = !data.recipients.length;
         const appHeader = document.querySelector('main > header');
         if (appHeader) { appHeader.hidden = true; }
-        el('journal').hidden = true;
+        el('journal').hidden = false;
         renderHistory(data.history);
         if (!data.recipients.length) notice(entityType === 'deal' ? 'Нет подходящих номеров. Добавьте телефон с кодом страны в связанный контакт или компанию.' : 'Нет подходящих номеров. Добавьте телефон с кодом страны в эту карточку.');
-        else if (data.test_mode) notice('Тестовый режим: отправка только на согласованный номер.');
     } catch (error) { notice(error.message); }
 });

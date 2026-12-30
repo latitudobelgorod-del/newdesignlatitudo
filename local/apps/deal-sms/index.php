@@ -19,12 +19,12 @@ $assetVersion = static function (string $file): string {
 <header><p class="eyebrow">ЛАТИТУДО · БИТРИКС24</p><h1>SMS клиенту</h1><p id="context">Подключаемся к карточке…</p><button id="access-open" type="button" class="secondary" hidden>Доступ сотрудников</button></header>
 <noscript>Для работы внутри Битрикс24 включите JavaScript. Без него отправка недоступна.</noscript>
 <p id="notice" role="status" aria-live="polite"></p>
-<section id="install" hidden><h2>Установка SMS в карточки CRM</h2><p>Добавьте вкладку «SMS» и пункт «SMS Латитудо» в меню «Ещё» над историей сделок, контактов, компаний и лидов.</p><p id="app-code"></p><button id="bind" type="button">Добавить SMS в карточки</button><h2>Настройки</h2><div class="dialog-toolbar"><button id="install-access" type="button" class="secondary">Доступ сотрудников</button><button id="install-templates" type="button" class="secondary">Шаблоны SMS</button><button id="install-provider" type="button" class="secondary">Подключить SMS-провайдера</button></div></section>
+<section id="install" hidden><h2>Установка SMS в карточки CRM</h2><p>Добавьте вкладку и пункт «SMS Latitudo» в меню «Ещё» над историей сделок, контактов, компаний и лидов.</p><p id="app-code"></p><button id="bind" type="button">Добавить SMS в карточки</button><h2>Настройки</h2><div class="dialog-toolbar"><button id="install-access" type="button" class="secondary">Доступ сотрудников</button><button id="install-templates" type="button" class="secondary">Шаблоны SMS</button><button id="install-provider" type="button" class="secondary">Подключить SMS-провайдера</button></div></section>
 <form id="sms" action="api.php" method="post" hidden>
 <div class="compose-top">
 <p id="sender" class="sender" role="status"></p>
 <select id="phone" name="phone" required aria-label="Получатель" aria-describedby="phone-help"><option value="">Выберите номер</option></select>
-<button id="templates-open" type="button" class="secondary" aria-haspopup="dialog" aria-controls="templates-popover">Шаблоны</button>
+<button id="templates-open" type="button" aria-haspopup="dialog" aria-controls="templates-popover"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 2.75h5.4L15.25 6.6v10.65H6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M11.4 2.75V6.6h3.85" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.2 10.2h4.6M8.2 13.2h4.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Шаблоны</button>
 </div>
 <p id="selected-phone" role="status"></p>
 <p id="phone-help" class="hint">Номера контактов и компании. Некорректные номера исправьте в CRM.</p>
@@ -37,7 +37,7 @@ $assetVersion = static function (string $file): string {
 <p id="compose-hint" class="hint"></p>
 </div>
 </form>
-<section id="journal" hidden><div class="section-heading"><h2>Последние отправки</h2><button id="reload" class="secondary" type="button">Обновить список</button></div><p class="hint">Статус сервиса проверяется кнопкой у сообщения. «Отправлено» ещё не означает «Доставлено».</p><div id="history"></div></section>
+<section id="journal" hidden><div class="section-heading"><h2>Переписка по SMS</h2><button id="reload" class="secondary" type="button">Обновить список</button></div><p class="hint">Входящие приходят, пока телефон-шлюз в сети. Статус доставки проверяется кнопкой у отправленного сообщения.</p><div id="history"></div></section>
 </main>
 <div id="templates-popover" popover role="dialog" aria-labelledby="templates-title">
 <div class="section-heading"><h2 id="templates-title">Шаблоны SMS</h2><div class="dialog-toolbar"><button id="template-add" type="button">Новый шаблон</button><button id="templates-close" type="button" class="secondary">Закрыть</button></div></div>
@@ -53,6 +53,7 @@ $assetVersion = static function (string $file): string {
 <p>По международному стандарту 1 SMS — это 160 латинских символов или 70 русских. Если сообщение длиннее, оно разбивается на несколько SMS: тогда в каждой части помещается 153 латинских или 67 русских символов.</p>
 <p>Считаются все символы: пробелы, знаки препинания, переносы строк. На телефоне получателя части склеиваются в одно сообщение, но оператор тарифицирует их как отдельные SMS.</p>
 <p>Пример: 161 латинский символ — уже 2 SMS, 71 русский — тоже 2 SMS. Число в счётчике ориентировочное и зависит от набора символов.</p>
+<p>Одно сообщение в приложении может занимать не больше 5 SMS: при длинном тексте приложение попросит его сократить.</p>
 <form method="dialog" class="dialog-actions"><button>Закрыть</button></form>
 </dialog>
 <dialog id="template-edit-dialog" aria-labelledby="template-edit-title">
